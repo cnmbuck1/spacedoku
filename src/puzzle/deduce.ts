@@ -1,0 +1,176 @@
+// A human-style deducer. It solves a board using only reasoning a player can do by looking at it, and writes
+// down each step. It never guesses: a board that it cannot finish is rejected by the board tests.
+//
+// Techniques, simplest first (the deducer always uses the simplest one that makes progress):
+//   single        a row, column or color has one open tile left, so its creature is there
+//   lock          all open tiles of one unit lie inside another unit (for example every open Teal tile is in
+//                 row 6), so that other unit's remaining tiles can be crossed out
+//   set           the same idea for k units at once (two colors whose open tiles sit in the same two rows)
+//   contradiction a creature on this tile would cross out every open tile of some row, column or color
+//
+// After every found creature the deducer crosses out its row, column and color, as the player would.
+
+import { COLORS, N, CELLS, cellName, colOf, rowOf, type ColorGrid } from './rules';
+
+export type StepKind = 'single' | 'lock' | 'set' | 'contradiction';
+
+export interface Step {
+  kind: StepKind;
+  /** Player-facing explanation. */
+  text: string;
+  /** Creature found by this step. */
+  place?: number;
+  /** Tiles this step rules out (for a `single`, the follow-up cross-outs). */
+  eliminate: number[];
+  /** Size of the set for `lock` (1) and `set` (2+). */
+  k?: number;
+}
+
+export interface DeduceOptions {
+  /** Largest set size to try (1 = locks only). Default 3. */
+  maxSet?: number;
+  /** Allow the one-step contradiction technique. Default true. */
+  contradiction?: boolean;
+}
+
+export interface DeduceResult {
+  solved: boolean;
+  steps: Step[];
+  creatures: number[];
+  /** Number of uses of each technique. */
+  uses: Record<StepKind, number>;
+}
+
+type UnitType = 'row' | 'col' | 'reg';
+interface Unit { type: UnitType; index: number; cells: number[] }
+
+const unitName = (u: Unit) => (u.type === 'row' ? `row ${u.index + 1}` : u.type === 'col' ? `column ${u.index + 1}` : COLORS[u.index].name);
+const plural = (t: UnitType) => (t === 'row' ? 'rows' : t === 'col' ? 'columns' : 'colors');
+const listNames = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+function combos<T>(items: T[], k: number, start = 0, acc: T[] = [], out: T[][] = []): T[][] {
+  if (acc.length === k) { out.push(acc.slice()); return out; }
+  for (let i = start; i < items.length; i++) { acc.push(items[i]); combos(items, k, i + 1, acc, out); acc.pop(); }
+  return out;
+}
+
+export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult {
+  const maxSet = opts.maxSet ?? 3;
+  const allowContradiction = opts.contradiction ?? true;
+  const open = new Array<boolean>(CELLS).fill(true);
+  const creature = new Array<boolean>(CELLS).fill(false);
+  const units: Unit[] = [];
+  for (let i = 0; i < N; i++) units.push({ type: 'row', index: i, cells: Array.from({ length: N }, (_, c) => i * N + c) });
+  for (let i = 0; i < N; i++) units.push({ type: 'col', index: i, cells: Array.from({ length: N }, (_, r) => r * N + i) });
+  for (let i = 0; i < N; i++) units.push({ type: 'reg', index: i, cells: [] });
+  grid.forEach((reg, cell) => units[2 * N + reg].cells.push(cell));
+  const unitsOf = (cell: number) => [units[rowOf(cell)], units[N + colOf(cell)], units[2 * N + grid[cell]]];
+  const unitOfType = (cell: number, t: UnitType) => (t === 'row' ? units[rowOf(cell)] : t === 'col' ? units[N + colOf(cell)] : units[2 * N + grid[cell]]);
+  const cands = (u: Unit) => u.cells.filter((c) => open[c] && !creature[c]);
+  const done = (u: Unit) => u.cells.some((c) => creature[c]);
+
+  const steps: Step[] = [];
+  const uses: Record<StepKind, number> = { single: 0, lock: 0, set: 0, contradiction: 0 };
+
+  const place = (cell: number): number[] => {
+    creature[cell] = true;
+    const crossed: number[] = [];
+    for (const u of unitsOf(cell)) for (const c of u.cells) if (c !== cell && open[c] && !creature[c]) { open[c] = false; crossed.push(c); }
+    return crossed;
+  };
+
+  const findSingle = (): Step | null => {
+    // Colors first: "this color has one tile left" is the most visible clue on the board.
+    const order = [...units.slice(2 * N), ...units.slice(0, 2 * N)];
+    for (const u of order) {
+      if (done(u)) continue;
+      const cs = cands(u);
+      if (cs.length === 0) throw new Error(`Contradiction: ${unitName(u)} has no open tiles`);
+      if (cs.length === 1) {
+        const cell = cs[0];
+        const crossed = place(cell);
+        const total = u.cells.length;
+        const why = u.type === 'reg' && total === 1
+          ? `${unitName(u)} has only one tile on the whole board`
+          : `${unitName(u)[0].toUpperCase()}${unitName(u).slice(1)} has only one open tile left`;
+        const rest = listNames(unitsOf(cell).map((x) => (x.type === 'reg' ? `the other ${unitName(x)} tiles` : unitName(x))));
+        return {
+          kind: 'single', place: cell, eliminate: crossed,
+          text: `${why}, at ${cellName(cell)}. Reveal it, then cross out the rest of ${rest}.`,
+        };
+      }
+    }
+    return null;
+  };
+
+  const findSet = (k: number): Step | null => {
+    const types: UnitType[] = ['reg', 'row', 'col'];
+    for (const tx of types) {
+      const xs = units.filter((u) => u.type === tx && !done(u));
+      for (const ty of types) {
+        if (ty === tx) continue;
+        for (const group of combos(xs, k)) {
+          const inGroup = new Set(group.flatMap(cands));
+          const ys = new Map<Unit, true>();
+          for (const c of inGroup) ys.set(unitOfType(c, ty), true);
+          if (ys.size !== k) continue;
+          const ysList = [...ys.keys()].sort((a, b) => a.index - b.index);
+          const elim = ysList.flatMap(cands).filter((c) => !inGroup.has(c));
+          if (elim.length === 0) continue;
+          for (const c of elim) open[c] = false;
+          const xn = group.map(unitName), yn = ysList.map(unitName);
+          let text: string;
+          if (k === 1) {
+            const x = xn[0], y = yn[0];
+            text = tx === 'reg'
+              ? `Every open ${x} tile is in ${y}, so ${y}'s creature must be the ${x} one. Cross out the other tiles in ${y}.`
+              : ty === 'reg'
+                ? `Every open tile in ${x} is ${y}, so ${y}'s creature is in ${x}. Cross out the ${y} tiles outside ${x}.`
+                : `Every open tile in ${x} is in ${y}, so they share a creature. Cross out the rest of ${y}.`;
+          } else {
+            const xLabel = tx === 'reg' ? `the open ${listNames(xn)} tiles` : `the open tiles of ${listNames(xn)}`;
+            const yLabel = ty === 'reg' ? `${listNames(yn)}` : `${plural(ty)} ${listNames(ysList.map((u) => String(u.index + 1)))}`;
+            text = `All ${xLabel} fit inside ${yLabel}. Those ${k} creatures use up ${yLabel}, so cross out every other open tile there.`;
+          }
+          return { kind: k === 1 ? 'lock' : 'set', k, eliminate: elim, text };
+        }
+      }
+    }
+    return null;
+  };
+
+  const findContradiction = (): Step | null => {
+    for (let cell = 0; cell < CELLS; cell++) {
+      if (!open[cell] || creature[cell]) continue;
+      const killed = new Set<number>([cell]);
+      for (const u of unitsOf(cell)) for (const c of u.cells) if (open[c] && !creature[c]) killed.add(c);
+      for (const u of units) {
+        if (done(u) || unitsOf(cell).includes(u)) continue;
+        if (cands(u).every((c) => killed.has(c))) {
+          open[cell] = false;
+          return {
+            kind: 'contradiction', eliminate: [cell],
+            text: `A creature at ${cellName(cell)} would cross out every open tile of ${unitName(u)}, which needs a creature too. Cross it out.`,
+          };
+        }
+      }
+    }
+    return null;
+  };
+
+  try {
+    for (;;) {
+      if (units.slice(0, N).every(done)) break;
+      let step = findSingle();
+      for (let k = 1; !step && k <= maxSet; k++) step = findSet(k);
+      if (!step && allowContradiction) step = findContradiction();
+      if (!step) break;
+      uses[step.kind]++;
+      steps.push(step);
+    }
+  } catch {
+    return { solved: false, steps, creatures: [], uses };
+  }
+  const creatures = creature.flatMap((v, i) => (v ? [i] : []));
+  return { solved: creatures.length === N, steps, creatures, uses };
+}

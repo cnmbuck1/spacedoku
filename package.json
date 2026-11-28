@@ -1,0 +1,33 @@
+{
+  "name": "spacedoku",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Spacedoku - find the hidden creatures under the crystal tiles. A Cnmbuck Studios puzzle.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "build:preview": "vite build --mode preview && node tools/single-file.mjs",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "validate": "vitest run tests/boards.test.ts",
+    "paths": "GEN=1 vitest run tools/paths.spec.ts",
+    "assets": "npm run build:preview && node tools/render-assets.cjs",
+    "ios:sync": "npm run build && npx cap sync ios",
+    "ios:open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^8.6.0",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.6.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.0",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.5",
+    "vitest": "^5.0.5"
+  }
+}

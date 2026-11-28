@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A1019" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Spacedoku</title>
+  <link rel="stylesheet" href="/src/ui/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="hud-top">
+      <canvas id="wordmark" class="wordmark" role="img" aria-label="Spacedoku"></canvas>
+      <div class="found" id="found" aria-live="polite">Found <b>0</b> / 9</div>
+    </header>
+
+    <div class="board-title">
+      <span class="board-name" id="boardName">1 · First Find</span>
+      <span class="board-hint" id="boardHint"></span>
+    </div>
+
+    <div class="board-wrap" id="boardWrap">
+      <canvas id="board" aria-label="Puzzle board"></canvas>
+      <div class="float-layer" id="floatLayer" aria-hidden="true"></div>
+    </div>
+
+    <p class="rule" id="rule">One creature in every row, column and color.</p>
+
+    <nav class="controls" aria-label="Controls">
+      <button class="btn-side" id="btnUndo" aria-label="Undo last mark">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 7H5V3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.4 7A8 8 0 1 1 4 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>Undo</span>
+      </button>
+      <button class="btn-reveal" id="btnReveal" aria-pressed="false">
+        <span class="rv-title">REVEAL</span>
+        <span class="rv-sub" id="revealSub">then tap a tile</span>
+      </button>
+      <button class="btn-side" id="btnRestart" aria-label="Restart board">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 3v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Restart</span>
+      </button>
+    </nav>
+
+    <div class="finish" id="finish" hidden>
+      <div class="finish-card" role="dialog" aria-labelledby="finishTitle">
+        <p class="finish-kicker">All nine found</p>
+        <h2 id="finishTitle">Board cleared</h2>
+        <p class="finish-stats" id="finishStats"></p>
+        <button class="btn btn-primary" id="btnNext">NEXT PUZZLE</button>
+        <button class="btn btn-secondary" id="btnReplay">REPLAY</button>
+      </div>
+    </div>
+
+    <div class="sheet" id="playtest" hidden>
+      <div class="sheet-card">
+        <h2>Playtest</h2>
+        <p class="sheet-note">Tap the wordmark five times to open this. Mistaken reveals are listed with how long Reveal was armed first: very short gaps usually mean an accidental tap.</p>
+        <div class="sheet-boards" id="ptBoards"></div>
+        <pre class="sheet-log" id="ptLog"></pre>
+        <button class="btn btn-secondary" id="ptCopy">COPY LOG</button>
+        <button class="btn btn-ghost" id="ptClear">Clear log</button>
+        <button class="btn btn-primary" id="ptClose">DONE</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
