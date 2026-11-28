@@ -11,28 +11,29 @@ describe('level 1 lesson', () => {
   const lv = LEVELS[0];
   const at = (r: number, c: number) => cell(6, r, c);
 
-  it('walks reveal, cross out, reveal, cross out, then lets go', () => {
+  it('walks reveal, cross out (row, column and neighbours), reveal, cross out, then lets go', () => {
     const s = new PuzzleState(lv, () => 0);
     let step = lessonStep(lv, s, -1, 0);
     expect(step).toBe(0);
-    s.reveal(at(1, 6));
+    s.reveal(at(1, 3));
     step = lessonStep(lv, s, -1, step);
     expect(step).toBe(1);
-    for (let c = 1; c <= 5; c++) s.toggleMark(at(1, c));
-    expect(lessonStep(lv, s, -1, step)).toBe(1); // column 6 still open
-    for (let r = 2; r <= 6; r++) s.toggleMark(at(r, 6));
+    for (const c of [1, 2, 4, 5, 6]) s.toggleMark(at(1, c));
+    for (let r = 2; r <= 6; r++) s.toggleMark(at(r, 3));
+    expect(lessonStep(lv, s, -1, step)).toBe(1); // the neighbours in row 2 are still open
+    s.toggleMark(at(2, 2)); s.toggleMark(at(2, 4));
     step = lessonStep(lv, s, -1, step);
     expect(step).toBe(2);
-    s.reveal(at(2, 2));
+    s.reveal(at(2, 5));
     step = lessonStep(lv, s, -1, step);
     expect(step).toBe(3);
-    expect(lv.lesson[step].text).toMatch(/row 2, column 2/);
+    expect(lv.lesson[step].text).toMatch(/neighbou|touching/);
   });
 
   it('skips a step the player has already passed, and never goes back on Undo', () => {
     const s = new PuzzleState(lv, () => 0);
-    s.reveal(at(1, 6));
-    s.reveal(at(2, 2)); // found White without crossing out first
+    s.reveal(at(1, 3));
+    s.reveal(at(2, 5)); // found Green without crossing out first
     const step = lessonStep(lv, s, -1, 0);
     expect(step).toBe(3);
     s.undo();
@@ -41,14 +42,14 @@ describe('level 1 lesson', () => {
 });
 
 describe('level 2 lesson', () => {
-  it('asks for the Yellow swatch, then for row 1 to be crossed out', () => {
+  it('asks for the Yellow swatch, then for column 1 to be crossed out', () => {
     const lv = LEVELS[1];
     const s = new PuzzleState(lv, () => 0);
     expect(lessonStep(lv, s, -1, 0)).toBe(0);
     expect(lessonStep(lv, s, 5, 0)).toBe(0); // Blue is not Yellow
     const step = lessonStep(lv, s, 2, 0);
     expect(step).toBe(1);
-    for (const c of [1, 5, 6]) s.toggleMark(cell(6, 1, c));
+    for (const r of [4, 5, 6]) s.toggleMark(cell(6, r, 1));
     expect(lessonStep(lv, s, -1, step)).toBe(2);
   });
 });
@@ -67,14 +68,15 @@ describe('empty-group cue', () => {
     expect(s.emptyGroups()).toEqual([]);
   });
 
-  it('counts crystals ruled out by a found alien and by misses, and flags colors and columns', () => {
+  it('counts crystals ruled out by a found alien (its lines and neighbours) and by misses', () => {
     const s = new PuzzleState(lv, () => 0);
-    s.reveal(at(1, 6)); // Red alien: row 1 and column 6 are taken
-    // Column 1 is Magenta in rows 1-5 and Yellow in row 6. Cross out rows 2-5; row 1 is taken by the Red alien.
-    for (let r = 2; r <= 5; r++) s.toggleMark(at(r, 1));
+    s.reveal(at(1, 3)); // Red alien: row 1, column 3 and the neighbours (2,2), (2,3), (2,4) are taken
+    // Column 2: row 1 taken (row), row 2 taken (touches). Cross out rows 3 and 4; row 5 is a miss? No: Magenta's
+    // alien is at row 5, column 2. Use a miss at row 6, column 2 and marks on rows 3-5 (a wrong mark at row 5).
+    for (const r of [3, 4, 5]) s.toggleMark(at(r, 2));
     expect(s.emptyGroups()).toEqual([]);
-    s.reveal(at(6, 1)); // a miss (Yellow's alien is at row 6, column 3)
-    expect(s.emptyGroups()).toContainEqual({ type: 'col', index: 0 });
+    s.reveal(at(6, 2)); // a miss (Yellow's alien is at row 6, column 4)
+    expect(s.emptyGroups()).toContainEqual({ type: 'col', index: 1 });
   });
 
   it('never flags a solved group, and a correct solve never raises a warning', () => {
@@ -87,7 +89,7 @@ describe('empty-group cue', () => {
 
   it('flags a color whose every crystal is crossed out', () => {
     const s = new PuzzleState(lv, () => 0);
-    s.toggleMark(at(1, 6)); // the only Red crystal
+    s.toggleMark(at(1, 3)); // the only Red crystal
     expect(s.emptyGroups()).toContainEqual({ type: 'color', index: 0 });
   });
 });

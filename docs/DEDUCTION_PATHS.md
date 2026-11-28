@@ -8,468 +8,486 @@ Color letters: R Red, O Orange, Y Yellow, G Green, T Teal, B Blue, V Violet, P M
 
 ## 1. First Light (6×6, grade 1 Intro)
 
-*Teaches:* A color with one crystal gives the first reveal; crossing out its row, column and color shows the next.
+*Teaches:* A color with one crystal gives the first reveal. Crossing out its row, column, color and the crystals touching it leaves one crystal for the next color.
 
 ```
-PWWWWR
-PWGGGG
-PPBBGG
-PPPBBG
+WWRGGG
+WWWGGB
+WPPBBB
+PPPYBB
 PPYYBB
 YYYYYY
 ```
 
-Solutions under the three rules: **1**. Aliens: row 1, column 6; row 2, column 2; row 3, column 5; row 4, column 4; row 5, column 1; row 6, column 3.
+Solutions under the three rules: **1**. Aliens: row 1, column 3; row 2, column 5; row 3, column 1; row 4, column 6; row 5, column 2; row 6, column 4.
 
 Deducer: solved in 6 steps (6 single), no guessing.
 
 ### Inline lesson
 
 1. Red has only one crystal. Double-tap it to reveal its alien.
-2. Every row, column and color hides one alien. Tap or drag to cross out the rest of row 1 and column 6.
-3. Now White has just one crystal left that isn't crossed out. Double-tap it.
-4. Cross out row 2, column 2 and the rest of White.
+2. Aliens never share a row, column or color, and never touch. Tap or drag to cross out the rest of row 1, column 3 and the crystals touching the alien.
+3. Now Green has just one crystal left that isn't crossed out. Double-tap it.
+4. Cross out its row, column, the rest of Green and the crystals touching it.
 5. Keep going: find a color with one open crystal, reveal it, cross out.
 
 ### Walkthrough
 
-1. Red has one crystal, row 1, column 6, so Red's alien is there. Reveal it, then cross out the rest of row 1 and column 6.
-2. White's crystals in row 1 are now crossed out, leaving only row 2, column 2. Reveal it, then cross out row 2 and column 2.
-3. Green loses row 2 and column 6, leaving row 3, column 5. Reveal it, then cross out row 3 and column 5.
-4. Blue is down to row 4, column 4. Reveal it, then cross out row 4 and column 4.
-5. Magenta is down to row 5, column 1, and that leaves Yellow at row 6, column 3.
+1. Red has one crystal, row 1, column 3, so Red's alien is there. Reveal it, then cross out the rest of row 1, column 3 and the three crystals below it that touch it.
+2. Green has lost row 1 and row 2, column 4 (it touches the Red alien), leaving row 2, column 5. Reveal it, then cross out row 2, column 5 and its neighbours.
+3. White is down to row 3, column 1. Reveal it, then cross out row 3, column 1 and its neighbours.
+4. Magenta is down to row 5, column 2. Reveal it and cross out row 5, column 2 and its neighbours.
+5. Blue is down to row 4, column 6, which leaves Yellow at row 6, column 4.
 
 ### Every step
 
-1. *single*: Red has only one tile on the whole board, at row 1, column 6. Reveal it, then cross out the rest of row 1, column 6 and the other Red tiles.
-2. *single*: White has only one open tile left, at row 2, column 2. Reveal it, then cross out the rest of row 2, column 2 and the other White tiles.
-3. *single*: Green has only one open tile left, at row 3, column 5. Reveal it, then cross out the rest of row 3, column 5 and the other Green tiles.
-4. *single*: Blue has only one open tile left, at row 4, column 4. Reveal it, then cross out the rest of row 4, column 4 and the other Blue tiles.
-5. *single*: Magenta has only one open tile left, at row 5, column 1. Reveal it, then cross out the rest of row 5, column 1 and the other Magenta tiles.
-6. *single*: Yellow has only one open tile left, at row 6, column 3. Reveal it, then cross out the rest of row 6, column 3 and the other Yellow tiles.
+1. *single*: Red has only one tile on the whole board, at row 1, column 3. Reveal it, then cross out the rest of row 1, column 3, the other Red tiles and the tiles touching it.
+2. *single*: Green has only one open tile left, at row 2, column 5. Reveal it, then cross out the rest of row 2, column 5, the other Green tiles and the tiles touching it.
+3. *single*: White has only one open tile left, at row 3, column 1. Reveal it, then cross out the rest of row 3, column 1, the other White tiles and the tiles touching it.
+4. *single*: Magenta has only one open tile left, at row 5, column 2. Reveal it, then cross out the rest of row 5, column 2, the other Magenta tiles and the tiles touching it.
+5. *single*: Blue has only one open tile left, at row 4, column 6. Reveal it, then cross out the rest of row 4, column 6, the other Blue tiles and the tiles touching it.
+6. *single*: Yellow has only one open tile left, at row 6, column 4. Reveal it, then cross out the rest of row 6, column 4, the other Yellow tiles and the tiles touching it.
 
 ## 2. Color Corral (6×6, grade 2 Easy)
 
-*Teaches:* Isolate a color group: a color that sits inside one row owns that row's alien.
+*Teaches:* Isolate a color group: a color that sits inside one column owns that column's alien.
 
 ```
-PYYYRR
-PPPPGR
-WWBPGG
-WWBBBG
-WBBWGG
-WWWWWG
+YRRRRR
+YRBBWR
+YRBWWW
+RRBWWW
+GBBWPW
+GGWWPP
 ```
 
-Solutions under the three rules: **1**. Aliens: row 1, column 2; row 2, column 6; row 3, column 4; row 4, column 3; row 5, column 5; row 6, column 1.
+Solutions under the three rules: **1**. Aliens: row 1, column 4; row 2, column 1; row 3, column 6; row 4, column 3; row 5, column 5; row 6, column 2.
 
 Deducer: solved in 7 steps (6 single, 1 lock), no guessing.
 
 ### Inline lesson
 
 1. No color has a single crystal this time. Tap the Yellow swatch at the top to outline every yellow crystal.
-2. All the yellow crystals sit in row 1, so row 1's alien is yellow. Cross out the other crystals in row 1.
-3. That leaves Red with one open crystal. Double-tap it.
-4. Cross out its row, column and color. Tap a swatch any time to outline that color.
+2. All the yellow crystals sit in column 1, so column 1's alien is yellow. Cross out the other crystals in column 1.
+3. That leaves Green with one open crystal. Double-tap it.
+4. Cross out its row, column, color and neighbours. Tap a swatch any time to outline that color.
 5. Keep going. A color boxed into one row or column claims that line.
 
 ### Walkthrough
 
-1. All three Yellow crystals are in row 1. Row 1 has one alien and Yellow needs one, so row 1's alien is Yellow. Cross out the other crystals in row 1, without knowing yet which Yellow one it is.
-2. Red is left with row 2, column 6. Reveal it, then cross out row 2 and column 6.
-3. Magenta is down to row 3, column 4. Reveal it, then cross out row 3 and column 4.
-4. Green is down to row 5, column 5. Reveal it, then cross out row 5 and column 5.
-5. Blue is down to row 4, column 3. Reveal it. That leaves Yellow at row 1, column 2 and White at row 6, column 1.
+1. All three Yellow crystals are in column 1. Column 1 has one alien and Yellow needs one, so column 1's alien is Yellow. Cross out the other crystals in column 1, without knowing yet which Yellow one it is.
+2. Green is left with row 6, column 2. Reveal it, then cross out row 6, column 2 and its neighbours.
+3. Magenta is down to row 5, column 5. Reveal it and cross out its lines and neighbours.
+4. Row 4 has one open crystal left, row 4, column 3 (Blue). Reveal it. Then White is at row 3, column 6.
+5. Red is down to row 1, column 4, and that leaves Yellow at row 2, column 1.
 
 ### Every step
 
-1. *lock*: Every open Yellow tile is in row 1, so row 1's alien must be the Yellow one. Cross out the other tiles in row 1.
-2. *single*: Red has only one open tile left, at row 2, column 6. Reveal it, then cross out the rest of row 2, column 6 and the other Red tiles.
-3. *single*: Magenta has only one open tile left, at row 3, column 4. Reveal it, then cross out the rest of row 3, column 4 and the other Magenta tiles.
-4. *single*: Green has only one open tile left, at row 5, column 5. Reveal it, then cross out the rest of row 5, column 5 and the other Green tiles.
-5. *single*: Blue has only one open tile left, at row 4, column 3. Reveal it, then cross out the rest of row 4, column 3 and the other Blue tiles.
-6. *single*: Yellow has only one open tile left, at row 1, column 2. Reveal it, then cross out the rest of row 1, column 2 and the other Yellow tiles.
-7. *single*: White has only one open tile left, at row 6, column 1. Reveal it, then cross out the rest of row 6, column 1 and the other White tiles.
+1. *lock*: Every open Yellow tile is in column 1, so column 1's alien must be the Yellow one. Cross out the other tiles in column 1.
+2. *single*: Green has only one open tile left, at row 6, column 2. Reveal it, then cross out the rest of row 6, column 2, the other Green tiles and the tiles touching it.
+3. *single*: Magenta has only one open tile left, at row 5, column 5. Reveal it, then cross out the rest of row 5, column 5, the other Magenta tiles and the tiles touching it.
+4. *single*: Row 4 has only one open tile left, at row 4, column 3. Reveal it, then cross out the rest of row 4, column 3, the other Blue tiles and the tiles touching it.
+5. *single*: White has only one open tile left, at row 3, column 6. Reveal it, then cross out the rest of row 3, column 6, the other White tiles and the tiles touching it.
+6. *single*: Red has only one open tile left, at row 1, column 4. Reveal it, then cross out the rest of row 1, column 4, the other Red tiles and the tiles touching it.
+7. *single*: Yellow has only one open tile left, at row 2, column 1. Reveal it, then cross out the rest of row 2, column 1, the other Yellow tiles and the tiles touching it.
 
 ## 3. Crossroads (6×6, grade 2 Easy)
 
-*Teaches:* Combine row, column and color deductions on your own.
+*Teaches:* Combine row, column and color deductions, and spot a crystal that touches every open crystal of a line.
 
 ```
-YYYYYY
-RBBBPY
-RGBWPY
-RGWWWY
-RRWRRY
-RRRRRY
+BBBBBB
+WRGGBB
+WRGGBB
+WWGPPY
+PWPPPY
+PPPPPP
 ```
 
-Solutions under the three rules: **1**. Aliens: row 1, column 6; row 2, column 4; row 3, column 5; row 4, column 2; row 5, column 3; row 6, column 1.
+Solutions under the three rules: **1**. Aliens: row 1, column 5; row 2, column 2; row 3, column 4; row 4, column 1; row 5, column 6; row 6, column 3.
 
-Deducer: solved in 10 steps (6 single, 4 lock), no guessing.
+Deducer: solved in 13 steps (6 single, 5 lock, 2 touch), no guessing.
 
 ### Inline lesson
 
 1. On your own now. A color inside one column claims that column, and a row of one color claims that color.
-2. Each cross-out sets up the next. Keep the chain going.
+2. A crystal that touches every open crystal of a row or column can't hold an alien. Keep the chain going.
 
 ### Walkthrough
 
-1. Both Green crystals are in column 2, so column 2's alien is Green: cross out the rest of column 2. Both Magenta crystals are in column 5: cross out the rest of column 5.
-2. Row 1 is all Yellow, so Yellow's alien is in row 1. Cross out the Yellow crystals in column 6 below it.
-3. Column 6 now has one open crystal, row 1, column 6. Reveal it and cross out row 1.
-4. Row 6's open crystals are all Red, so Red's alien is in row 6. Cross out the Red crystals above row 6.
-5. Row 5 has one open crystal left, row 5, column 3 (White). Reveal it, then cross out row 5 and column 3.
-6. Blue is down to row 2, column 4. Reveal it. That leaves Red at row 6, column 1, Magenta at row 3, column 5 and Green at row 4, column 2.
+1. Red's two crystals are in column 2, Yellow's in column 6 and White's open crystals in column 1, so each claims its column: cross out the other crystals in columns 1, 2 and 6.
+2. Row 1 is all Blue, so Blue's alien is in row 1: cross out Blue below row 1. Row 6 is all Magenta: cross out Magenta above row 6.
+3. Row 5 has one open crystal left, row 5, column 6 (Yellow). Reveal it. Column 5 then has only row 1, column 5 (Blue). Reveal it.
+4. Column 2's open crystals are both Red, in rows 2 and 3; row 2, columns 1 and 3 touch both, so cross them out. Row 2 is left with row 2, column 2. Reveal it.
+5. White is down to row 4, column 1, Green to row 3, column 4, and Magenta to row 6, column 3.
 
 ### Every step
 
-1. *lock*: Every open Green tile is in column 2, so column 2's alien must be the Green one. Cross out the other tiles in column 2.
-2. *lock*: Every open Magenta tile is in column 5, so column 5's alien must be the Magenta one. Cross out the other tiles in column 5.
-3. *lock*: Every open tile in row 1 is Yellow, so Yellow's alien is in row 1. Cross out the Yellow tiles outside row 1.
-4. *single*: Column 6 has only one open tile left, at row 1, column 6. Reveal it, then cross out the rest of row 1, column 6 and the other Yellow tiles.
-5. *lock*: Every open tile in row 6 is Red, so Red's alien is in row 6. Cross out the Red tiles outside row 6.
-6. *single*: Row 5 has only one open tile left, at row 5, column 3. Reveal it, then cross out the rest of row 5, column 3 and the other White tiles.
-7. *single*: Blue has only one open tile left, at row 2, column 4. Reveal it, then cross out the rest of row 2, column 4 and the other Blue tiles.
-8. *single*: Red has only one open tile left, at row 6, column 1. Reveal it, then cross out the rest of row 6, column 1 and the other Red tiles.
-9. *single*: Magenta has only one open tile left, at row 3, column 5. Reveal it, then cross out the rest of row 3, column 5 and the other Magenta tiles.
-10. *single*: Green has only one open tile left, at row 4, column 2. Reveal it, then cross out the rest of row 4, column 2 and the other Green tiles.
+1. *lock*: Every open Red tile is in column 2, so column 2's alien must be the Red one. Cross out the other tiles in column 2.
+2. *lock*: Every open Yellow tile is in column 6, so column 6's alien must be the Yellow one. Cross out the other tiles in column 6.
+3. *lock*: Every open White tile is in column 1, so column 1's alien must be the White one. Cross out the other tiles in column 1.
+4. *lock*: Every open tile in row 1 is Blue, so Blue's alien is in row 1. Cross out the Blue tiles outside row 1.
+5. *lock*: Every open tile in row 6 is Magenta, so Magenta's alien is in row 6. Cross out the Magenta tiles outside row 6.
+6. *single*: Row 5 has only one open tile left, at row 5, column 6. Reveal it, then cross out the rest of row 5, column 6, the other Yellow tiles and the tiles touching it.
+7. *single*: Column 5 has only one open tile left, at row 1, column 5. Reveal it, then cross out the rest of row 1, column 5, the other Blue tiles and the tiles touching it.
+8. *touch*: Every open tile in column 2 touches row 2, column 1. An alien there would leave column 2 with nowhere to go, so cross it out.
+9. *touch*: Every open tile in column 2 touches row 2, column 3. An alien there would leave column 2 with nowhere to go, so cross it out.
+10. *single*: Row 2 has only one open tile left, at row 2, column 2. Reveal it, then cross out the rest of row 2, column 2, the other Red tiles and the tiles touching it.
+11. *single*: White has only one open tile left, at row 4, column 1. Reveal it, then cross out the rest of row 4, column 1, the other White tiles and the tiles touching it.
+12. *single*: Green has only one open tile left, at row 3, column 4. Reveal it, then cross out the rest of row 3, column 4, the other Green tiles and the tiles touching it.
+13. *single*: Magenta has only one open tile left, at row 6, column 3. Reveal it, then cross out the rest of row 6, column 3, the other Magenta tiles and the tiles touching it.
 
 ## 4. Wider Field (7×7, grade 1 Intro)
 
 *Teaches:* A 7×7 board with the Level 1 idea: Teal joins the palette.
 
 ```
-WWRBBYY
-GWWBBBY
-GBWBPPY
-GBBBPTT
-GGPPPPT
-PGPTTTT
-PPPPPTT
+RWWWGGG
+WWPWGGG
+TPPPGGB
+TTPPPBB
+TTYYYYB
+TTTYBYB
+TYYYBBB
 ```
 
-Solutions under the three rules: **1**. Aliens: row 1, column 3; row 2, column 2; row 3, column 7; row 4, column 4; row 5, column 1; row 6, column 6; row 7, column 5.
+Solutions under the three rules: **1**. Aliens: row 1, column 1; row 2, column 4; row 3, column 6; row 4, column 3; row 5, column 5; row 6, column 2; row 7, column 7.
 
 Deducer: solved in 7 steps (7 single), no guessing.
 
 ### Inline lesson
 
 1. A bigger board, and Teal joins in. Start with the color that has only one crystal.
-2. Same chain as before, with more room.
+2. Same chain as before, with more room. Remember the crystals touching each alien.
 
 ### Walkthrough
 
-1. Red has one crystal, row 1, column 3. Reveal it, then cross out row 1 and column 3.
-2. White is down to row 2, column 2. Reveal it, then cross out row 2 and column 2.
-3. Yellow is down to row 3, column 7. Reveal it, then cross out row 3 and column 7.
-4. Blue is down to row 4, column 4, then Green to row 5, column 1.
-5. Magenta is down to row 7, column 5, which leaves Teal at row 6, column 6.
+1. Red has one crystal, row 1, column 1. Reveal it, then cross out row 1, column 1 and its neighbours.
+2. White is down to row 2, column 4. Reveal it and cross out its lines and neighbours.
+3. Green is down to row 3, column 6, then Magenta to row 4, column 3.
+4. Teal is down to row 6, column 2, then Yellow to row 5, column 5.
+5. That leaves Blue at row 7, column 7.
 
 ### Every step
 
-1. *single*: Red has only one tile on the whole board, at row 1, column 3. Reveal it, then cross out the rest of row 1, column 3 and the other Red tiles.
-2. *single*: White has only one open tile left, at row 2, column 2. Reveal it, then cross out the rest of row 2, column 2 and the other White tiles.
-3. *single*: Yellow has only one open tile left, at row 3, column 7. Reveal it, then cross out the rest of row 3, column 7 and the other Yellow tiles.
-4. *single*: Blue has only one open tile left, at row 4, column 4. Reveal it, then cross out the rest of row 4, column 4 and the other Blue tiles.
-5. *single*: Green has only one open tile left, at row 5, column 1. Reveal it, then cross out the rest of row 5, column 1 and the other Green tiles.
-6. *single*: Magenta has only one open tile left, at row 7, column 5. Reveal it, then cross out the rest of row 7, column 5 and the other Magenta tiles.
-7. *single*: Teal has only one open tile left, at row 6, column 6. Reveal it, then cross out the rest of row 6, column 6 and the other Teal tiles.
+1. *single*: Red has only one tile on the whole board, at row 1, column 1. Reveal it, then cross out the rest of row 1, column 1, the other Red tiles and the tiles touching it.
+2. *single*: White has only one open tile left, at row 2, column 4. Reveal it, then cross out the rest of row 2, column 4, the other White tiles and the tiles touching it.
+3. *single*: Green has only one open tile left, at row 3, column 6. Reveal it, then cross out the rest of row 3, column 6, the other Green tiles and the tiles touching it.
+4. *single*: Magenta has only one open tile left, at row 4, column 3. Reveal it, then cross out the rest of row 4, column 3, the other Magenta tiles and the tiles touching it.
+5. *single*: Teal has only one open tile left, at row 6, column 2. Reveal it, then cross out the rest of row 6, column 2, the other Teal tiles and the tiles touching it.
+6. *single*: Yellow has only one open tile left, at row 5, column 5. Reveal it, then cross out the rest of row 5, column 5, the other Yellow tiles and the tiles touching it.
+7. *single*: Blue has only one open tile left, at row 7, column 7. Reveal it, then cross out the rest of row 7, column 7, the other Blue tiles and the tiles touching it.
 
 ## 5. Boxed In (7×7, grade 2 Easy)
 
-*Teaches:* Isolation on a 7×7 board, in both directions: a color inside a row, and a column that is all one color.
+*Teaches:* Isolation in both directions on a 7×7 board: a color inside a row, and a row that is all one color.
 
 ```
-BBYRTTT
-BBYRRRR
-BBRRWRR
-BBRWWWW
-BBBWWWG
-BWWWGGG
-BBPPGGG
+WWWRTTT
+WWRRTYY
+WRRRBBB
+WRBBBBP
+BBBPPPP
+BPPPPPP
+GGGGPPP
 ```
 
-Solutions under the three rules: **1**. Aliens: row 1, column 5; row 2, column 3; row 3, column 6; row 4, column 1; row 5, column 7; row 6, column 2; row 7, column 4.
+Solutions under the three rules: **1**. Aliens: row 1, column 5; row 2, column 7; row 3, column 4; row 4, column 1; row 5, column 3; row 6, column 6; row 7, column 2.
 
-Deducer: solved in 10 steps (7 single, 3 lock), no guessing.
+Deducer: solved in 16 steps (7 single, 6 lock, 3 touch), no guessing.
 
 ### Inline lesson
 
-1. Look for a color boxed into one row.
-2. A column that is all one color works the other way: that color's alien is in that column.
+1. Look for colors boxed into one row.
+2. A row that is all one color works the other way: that color's alien is in that row.
 
 ### Walkthrough
 
-1. All the Teal crystals are in row 1, so row 1's alien is Teal. Cross out the rest of row 1.
-2. Yellow is left with row 2, column 3. Reveal it, then cross out row 2 and column 3.
-3. Magenta is left with row 7, column 4. Reveal it, then cross out row 7 and column 4.
-4. Red's open crystals are now all in row 3: cross out the rest of row 3.
-5. Column 1 is all Blue, so Blue's alien is in column 1. Cross out the Blue crystals outside column 1.
-6. Column 2's last open crystal is row 6, column 2 (White). Reveal it. Then Green is at row 5, column 7, Red at row 3, column 6, Teal at row 1, column 5 and Blue at row 4, column 1.
+1. Yellow sits in row 2, Green in row 7 and Teal in row 1: each claims its row, so cross out the rest of rows 1, 2 and 7. White's open crystals are then all in column 1: cross out the rest of column 1.
+2. Row 6 is now all Magenta and row 5 all Blue: cross out Magenta outside row 6 and Blue outside row 5.
+3. Row 2's open crystals (Yellow) both touch row 1, columns 6 and 7, so cross those out. Teal is left with row 1, column 5. Reveal it; Yellow is then at row 2, column 7.
+4. Column 6's last open crystal is row 6, column 6 (Magenta). Reveal it. Row 3, column 1 touches all of row 4's open crystals: cross it out.
+5. White is at row 4, column 1, Blue at row 5, column 3, Red at row 3, column 4 and Green at row 7, column 2.
 
 ### Every step
 
-1. *lock*: Every open Teal tile is in row 1, so row 1's alien must be the Teal one. Cross out the other tiles in row 1.
-2. *single*: Yellow has only one open tile left, at row 2, column 3. Reveal it, then cross out the rest of row 2, column 3 and the other Yellow tiles.
-3. *single*: Magenta has only one open tile left, at row 7, column 4. Reveal it, then cross out the rest of row 7, column 4 and the other Magenta tiles.
-4. *lock*: Every open Red tile is in row 3, so row 3's alien must be the Red one. Cross out the other tiles in row 3.
-5. *lock*: Every open tile in column 1 is Blue, so Blue's alien is in column 1. Cross out the Blue tiles outside column 1.
-6. *single*: Column 2 has only one open tile left, at row 6, column 2. Reveal it, then cross out the rest of row 6, column 2 and the other White tiles.
-7. *single*: Green has only one open tile left, at row 5, column 7. Reveal it, then cross out the rest of row 5, column 7 and the other Green tiles.
-8. *single*: Red has only one open tile left, at row 3, column 6. Reveal it, then cross out the rest of row 3, column 6 and the other Red tiles.
-9. *single*: Teal has only one open tile left, at row 1, column 5. Reveal it, then cross out the rest of row 1, column 5 and the other Teal tiles.
-10. *single*: Blue has only one open tile left, at row 4, column 1. Reveal it, then cross out the rest of row 4, column 1 and the other Blue tiles.
+1. *lock*: Every open Yellow tile is in row 2, so row 2's alien must be the Yellow one. Cross out the other tiles in row 2.
+2. *lock*: Every open Green tile is in row 7, so row 7's alien must be the Green one. Cross out the other tiles in row 7.
+3. *lock*: Every open Teal tile is in row 1, so row 1's alien must be the Teal one. Cross out the other tiles in row 1.
+4. *lock*: Every open White tile is in column 1, so column 1's alien must be the White one. Cross out the other tiles in column 1.
+5. *lock*: Every open tile in row 6 is Magenta, so Magenta's alien is in row 6. Cross out the Magenta tiles outside row 6.
+6. *lock*: Every open tile in row 5 is Blue, so Blue's alien is in row 5. Cross out the Blue tiles outside row 5.
+7. *touch*: Every open tile in row 2 touches row 1, column 6. An alien there would leave row 2 with nowhere to go, so cross it out.
+8. *touch*: Every open tile in row 2 touches row 1, column 7. An alien there would leave row 2 with nowhere to go, so cross it out.
+9. *single*: Teal has only one open tile left, at row 1, column 5. Reveal it, then cross out the rest of row 1, column 5, the other Teal tiles and the tiles touching it.
+10. *single*: Yellow has only one open tile left, at row 2, column 7. Reveal it, then cross out the rest of row 2, column 7, the other Yellow tiles and the tiles touching it.
+11. *single*: Column 6 has only one open tile left, at row 6, column 6. Reveal it, then cross out the rest of row 6, column 6, the other Magenta tiles and the tiles touching it.
+12. *touch*: Every open tile in row 4 touches row 3, column 1. An alien there would leave row 4 with nowhere to go, so cross it out.
+13. *single*: White has only one open tile left, at row 4, column 1. Reveal it, then cross out the rest of row 4, column 1, the other White tiles and the tiles touching it.
+14. *single*: Blue has only one open tile left, at row 5, column 3. Reveal it, then cross out the rest of row 5, column 3, the other Blue tiles and the tiles touching it.
+15. *single*: Red has only one open tile left, at row 3, column 4. Reveal it, then cross out the rest of row 3, column 4, the other Red tiles and the tiles touching it.
+16. *single*: Green has only one open tile left, at row 7, column 2. Reveal it, then cross out the rest of row 7, column 2, the other Green tiles and the tiles touching it.
 
 ## 6. Orange Joins (8×8, grade 2 Easy)
 
-*Teaches:* An 8×8 board of isolation steps, one after another.
+*Teaches:* An 8×8 board of isolation and touching steps, one after another.
 
 ```
-YYYBBRRG
-TYYYBBBG
-TPPYBGGG
-TPPPBWOG
-TTPWWWOG
-TTPPPWGG
-TTPPPWWW
-TTTPPPWW
+GGGPYYYY
+OBGPYYYY
+OBBBYYYT
+OOBBBRTT
+OOOWWRRT
+WOOWWWRR
+WOOOOWRR
+WWWWWWWW
 ```
 
-Solutions under the three rules: **1**. Aliens: row 1, column 6; row 2, column 2; row 3, column 5; row 4, column 7; row 5, column 4; row 6, column 8; row 7, column 3; row 8, column 1.
+Solutions under the three rules: **1**. Aliens: row 1, column 1; row 2, column 4; row 3, column 6; row 4, column 3; row 5, column 8; row 6, column 2; row 7, column 7; row 8, column 5.
 
-Deducer: solved in 14 steps (8 single, 6 lock), no guessing.
+Deducer: solved in 17 steps (8 single, 5 lock, 4 touch), no guessing.
 
 ### Inline lesson
 
-1. Eight colors now: Orange joins in. Two colors here are boxed into one line each.
+1. Eight colors now: Orange joins in. Magenta is boxed into one column.
 2. Each find narrows another color into a single row or column.
 
 ### Walkthrough
 
-1. Both Red crystals are in row 1: cross out the rest of row 1. Both Orange crystals are in column 7: cross out the rest of column 7.
-2. Red is left with row 1, column 6. Reveal it, then cross out row 1 and column 6.
-3. Green's open crystals are now all in column 8: cross out the rest of column 8. White's are all in row 5: cross out the rest of row 5.
-4. Orange is down to row 4, column 7. Reveal it. Blue is now inside column 5: cross out the rest of column 5. White is down to row 5, column 4: reveal it.
-5. Yellow is now inside row 2: cross out the rest of row 2. Then Blue is at row 3, column 5, Green at row 6, column 8, Magenta at row 7, column 3, Yellow at row 2, column 2 and Teal at row 8, column 1.
+1. Both Magenta crystals are in column 4: cross out the rest of column 4. Row 8 is all White: cross out White above row 8.
+2. Column 4's two open crystals touch row 1, columns 3 and 5, and row 2, column 3: cross those out. Row 2, column 2 touches every open Green crystal: cross it out too.
+3. Green is now inside row 1: cross out the rest of row 1. Magenta is down to row 2, column 4. Reveal it.
+4. Yellow is now inside row 3 and Blue inside row 4: cross out the rest of both rows. Teal is down to row 5, column 8, and Red to row 7, column 7.
+5. Then Yellow at row 3, column 6, Blue at row 4, column 3, Orange at row 6, column 2, Green at row 1, column 1 and White at row 8, column 5.
 
 ### Every step
 
-1. *lock*: Every open Red tile is in row 1, so row 1's alien must be the Red one. Cross out the other tiles in row 1.
-2. *lock*: Every open Orange tile is in column 7, so column 7's alien must be the Orange one. Cross out the other tiles in column 7.
-3. *single*: Red has only one open tile left, at row 1, column 6. Reveal it, then cross out the rest of row 1, column 6 and the other Red tiles.
-4. *lock*: Every open Green tile is in column 8, so column 8's alien must be the Green one. Cross out the other tiles in column 8.
-5. *lock*: Every open White tile is in row 5, so row 5's alien must be the White one. Cross out the other tiles in row 5.
-6. *single*: Orange has only one open tile left, at row 4, column 7. Reveal it, then cross out the rest of row 4, column 7 and the other Orange tiles.
-7. *lock*: Every open Blue tile is in column 5, so column 5's alien must be the Blue one. Cross out the other tiles in column 5.
-8. *single*: White has only one open tile left, at row 5, column 4. Reveal it, then cross out the rest of row 5, column 4 and the other White tiles.
-9. *lock*: Every open Yellow tile is in row 2, so row 2's alien must be the Yellow one. Cross out the other tiles in row 2.
-10. *single*: Blue has only one open tile left, at row 3, column 5. Reveal it, then cross out the rest of row 3, column 5 and the other Blue tiles.
-11. *single*: Green has only one open tile left, at row 6, column 8. Reveal it, then cross out the rest of row 6, column 8 and the other Green tiles.
-12. *single*: Magenta has only one open tile left, at row 7, column 3. Reveal it, then cross out the rest of row 7, column 3 and the other Magenta tiles.
-13. *single*: Yellow has only one open tile left, at row 2, column 2. Reveal it, then cross out the rest of row 2, column 2 and the other Yellow tiles.
-14. *single*: Teal has only one open tile left, at row 8, column 1. Reveal it, then cross out the rest of row 8, column 1 and the other Teal tiles.
+1. *lock*: Every open Magenta tile is in column 4, so column 4's alien must be the Magenta one. Cross out the other tiles in column 4.
+2. *lock*: Every open tile in row 8 is White, so White's alien is in row 8. Cross out the White tiles outside row 8.
+3. *touch*: Every open tile in column 4 touches row 1, column 3. An alien there would leave column 4 with nowhere to go, so cross it out.
+4. *touch*: Every open tile in column 4 touches row 1, column 5. An alien there would leave column 4 with nowhere to go, so cross it out.
+5. *touch*: Every open Green tile touches row 2, column 2. An alien there would leave Green with nowhere to go, so cross it out.
+6. *touch*: Every open tile in column 4 touches row 2, column 3. An alien there would leave column 4 with nowhere to go, so cross it out.
+7. *lock*: Every open Green tile is in row 1, so row 1's alien must be the Green one. Cross out the other tiles in row 1.
+8. *single*: Magenta has only one open tile left, at row 2, column 4. Reveal it, then cross out the rest of row 2, column 4, the other Magenta tiles and the tiles touching it.
+9. *lock*: Every open Yellow tile is in row 3, so row 3's alien must be the Yellow one. Cross out the other tiles in row 3.
+10. *lock*: Every open Blue tile is in row 4, so row 4's alien must be the Blue one. Cross out the other tiles in row 4.
+11. *single*: Teal has only one open tile left, at row 5, column 8. Reveal it, then cross out the rest of row 5, column 8, the other Teal tiles and the tiles touching it.
+12. *single*: Red has only one open tile left, at row 7, column 7. Reveal it, then cross out the rest of row 7, column 7, the other Red tiles and the tiles touching it.
+13. *single*: Yellow has only one open tile left, at row 3, column 6. Reveal it, then cross out the rest of row 3, column 6, the other Yellow tiles and the tiles touching it.
+14. *single*: Blue has only one open tile left, at row 4, column 3. Reveal it, then cross out the rest of row 4, column 3, the other Blue tiles and the tiles touching it.
+15. *single*: Orange has only one open tile left, at row 6, column 2. Reveal it, then cross out the rest of row 6, column 2, the other Orange tiles and the tiles touching it.
+16. *single*: Green has only one open tile left, at row 1, column 1. Reveal it, then cross out the rest of row 1, column 1, the other Green tiles and the tiles touching it.
+17. *single*: White has only one open tile left, at row 8, column 5. Reveal it, then cross out the rest of row 8, column 5, the other White tiles and the tiles touching it.
 
 ## 7. Pair Play (8×8, grade 3 Medium)
 
-*Teaches:* Two colors that share the same two columns use both columns up.
+*Teaches:* Two colors that fit inside the same two rows use both rows up.
 
 ```
-OOOOWGGG
-OWWWWGBB
-OWOWWGYB
-OOOWPPYY
-OOOWWPPY
-OOTRWPPP
-TTTRTTTP
-TTTTTTTT
+GGBBBYYY
+GGBWBYYY
+GWWWRYYY
+GOWWRRTR
+GOWWRRTR
+GWWWRRRR
+GPPWRRRR
+GGGGGGGR
 ```
 
-Solutions under the three rules: **1**. Aliens: row 1, column 6; row 2, column 7; row 3, column 2; row 4, column 5; row 5, column 8; row 6, column 1; row 7, column 4; row 8, column 3.
+Solutions under the three rules: **1**. Aliens: row 1, column 5; row 2, column 8; row 3, column 4; row 4, column 7; row 5, column 2; row 6, column 6; row 7, column 3; row 8, column 1.
 
-Deducer: solved in 13 steps (8 single, 4 lock, 1 set), no guessing.
+Deducer: solved in 24 steps (8 single, 6 lock, 9 touch, 1 set), no guessing.
 
 ### Inline lesson
 
-1. Find two colors that fit inside the same two columns. Their two aliens use up both columns.
-2. Pairs, single-line colors and last crystals all work together now.
+1. Find two colors that fit inside the same two rows. Their two aliens use up both rows.
+2. Pairs, single-line colors, touching crystals and last crystals all work together now.
 
 ### Walkthrough
 
-1. Both Red crystals are in column 4: cross out the rest of column 4.
-2. Row 8 is all Teal, so Teal's alien is in row 8. Cross out the Teal crystals above row 8.
-3. Every Yellow and Blue crystal fits inside columns 7 and 8. Those two aliens use up both columns, so cross out every other crystal in columns 7 and 8.
-4. Row 7's last open crystal is row 7, column 4 (Red). Reveal it.
-5. Green's open crystals are now all in column 6: cross out the rest of column 6. Magenta is down to row 4, column 5: reveal it.
-6. Row 6's open crystals are all Orange: cross out Orange elsewhere. Then Green is at row 1, column 6, Yellow at row 5, column 8, Blue at row 2, column 7, White at row 3, column 2, Orange at row 6, column 1 and Teal at row 8, column 3.
+1. Both Magenta crystals are in row 7: cross out the rest of row 7. Both Orange crystals are in column 2: cross out the rest of column 2. Magenta is then down to row 7, column 3. Reveal it.
+2. Teal sits in column 7, White's open crystals in column 4 and Blue's in column 5: cross out the rest of those columns. Column 1 is now all Green: cross out Green outside column 1.
+3. Cross out every crystal that touches all of a column's open crystals: row 1, column 6 and row 2, columns 4 and 6 (column 5); rows 4 and 5, column 1 (column 2); rows 4 and 5, columns 6 and 8 (column 7).
+4. Orange and Teal now both fit inside rows 4 and 5. Their two aliens use up both rows, so cross out everything else in rows 4 and 5.
+5. Then White is at row 3, column 4, Blue at row 1, column 5, Yellow at row 2, column 8, Red at row 6, column 6, Green at row 8, column 1, Teal at row 4, column 7 and Orange at row 5, column 2.
 
 ### Every step
 
-1. *lock*: Every open Red tile is in column 4, so column 4's alien must be the Red one. Cross out the other tiles in column 4.
-2. *lock*: Every open tile in row 8 is Teal, so Teal's alien is in row 8. Cross out the Teal tiles outside row 8.
-3. *set*: All the open Yellow and Blue tiles fit inside columns 7 and 8. Those 2 aliens use up columns 7 and 8, so cross out every other open tile there.
-4. *single*: Row 7 has only one open tile left, at row 7, column 4. Reveal it, then cross out the rest of row 7, column 4 and the other Red tiles.
-5. *lock*: Every open Green tile is in column 6, so column 6's alien must be the Green one. Cross out the other tiles in column 6.
-6. *single*: Magenta has only one open tile left, at row 4, column 5. Reveal it, then cross out the rest of row 4, column 5 and the other Magenta tiles.
-7. *lock*: Every open tile in row 6 is Orange, so Orange's alien is in row 6. Cross out the Orange tiles outside row 6.
-8. *single*: Row 1 has only one open tile left, at row 1, column 6. Reveal it, then cross out the rest of row 1, column 6 and the other Green tiles.
-9. *single*: Row 5 has only one open tile left, at row 5, column 8. Reveal it, then cross out the rest of row 5, column 8 and the other Yellow tiles.
-10. *single*: Blue has only one open tile left, at row 2, column 7. Reveal it, then cross out the rest of row 2, column 7 and the other Blue tiles.
-11. *single*: White has only one open tile left, at row 3, column 2. Reveal it, then cross out the rest of row 3, column 2 and the other White tiles.
-12. *single*: Orange has only one open tile left, at row 6, column 1. Reveal it, then cross out the rest of row 6, column 1 and the other Orange tiles.
-13. *single*: Teal has only one open tile left, at row 8, column 3. Reveal it, then cross out the rest of row 8, column 3 and the other Teal tiles.
+1. *lock*: Every open Magenta tile is in row 7, so row 7's alien must be the Magenta one. Cross out the other tiles in row 7.
+2. *lock*: Every open Orange tile is in column 2, so column 2's alien must be the Orange one. Cross out the other tiles in column 2.
+3. *single*: Magenta has only one open tile left, at row 7, column 3. Reveal it, then cross out the rest of row 7, column 3, the other Magenta tiles and the tiles touching it.
+4. *lock*: Every open Teal tile is in column 7, so column 7's alien must be the Teal one. Cross out the other tiles in column 7.
+5. *lock*: Every open White tile is in column 4, so column 4's alien must be the White one. Cross out the other tiles in column 4.
+6. *lock*: Every open Blue tile is in column 5, so column 5's alien must be the Blue one. Cross out the other tiles in column 5.
+7. *lock*: Every open tile in column 1 is Green, so Green's alien is in column 1. Cross out the Green tiles outside column 1.
+8. *touch*: Every open tile in column 5 touches row 1, column 6. An alien there would leave column 5 with nowhere to go, so cross it out.
+9. *touch*: Every open tile in column 5 touches row 2, column 4. An alien there would leave column 5 with nowhere to go, so cross it out.
+10. *touch*: Every open tile in column 5 touches row 2, column 6. An alien there would leave column 5 with nowhere to go, so cross it out.
+11. *touch*: Every open tile in column 2 touches row 4, column 1. An alien there would leave column 2 with nowhere to go, so cross it out.
+12. *touch*: Every open tile in column 7 touches row 4, column 6. An alien there would leave column 7 with nowhere to go, so cross it out.
+13. *touch*: Every open tile in column 7 touches row 4, column 8. An alien there would leave column 7 with nowhere to go, so cross it out.
+14. *touch*: Every open tile in column 2 touches row 5, column 1. An alien there would leave column 2 with nowhere to go, so cross it out.
+15. *touch*: Every open tile in column 7 touches row 5, column 6. An alien there would leave column 7 with nowhere to go, so cross it out.
+16. *touch*: Every open tile in column 7 touches row 5, column 8. An alien there would leave column 7 with nowhere to go, so cross it out.
+17. *set*: All the open Orange and Teal tiles fit inside rows 4 and 5. Those 2 aliens use up rows 4 and 5, so cross out every other open tile there.
+18. *single*: White has only one open tile left, at row 3, column 4. Reveal it, then cross out the rest of row 3, column 4, the other White tiles and the tiles touching it.
+19. *single*: Blue has only one open tile left, at row 1, column 5. Reveal it, then cross out the rest of row 1, column 5, the other Blue tiles and the tiles touching it.
+20. *single*: Yellow has only one open tile left, at row 2, column 8. Reveal it, then cross out the rest of row 2, column 8, the other Yellow tiles and the tiles touching it.
+21. *single*: Red has only one open tile left, at row 6, column 6. Reveal it, then cross out the rest of row 6, column 6, the other Red tiles and the tiles touching it.
+22. *single*: Green has only one open tile left, at row 8, column 1. Reveal it, then cross out the rest of row 8, column 1, the other Green tiles and the tiles touching it.
+23. *single*: Teal has only one open tile left, at row 4, column 7. Reveal it, then cross out the rest of row 4, column 7, the other Teal tiles and the tiles touching it.
+24. *single*: Orange has only one open tile left, at row 5, column 2. Reveal it, then cross out the rest of row 5, column 2, the other Orange tiles and the tiles touching it.
 
 ## 8. First Find (9×9, grade 2 Easy)
 
 *Teaches:* The full 9×9 board, opening on a color with one crystal. Violet joins the palette.
 
 ```
-YYOOOOORO
-TYYYYYOOO
-TYGGGGGOB
-TGGGWGGOB
-TGGWWWGGB
-VVGGWBBBB
-VVVWWBBPB
-VVVVWWPPB
-VVWWWWWWW
+BRBBOTTTT
+BBBOOVTTT
+BBBOVVVTT
+BBOOVVTTT
+BWWWVVTYT
+GGGWGVVYT
+GPPWGGVVT
+GGGWGGVVT
+GGGGGVVVT
 ```
 
-Solutions under the three rules: **1**. Aliens: row 1, column 8; row 2, column 9; row 3, column 2; row 4, column 4; row 5, column 1; row 6, column 6; row 7, column 3; row 8, column 7; row 9, column 5.
+Solutions under the three rules: **1**. Aliens: row 1, column 2; row 2, column 5; row 3, column 7; row 4, column 1; row 5, column 4; row 6, column 8; row 7, column 3; row 8, column 6; row 9, column 9.
 
 Deducer: solved in 10 steps (9 single, 1 lock), no guessing.
 
 ### Inline lesson
 
 1. Find the color with only one crystal. Double-tap that crystal to reveal the alien.
-2. Now cross out that alien's row, column and color. Tap or drag to mark.
+2. Now cross out that alien's row, column, color and neighbours. Tap or drag to mark.
 
 ### Walkthrough
 
-1. Red has just one crystal on the whole board (row 1, column 8), so Red's alien must be there. Reveal it.
-2. Cross out the rest of row 1 and column 8. Magenta loses two of its three crystals to column 8, leaving only row 8, column 7. Reveal it, then cross out row 8 and column 7.
-3. Orange now has one open crystal left, row 2, column 9 (column 8 and row 1 took the rest, and column 7 took the rest of row 2's Orange). Reveal it and cross out row 2 and column 9.
-4. Yellow's last open crystal is row 3, column 2. Reveal it and cross out row 3 and column 2.
-5. Every Teal crystal is in column 1, so column 1's alien is Teal. Cross out the Violet crystals in column 1.
-6. Violet is left with row 7, column 3. Reveal it, cross out row 7 and column 3.
-7. Blue's only open crystal is row 6, column 6. Reveal it, cross out row 6 and column 6.
-8. Green's only open crystal is row 4, column 4. Reveal it. That leaves Teal at row 5, column 1 and White at row 9, column 5.
+1. Red has one crystal, row 1, column 2. Reveal it, then cross out row 1, column 2 and its neighbours.
+2. Magenta's crystal in column 2 is gone, leaving row 7, column 3. Reveal it and cross out its lines and neighbours.
+3. White is down to row 5, column 4, Orange to row 2, column 5 and Yellow to row 6, column 8. Reveal each and cross out.
+4. Blue's open crystals are now all in column 1: cross out the rest of column 1.
+5. Green is down to row 8, column 6, Violet to row 3, column 7, Blue to row 4, column 1 and Teal to row 9, column 9.
 
 ### Every step
 
-1. *single*: Red has only one tile on the whole board, at row 1, column 8. Reveal it, then cross out the rest of row 1, column 8 and the other Red tiles.
-2. *single*: Magenta has only one open tile left, at row 8, column 7. Reveal it, then cross out the rest of row 8, column 7 and the other Magenta tiles.
-3. *single*: Orange has only one open tile left, at row 2, column 9. Reveal it, then cross out the rest of row 2, column 9 and the other Orange tiles.
-4. *single*: Yellow has only one open tile left, at row 3, column 2. Reveal it, then cross out the rest of row 3, column 2 and the other Yellow tiles.
-5. *lock*: Every open Teal tile is in column 1, so column 1's alien must be the Teal one. Cross out the other tiles in column 1.
-6. *single*: Violet has only one open tile left, at row 7, column 3. Reveal it, then cross out the rest of row 7, column 3 and the other Violet tiles.
-7. *single*: Blue has only one open tile left, at row 6, column 6. Reveal it, then cross out the rest of row 6, column 6 and the other Blue tiles.
-8. *single*: Green has only one open tile left, at row 4, column 4. Reveal it, then cross out the rest of row 4, column 4 and the other Green tiles.
-9. *single*: Teal has only one open tile left, at row 5, column 1. Reveal it, then cross out the rest of row 5, column 1 and the other Teal tiles.
-10. *single*: White has only one open tile left, at row 9, column 5. Reveal it, then cross out the rest of row 9, column 5 and the other White tiles.
+1. *single*: Red has only one tile on the whole board, at row 1, column 2. Reveal it, then cross out the rest of row 1, column 2, the other Red tiles and the tiles touching it.
+2. *single*: Magenta has only one open tile left, at row 7, column 3. Reveal it, then cross out the rest of row 7, column 3, the other Magenta tiles and the tiles touching it.
+3. *single*: White has only one open tile left, at row 5, column 4. Reveal it, then cross out the rest of row 5, column 4, the other White tiles and the tiles touching it.
+4. *single*: Orange has only one open tile left, at row 2, column 5. Reveal it, then cross out the rest of row 2, column 5, the other Orange tiles and the tiles touching it.
+5. *single*: Yellow has only one open tile left, at row 6, column 8. Reveal it, then cross out the rest of row 6, column 8, the other Yellow tiles and the tiles touching it.
+6. *lock*: Every open Blue tile is in column 1, so column 1's alien must be the Blue one. Cross out the other tiles in column 1.
+7. *single*: Green has only one open tile left, at row 8, column 6. Reveal it, then cross out the rest of row 8, column 6, the other Green tiles and the tiles touching it.
+8. *single*: Violet has only one open tile left, at row 3, column 7. Reveal it, then cross out the rest of row 3, column 7, the other Violet tiles and the tiles touching it.
+9. *single*: Blue has only one open tile left, at row 4, column 1. Reveal it, then cross out the rest of row 4, column 1, the other Blue tiles and the tiles touching it.
+10. *single*: Teal has only one open tile left, at row 9, column 9. Reveal it, then cross out the rest of row 9, column 9, the other Teal tiles and the tiles touching it.
 
 ## 9. Color Lock (9×9, grade 2 Easy)
 
-*Teaches:* No free crystal: open by isolating a color inside one row.
+*Teaches:* No free crystal: open by isolating a color inside one column.
 
 ```
-OOYYYGGGP
-OOOYYGGPP
-OYYYYYGGP
-YYYGGGGPP
-YYGGTTPPP
-GGGTTTPPW
-RTTTTPPWW
-RTRTTBBBB
-RRRRRBVVV
+OGVVVVVTT
+OGVVWVVTT
+OGGWWWVTT
+OGWWPPTTY
+OGPPPPTPY
+BPPYYPPPY
+BBYYPPPYY
+BRRYYYPYY
+RRRRRYYYY
 ```
 
-Solutions under the three rules: **1**. Aliens: row 1, column 2; row 2, column 8; row 3, column 3; row 4, column 4; row 5, column 5; row 6, column 9; row 7, column 1; row 8, column 6; row 9, column 7.
+Solutions under the three rules: **1**. Aliens: row 1, column 7; row 2, column 5; row 3, column 3; row 4, column 8; row 5, column 1; row 6, column 6; row 7, column 2; row 8, column 9; row 9, column 4.
 
-Deducer: solved in 13 steps (9 single, 4 lock), no guessing.
+Deducer: solved in 10 steps (9 single, 1 lock), no guessing.
 
 ### Inline lesson
 
-1. No color has a single crystal. Find a color that sits inside one row.
+1. No color has a single crystal. Find a color that sits inside one column.
 2. A color inside one row or column claims it. Cross out the rest of that line.
 
 ### Walkthrough
 
-1. No color has a single crystal, but all three Violet crystals sit in row 9. Row 9 has exactly one alien and Violet needs one, so row 9's alien is Violet. Cross out the six non-Violet crystals in row 9, even though you don't know which Violet crystal it is yet.
-2. That removes Blue's crystal in row 9, so every Blue crystal left is in row 8. Same idea: cross out the rest of row 8.
-3. Red has lost rows 8 and 9, leaving only row 7, column 1. Reveal it, then cross out row 7 and column 1.
-4. White is down to row 6, column 9. Reveal it, then cross out row 6 and column 9.
-5. Teal's open crystals are now all in row 5: cross out the other colors in row 5. Magenta's open crystals are all in column 8: cross out the other colors in column 8.
-6. Violet is down to row 9, column 7, and Blue to row 8, column 6. Reveal them and cross out their columns.
-7. The rest fall in order: Teal at row 5, column 5, Green at row 4, column 4, Magenta at row 2, column 8, Orange at row 1, column 2 and Yellow at row 3, column 3. Creatures may sit diagonally next to each other.
+1. All five Orange crystals are in column 1, so column 1's alien is Orange. Cross out the other crystals in column 1.
+2. Blue is left with row 7, column 2. Reveal it and cross out its lines and neighbours.
+3. Green is down to row 3, column 3, White to row 2, column 5 and Red to row 9, column 4.
+4. Violet is down to row 1, column 7, Teal to row 4, column 8 and Orange to row 5, column 1.
+5. That leaves Magenta at row 6, column 6 and Yellow at row 8, column 9.
 
 ### Every step
 
-1. *lock*: Every open Violet tile is in row 9, so row 9's alien must be the Violet one. Cross out the other tiles in row 9.
-2. *lock*: Every open Blue tile is in row 8, so row 8's alien must be the Blue one. Cross out the other tiles in row 8.
-3. *single*: Red has only one open tile left, at row 7, column 1. Reveal it, then cross out the rest of row 7, column 1 and the other Red tiles.
-4. *single*: White has only one open tile left, at row 6, column 9. Reveal it, then cross out the rest of row 6, column 9 and the other White tiles.
-5. *lock*: Every open Teal tile is in row 5, so row 5's alien must be the Teal one. Cross out the other tiles in row 5.
-6. *lock*: Every open Magenta tile is in column 8, so column 8's alien must be the Magenta one. Cross out the other tiles in column 8.
-7. *single*: Violet has only one open tile left, at row 9, column 7. Reveal it, then cross out the rest of row 9, column 7 and the other Violet tiles.
-8. *single*: Blue has only one open tile left, at row 8, column 6. Reveal it, then cross out the rest of row 8, column 6 and the other Blue tiles.
-9. *single*: Teal has only one open tile left, at row 5, column 5. Reveal it, then cross out the rest of row 5, column 5 and the other Teal tiles.
-10. *single*: Green has only one open tile left, at row 4, column 4. Reveal it, then cross out the rest of row 4, column 4 and the other Green tiles.
-11. *single*: Magenta has only one open tile left, at row 2, column 8. Reveal it, then cross out the rest of row 2, column 8 and the other Magenta tiles.
-12. *single*: Orange has only one open tile left, at row 1, column 2. Reveal it, then cross out the rest of row 1, column 2 and the other Orange tiles.
-13. *single*: Yellow has only one open tile left, at row 3, column 3. Reveal it, then cross out the rest of row 3, column 3 and the other Yellow tiles.
+1. *lock*: Every open Orange tile is in column 1, so column 1's alien must be the Orange one. Cross out the other tiles in column 1.
+2. *single*: Blue has only one open tile left, at row 7, column 2. Reveal it, then cross out the rest of row 7, column 2, the other Blue tiles and the tiles touching it.
+3. *single*: Green has only one open tile left, at row 3, column 3. Reveal it, then cross out the rest of row 3, column 3, the other Green tiles and the tiles touching it.
+4. *single*: White has only one open tile left, at row 2, column 5. Reveal it, then cross out the rest of row 2, column 5, the other White tiles and the tiles touching it.
+5. *single*: Red has only one open tile left, at row 9, column 4. Reveal it, then cross out the rest of row 9, column 4, the other Red tiles and the tiles touching it.
+6. *single*: Violet has only one open tile left, at row 1, column 7. Reveal it, then cross out the rest of row 1, column 7, the other Violet tiles and the tiles touching it.
+7. *single*: Teal has only one open tile left, at row 4, column 8. Reveal it, then cross out the rest of row 4, column 8, the other Teal tiles and the tiles touching it.
+8. *single*: Orange has only one open tile left, at row 5, column 1. Reveal it, then cross out the rest of row 5, column 1, the other Orange tiles and the tiles touching it.
+9. *single*: Magenta has only one open tile left, at row 6, column 6. Reveal it, then cross out the rest of row 6, column 6, the other Magenta tiles and the tiles touching it.
+10. *single*: Yellow has only one open tile left, at row 8, column 9. Reveal it, then cross out the rest of row 8, column 9, the other Yellow tiles and the tiles touching it.
 
 ## 10. Chain of Deductions (9×9, grade 3 Medium)
 
-*Teaches:* A long chain that needs a pair of colors sharing two rows.
+*Teaches:* A long chain that needs pairs of colors sharing two rows or columns.
 
 ```
-YYYYRRRRR
-YYYOOOGRR
-YYYYOOGRR
-YOOOOGGRR
-YYOBGGGTR
-YBBBBBGTT
-YBVVVBGPT
-BBVVVBGPP
-VVVVBBWWW
+RRWVVVVVV
+RWWWWVVTY
+GGGVVVVTY
+PPGGVOVTT
+PGGVVOTTT
+GGGGOOOTT
+GBGGBBOOT
+GBBBBOOOT
+BBBOOOOOO
 ```
 
-Solutions under the three rules: **1**. Aliens: row 1, column 5; row 2, column 4; row 3, column 1; row 4, column 6; row 5, column 8; row 6, column 2; row 7, column 3; row 8, column 9; row 9, column 7.
+Solutions under the three rules: **1**. Aliens: row 1, column 2; row 2, column 5; row 3, column 9; row 4, column 7; row 5, column 1; row 6, column 8; row 7, column 4; row 8, column 6; row 9, column 3.
 
-Deducer: solved in 14 steps (9 single, 2 lock, 3 set), no guessing.
+Deducer: solved in 24 steps (9 single, 3 lock, 9 touch, 3 set), no guessing.
 
 ### Inline lesson
 
-1. Start with a color that fits inside one row, then look for two colors sharing two rows.
-2. Each cross-out sets up the next.
+1. Start with the color that fits inside one column, then look for crystals that touch a whole group.
+2. Look for two colors squeezed into the same two rows or columns.
 
 ### Walkthrough
 
-1. White sits entirely in row 9, so row 9's alien is White. Cross out the six other crystals in row 9.
-2. Now every open Violet crystal and every Magenta crystal is in rows 7 and 8. Two colors in two rows: those rows' aliens must be Violet and Magenta, so cross out everything else in rows 7 and 8.
-3. Column 1 is now all Yellow, so Yellow's alien is in column 1. Cross out every Yellow crystal outside column 1.
-4. Teal and Blue are now both squeezed into rows 5 and 6. Cross out every other crystal in rows 5 and 6.
-5. Teal and Magenta now both fit inside columns 8 and 9. Cross out everything else in columns 8 and 9.
-6. White has one crystal left, row 9, column 7. Reveal it and cross out column 7.
-7. Green is down to row 4, column 6. Reveal it, then cross out row 4 and column 6.
-8. Red is down to row 1, column 5. Reveal it, then cross out row 1 and column 5.
-9. Orange is down to row 2, column 4, and that leaves Yellow at row 3, column 1. Reveal both and keep crossing out.
-10. Row 5 has one open crystal, row 5, column 8 (Teal). That leaves Magenta at row 8, column 9, Violet at row 7, column 3 and Blue at row 6, column 2.
+1. Both Yellow crystals are in column 9: cross out the rest of column 9.
+2. Cross out the crystals that touch every open crystal of a group: row 2, column 2 (Red), row 1, column 4 (White), rows 2 and 3, column 8 (column 9) and row 5, column 2 (Magenta).
+3. Red and White now fit inside rows 1 and 2: cross out everything else there. Yellow is down to row 3, column 9. Reveal it.
+4. Row 6, column 7 touches every open Teal crystal: cross it out. Violet and Magenta now fit inside rows 4 and 5: cross out the rest of those rows. Teal is down to row 6, column 8. Reveal it.
+5. Row 8, columns 5 and 7 touch all of column 6: cross them out. Red and Magenta fit inside columns 1 and 2: cross out the rest of those columns.
+6. Green is inside row 7 and column 6 is all Orange: cross out accordingly. Then Violet at row 4, column 7, Magenta at row 5, column 1, Red at row 1, column 2, White at row 2, column 5, Green at row 7, column 4, Blue at row 9, column 3 and Orange at row 8, column 6.
 
 ### Every step
 
-1. *lock*: Every open White tile is in row 9, so row 9's alien must be the White one. Cross out the other tiles in row 9.
-2. *set*: All the open Violet and Magenta tiles fit inside rows 7 and 8. Those 2 aliens use up rows 7 and 8, so cross out every other open tile there.
-3. *lock*: Every open tile in column 1 is Yellow, so Yellow's alien is in column 1. Cross out the Yellow tiles outside column 1.
-4. *set*: All the open Teal and Blue tiles fit inside rows 5 and 6. Those 2 aliens use up rows 5 and 6, so cross out every other open tile there.
-5. *set*: All the open Teal and Magenta tiles fit inside columns 8 and 9. Those 2 aliens use up columns 8 and 9, so cross out every other open tile there.
-6. *single*: White has only one open tile left, at row 9, column 7. Reveal it, then cross out the rest of row 9, column 7 and the other White tiles.
-7. *single*: Green has only one open tile left, at row 4, column 6. Reveal it, then cross out the rest of row 4, column 6 and the other Green tiles.
-8. *single*: Red has only one open tile left, at row 1, column 5. Reveal it, then cross out the rest of row 1, column 5 and the other Red tiles.
-9. *single*: Orange has only one open tile left, at row 2, column 4. Reveal it, then cross out the rest of row 2, column 4 and the other Orange tiles.
-10. *single*: Yellow has only one open tile left, at row 3, column 1. Reveal it, then cross out the rest of row 3, column 1 and the other Yellow tiles.
-11. *single*: Row 5 has only one open tile left, at row 5, column 8. Reveal it, then cross out the rest of row 5, column 8 and the other Teal tiles.
-12. *single*: Magenta has only one open tile left, at row 8, column 9. Reveal it, then cross out the rest of row 8, column 9 and the other Magenta tiles.
-13. *single*: Violet has only one open tile left, at row 7, column 3. Reveal it, then cross out the rest of row 7, column 3 and the other Violet tiles.
-14. *single*: Blue has only one open tile left, at row 6, column 2. Reveal it, then cross out the rest of row 6, column 2 and the other Blue tiles.
+1. *lock*: Every open Yellow tile is in column 9, so column 9's alien must be the Yellow one. Cross out the other tiles in column 9.
+2. *touch*: Every open Red tile touches row 2, column 2. An alien there would leave Red with nowhere to go, so cross it out.
+3. *touch*: Every open White tile touches row 1, column 4. An alien there would leave White with nowhere to go, so cross it out.
+4. *touch*: Every open tile in column 9 touches row 2, column 8. An alien there would leave column 9 with nowhere to go, so cross it out.
+5. *touch*: Every open tile in column 9 touches row 3, column 8. An alien there would leave column 9 with nowhere to go, so cross it out.
+6. *touch*: Every open Magenta tile touches row 5, column 2. An alien there would leave Magenta with nowhere to go, so cross it out.
+7. *set*: All the open Red and White tiles fit inside rows 1 and 2. Those 2 aliens use up rows 1 and 2, so cross out every other open tile there.
+8. *single*: Yellow has only one open tile left, at row 3, column 9. Reveal it, then cross out the rest of row 3, column 9, the other Yellow tiles and the tiles touching it.
+9. *touch*: Every open Teal tile touches row 6, column 7. An alien there would leave Teal with nowhere to go, so cross it out.
+10. *set*: All the open Violet and Magenta tiles fit inside rows 4 and 5. Those 2 aliens use up rows 4 and 5, so cross out every other open tile there.
+11. *single*: Teal has only one open tile left, at row 6, column 8. Reveal it, then cross out the rest of row 6, column 8, the other Teal tiles and the tiles touching it.
+12. *touch*: Every open tile in column 6 touches row 8, column 5. An alien there would leave column 6 with nowhere to go, so cross it out.
+13. *touch*: Every open tile in column 6 touches row 8, column 7. An alien there would leave column 6 with nowhere to go, so cross it out.
+14. *set*: All the open Red and Magenta tiles fit inside columns 1 and 2. Those 2 aliens use up columns 1 and 2, so cross out every other open tile there.
+15. *lock*: Every open Green tile is in row 7, so row 7's alien must be the Green one. Cross out the other tiles in row 7.
+16. *lock*: Every open tile in column 6 is Orange, so Orange's alien is in column 6. Cross out the Orange tiles outside column 6.
+17. *single*: Column 7 has only one open tile left, at row 4, column 7. Reveal it, then cross out the rest of row 4, column 7, the other Violet tiles and the tiles touching it.
+18. *single*: Magenta has only one open tile left, at row 5, column 1. Reveal it, then cross out the rest of row 5, column 1, the other Magenta tiles and the tiles touching it.
+19. *single*: Red has only one open tile left, at row 1, column 2. Reveal it, then cross out the rest of row 1, column 2, the other Red tiles and the tiles touching it.
+20. *single*: Column 5 has only one open tile left, at row 2, column 5. Reveal it, then cross out the rest of row 2, column 5, the other White tiles and the tiles touching it.
+21. *touch*: Every open tile in column 4 touches row 7, column 3. An alien there would leave column 4 with nowhere to go, so cross it out.
+22. *single*: Green has only one open tile left, at row 7, column 4. Reveal it, then cross out the rest of row 7, column 4, the other Green tiles and the tiles touching it.
+23. *single*: Blue has only one open tile left, at row 9, column 3. Reveal it, then cross out the rest of row 9, column 3, the other Blue tiles and the tiles touching it.
+24. *single*: Orange has only one open tile left, at row 8, column 6. Reveal it, then cross out the rest of row 8, column 6, the other Orange tiles and the tiles touching it.

@@ -11,7 +11,9 @@ export interface SolveResult {
 }
 
 /**
- * Counts solutions by placing one alien per row, tracking used columns and colors as bitmasks. Rows are tried
+ * Counts solutions by placing one alien per row, tracking used columns and colors as bitmasks, and skipping any
+ * column within one of the previous row's alien (the no-touch rule; aliens in rows further apart cannot touch,
+ * and two aliens never share a row). Rows are tried
  * in the given order, every column of every row is tried, so the search is exhaustive.
  * `limit` stops the search early (2 is enough to prove uniqueness). `blocked` cells cannot hold an alien.
  */
@@ -25,6 +27,7 @@ export function solve(grid: ColorGrid, limit = 2, blocked: ReadonlySet<number> =
       const cell = r * n + c;
       const reg = grid[cell];
       if (usedCols & (1 << c) || usedRegs & (1 << reg) || blocked.has(cell)) continue;
+      if (r > 0 && Math.abs(c - cols[r - 1]) <= 1) continue;
       cols[r] = c;
       walk(r + 1, usedCols | (1 << c), usedRegs | (1 << reg));
       if (solutions.length >= limit) return;

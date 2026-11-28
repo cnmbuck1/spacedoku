@@ -1,9 +1,9 @@
-// The crystal swatches across the top: one per board color, in the fixed palette order. A swatch gets a check
-// when its color's alien is found. Tapping one outlines that color on the board; tapping it again clears the
+// The crystal swatches across the top: one per board color, in the fixed palette order. When a color's alien is
+// found, the alien pops into a badge on its swatch. Tapping one outlines that color on the board; tapping it again clears the
 // outline; tapping another switches. Swatches never touch marks, reveals or misses.
 
 import { COLORS } from '../puzzle/rules';
-import { drawCrystal, drawGem } from '../render/crystal';
+import { drawAlien, drawCrystal, drawGem } from '../render/crystal';
 import { gemImage, gemRect, gemsReady } from '../render/gems';
 
 export class Swatches {
@@ -22,7 +22,7 @@ export class Swatches {
       b.className = 'swatch';
       b.type = 'button';
       b.dataset.color = COLORS[color].key;
-      b.innerHTML = '<canvas aria-hidden="true"></canvas><span class="check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+      b.innerHTML = '<canvas aria-hidden="true"></canvas><span class="badge" aria-hidden="true"><canvas></canvas></span>';
       b.addEventListener('click', () => this.onTap(color));
       this.el.append(b);
       return b;
@@ -35,6 +35,7 @@ export class Swatches {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     this.buttons.forEach((b, i) => {
       const c = b.querySelector('canvas')!;
+      this.paintBadge(b.querySelector('.badge canvas')!, dpr);
       const size = Math.max(16, Math.round(c.getBoundingClientRect().width || 30));
       c.width = Math.round(size * dpr); c.height = Math.round(size * dpr);
       const g = c.getContext('2d')!;
@@ -44,6 +45,16 @@ export class Swatches {
       if (im) drawGem(g, im, 0, 0, size, gemRect(size));
       else drawCrystal(g, this.colors[i], size * 0.05, size * 0.05, size * 0.9, false);
     });
+  }
+
+  /** The alien badge: the same alien as on the board, head and hands, on a dark disc. */
+  private paintBadge(c: HTMLCanvasElement, dpr: number) {
+    const size = Math.max(14, Math.round(c.getBoundingClientRect().width || 22));
+    c.width = Math.round(size * dpr); c.height = Math.round(size * dpr);
+    const g = c.getContext('2d')!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, size, size);
+    drawAlien(g, size / 2, size * 0.84, size * 0.66, 1);
   }
 
   update(found: Set<number>, selected: number) {

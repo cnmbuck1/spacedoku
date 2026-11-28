@@ -10,7 +10,9 @@ import { compartmentImage, gemImage, gemRect, gemsReady } from './gems';
 import { CRYSTALS, THEME, rgba } from './theme';
 
 /** How long a reveal animates. Input is never blocked while it plays. */
-export const FOUND_MS = 760;
+export const FOUND_MS = 1450;
+/** One idle action of a found alien. */
+const IDLE_MS = 700;
 export const MISS_MS = 650;
 const MARK_MS = 130;
 export const FINISH_MS = 1500;
@@ -23,6 +25,16 @@ interface Fx { kind: 'found' | 'miss' | 'mark' | 'unmark'; cell: number; start: 
 
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+/** Ease with a small overshoot, for the pop out of the crystal. */
+const backOut = (t: number) => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+/** One quick expression, k from 0 to 1: 0 blink, 1 antenna wiggle, 2 startled look around. */
+function expression(kind: number, k: number): { mood: AlienMood; blink: number } {
+  if (kind === 0) return { mood: {}, blink: k > 0.25 && k < 0.75 ? Math.sin(((k - 0.25) / 0.5) * Math.PI) : 0 };
+  if (kind === 1) return { mood: { wiggle: Math.sin(k * Math.PI * 4) * (1 - k) }, blink: 0 };
+  const bump = Math.sin(k * Math.PI);
+  return { mood: { startle: bump * 0.8, look: Math.sin(k * Math.PI * 2) * 0.9 }, blink: 0 };
+}
 
 export class BoardView {
   private g: CanvasRenderingContext2D;
@@ -137,10 +149,11 @@ export class BoardView {
 
   /** True while something is moving (the caller keeps drawing frames). */
   busy(now: number) {
-    return this.fx.length > 0 || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400);
+    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400);
   }
 
   draw(state: PuzzleState, now: number) {
+    this.lastState = state;
     if (state.n !== this.n) this.setSize(state.n);
     const g = this.g;
     g.clearRect(0, 0, this.w, this.h);
@@ -184,7 +197,7 @@ export class BoardView {
 
       if (state.found.has(cell)) {
         const t = f?.kind === 'found' ? now - f.start : Infinity;
-        late.push(() => this.drawFound(g, x, y, p, t, im, rect, colors[cell], cell));
+        late.push(() => this.drawFound(g, x, y, p, t, im, rect, colors[cell], cell, now));
         continue;
       }
       const marked = state.marks[cell];
@@ -255,11 +268,13 @@ export class BoardView {
   }
 
   /**
-   * A found alien sits on its tile with one quick expression (a blink, an antenna wiggle or a startled look,
-   * picked per tile) and then settles. A ring in the crystal's own color stays round it so the color still reads.
+   * A found alien: it pops out of the crystal in a burst of sparkles, hops, waves with a big smile, then does one
+   * last expression (a blink, an antenna wiggle or a look around, picked per tile) and settles. Afterwards it
+   * idles: every few seconds it blinks, wiggles, looks around or waves (see idleMood). A ring in the crystal's own
+   * color stays round it so the tile still says which color it solved. Input is never blocked.
    */
-  private drawFound(g: CanvasRenderingContext2D, x: number, y: number, p: number, t: number, im: CanvasImageSource | undefined, rect: { x: number; y: number; w: number }, color: number, cell: number) {
-    if (im && t < 380) brightenGem(g, im, x, y, rect, 0.8 * (1 - t / 380));
+  private drawFound(g: CanvasRenderingContext2D, x: number, y: number, p: number, t: number, im: CanvasImageSource | undefined, rect: { x: number; y: number; w: number }, color: number, cell: number, now: number) {
+    if (im && t < 380) brightenGem(g, im, x, y, rect, 0.85 * (1 - t / 380));
     const cx = x + p / 2, cy = y + p / 2;
     // A dark pad under the alien so it reads on every color (white included), kept inside the stone's rim.
     const pad = g.createRadialGradient(cx, cy + p * 0.04, 0, cx, cy + p * 0.04, p * 0.4);
@@ -273,21 +288,90 @@ export class BoardView {
     g.strokeStyle = rgba(look.hi, 0.7); g.lineWidth = Math.max(1, p * 0.025);
     roundRect(g, x + p * 0.075, y + p * 0.075, p * 0.85, p * 0.85, p * 0.14); g.stroke();
 
-    const done = t === Infinity;
-    const rise = done ? 1 : ease(t / 240);
-    const k = done ? 0 : clamp01((t - 260) / 440); // expression window, 260 to 700 ms
-    const bump = Math.sin(k * Math.PI);
-    const kind = (cell * 7 + 3) % 3;
-    let blink = 0;
-    const mood: AlienMood = {};
-    if (kind === 0) blink = k > 0.3 && k < 0.7 ? Math.sin(((k - 0.3) / 0.4) * Math.PI) : 0;
-    else if (kind === 1) mood.wiggle = Math.sin(k * Math.PI * 4) * (1 - k);
-    else mood.startle = bump;
-    const hop = kind === 2 ? bump * 0.05 : 0;
     const s = p * 0.8;
+    const variant = (cell * 7 + 3) % 3;
+    let rise = 1, hop = 0, blink = 0;
+    let mood: AlienMood = {};
+    if (t !== Infinity) {
+      // Sparkles burst out of the crystal.
+      if (t < 650) this.sparkles(g, cx, cy, p, t / 650, look.hi, cell);
+      rise = backOut(clamp01(t / 300));
+      if (t >= 300 && t < 720) {
+        // Hop: crouch, jump, land with a squash.
+        const k = (t - 300) / 420;
+        hop = k < 0.15 ? 0 : Math.sin(((k - 0.15) / 0.7) * Math.PI) * 0.16 * (k < 0.85 ? 1 : 0);
+        mood.squash = k < 0.15 ? 1 - 0.15 * Math.sin((k / 0.15) * Math.PI) : k < 0.85 ? 1.08 : 1 - 0.12 * Math.sin(((k - 0.85) / 0.15) * Math.PI);
+        mood.smile = 1;
+      } else if (t >= 720 && t < 1180) {
+        // Wave hello with a big smile.
+        const k = (t - 720) / 460;
+        mood.wave = k < 0.18 ? k / 0.18 : k > 0.82 ? (1 - k) / 0.18 : 1;
+        mood.waveAngle = Math.sin(k * Math.PI * 6) * 1.6;
+        mood.smile = 1;
+        mood.tilt = Math.sin(k * Math.PI * 2) * 0.08;
+      } else if (t >= 1180) {
+        const k = clamp01((t - 1180) / (FOUND_MS - 1180));
+        ({ mood, blink } = expression(variant, k));
+      }
+    } else {
+      ({ mood, blink } = this.idleMood(cell, now));
+    }
     // drawAlien draws the head above `rimY`, clipped there, so it appears to climb out of the stone.
     drawAlien(g, cx, cy + s * 0.36 - hop * p, s, rise, blink, mood);
   }
+
+  /** A short burst of four-point sparkles from the tile's centre. */
+  private sparkles(g: CanvasRenderingContext2D, cx: number, cy: number, p: number, k: number, hi: string, seed: number) {
+    g.save();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + seed * 0.7;
+      const d = p * (0.18 + 0.5 * ease(k)) * (0.8 + 0.3 * ((i * 37 + seed) % 5) / 5);
+      const r = p * 0.07 * (1 - k) * (i % 2 ? 0.7 : 1);
+      if (r <= 0.3) continue;
+      const sx = cx + Math.cos(a) * d, sy = cy + Math.sin(a) * d;
+      g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.95)' : rgba(hi, 0.95);
+      g.beginPath();
+      g.moveTo(sx, sy - r); g.quadraticCurveTo(sx, sy, sx + r, sy); g.quadraticCurveTo(sx, sy, sx, sy + r);
+      g.quadraticCurveTo(sx, sy, sx - r, sy); g.quadraticCurveTo(sx, sy, sx, sy - r); g.fill();
+    }
+    g.restore();
+  }
+
+  /** Idle timing for a found alien: a 700 ms action every few seconds, offset per tile so they don't move together. */
+  private idleWindow(cell: number, now: number) {
+    const period = 4200 + ((cell * 733) % 2600);
+    const phase = (now + cell * 977) % period;
+    return { period, phase, kind: Math.floor((now + cell * 977) / period + cell) % 4, active: phase < IDLE_MS, wait: phase < IDLE_MS ? 0 : period - phase };
+  }
+
+  private idleMood(cell: number, now: number): { mood: AlienMood; blink: number } {
+    if (this.reduceMotion) return { mood: {}, blink: 0 };
+    const w = this.idleWindow(cell, now);
+    if (!w.active) return { mood: {}, blink: 0 };
+    const k = w.phase / IDLE_MS;
+    if (w.kind === 3) {
+      const m = k < 0.2 ? k / 0.2 : k > 0.8 ? (1 - k) / 0.2 : 1;
+      return { mood: { wave: m, waveAngle: Math.sin(k * Math.PI * 4) * 1.6, smile: 1 }, blink: 0 };
+    }
+    return expression(w.kind, k);
+  }
+
+  /** Milliseconds until some found alien starts an idle action (Infinity if none are found). */
+  nextIdle(state: PuzzleState, now: number): number {
+    if (this.reduceMotion) return Infinity;
+    let best = Infinity;
+    for (const cell of state.found) best = Math.min(best, this.idleWindow(cell, now).wait);
+    return best;
+  }
+
+  /** True while an idle action is playing (the caller keeps drawing frames). */
+  private idling(state: PuzzleState | null, now: number) {
+    if (!state || this.reduceMotion) return false;
+    for (const cell of state.found) if (this.idleWindow(cell, now).active) return true;
+    return false;
+  }
+  private lastState: PuzzleState | null = null;
+  private reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /** Centre of a tile in canvas CSS pixels (for floating labels). */
   cellCenter(cell: number) {

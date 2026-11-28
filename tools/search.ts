@@ -4,6 +4,7 @@
 //   npm run search -- intro 6        one red tile, singles only, one obvious next move after each cross-out
 //   npm run search -- isolate 6      no single tiles; must open by isolating a color inside one row or column
 //   npm run search -- combine 6      row, column and color locks all needed
+//   npm run search -- singleton 9    one red tile opens it, the next find follows, any grade up to 2
 //   npm run search -- grade 7 2      any 7×7 board at grade 2
 import { writeFileSync } from 'node:fs';
 import { deduceAt, gradeOf } from '../src/puzzle/catalog';
@@ -42,7 +43,7 @@ function choices(grid: number[], d: DeduceResult): number[] {
 
 const found: { score: number; text: string }[] = [];
 for (let seed = seed0; seed < seed0 + tries && found.length < 12; seed++) {
-  const want = profile === 'intro';
+  const want = profile === 'intro' || profile === 'singleton';
   const grid = generate(n, seed, { singleton: want ? true : profile === 'grade' ? undefined : false });
   if (!grid) continue;
   const g = gradeOf(grid);
@@ -56,6 +57,11 @@ for (let seed = seed0; seed < seed0 + tries && found.length < 12; seed++) {
     if (ch[0] !== 1 || ch.slice(1, 4).some((x) => x !== 1)) continue;
     if (sizes.filter((s) => s === 1).length !== 1 || Math.max(...sizes) > 10) continue;
     score = 10 - Math.max(...sizes) + ch.slice(4).filter((x) => x === 1).length;
+  } else if (profile === 'singleton') {
+    if (g.grade > 2 || sizes.filter((x) => x === 1).length !== 1) continue;
+    const st = g.result.steps;
+    if (st[0].kind !== 'single' || st[1].kind !== 'single') continue;
+    score = st.filter((x) => x.kind === 'single').length - g.result.uses.touch;
   } else if (profile === 'isolate') {
     if (g.grade !== 2 || Math.min(...sizes) < 3) continue;
     const st = g.result.steps;

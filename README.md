@@ -17,8 +17,9 @@ An N×N board (6 to 9) has exactly N crystal colors and hides N aliens:
 - One alien in every **column**.
 - One alien in every **color**.
 
-Aliens may sit next to each other, diagonally included. The colors never change; only your marks and
-reveals do.
+- No two aliens **touch**, not even diagonally.
+
+The colors never change; only your marks and reveals do.
 
 ## Controls
 

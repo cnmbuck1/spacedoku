@@ -2,7 +2,7 @@
 // must pass before it is admitted. Shared by the generator CLI (tools/catalog.ts), the tests and the game.
 
 import { deduce, type DeduceResult, type Step } from './deduce';
-import { COLORS, PALETTES, SIZES, colorArt, colorsOf, parseColorArt, regionsConnected, sizeOf, type ColorGrid } from './rules';
+import { COLORS, PALETTES, SIZES, checkSolution, colorArt, colorsOf, parseColorArt, regionsConnected, sizeOf, type ColorGrid } from './rules';
 import { solutionCells, solve } from './solver';
 
 /**
@@ -10,16 +10,16 @@ import { solutionCells, solve } from './solver';
  * grades below it plus one more. A board's grade is the lowest grade whose techniques finish it with no guessing.
  */
 export type Grade = 1 | 2 | 3 | 4;
-export interface GradeInfo { name: string; maxSet: number; contradiction: boolean; teaches: string }
+export interface GradeInfo { name: string; maxSet: number; touch: boolean; contradiction: boolean; teaches: string }
 export const GRADES: Record<Grade, GradeInfo> = {
-  1: { name: 'Intro', maxSet: 0, contradiction: false, teaches: 'last open tile of a row, column or color' },
-  2: { name: 'Easy', maxSet: 1, contradiction: false, teaches: '+ a color inside one row or column (and the reverse)' },
-  3: { name: 'Medium', maxSet: 2, contradiction: false, teaches: '+ two colors sharing two rows or columns' },
-  4: { name: 'Hard', maxSet: 3, contradiction: true, teaches: '+ three-way sets and "an alien here would empty a group"' },
+  1: { name: 'Intro', maxSet: 0, touch: false, contradiction: false, teaches: 'last open tile of a row, column or color (after crossing out a found alien\'s row, column, color and neighbours)' },
+  2: { name: 'Easy', maxSet: 1, touch: true, contradiction: false, teaches: '+ a color inside one row or column (and the reverse), and a tile that touches every open tile of a group' },
+  3: { name: 'Medium', maxSet: 2, touch: true, contradiction: false, teaches: '+ two colors sharing two rows or columns' },
+  4: { name: 'Hard', maxSet: 3, touch: true, contradiction: true, teaches: '+ three-way sets and "an alien here would empty a group"' },
 };
 
 export const deduceAt = (grid: ColorGrid, grade: Grade): DeduceResult =>
-  deduce(grid, { maxSet: GRADES[grade].maxSet, contradiction: GRADES[grade].contradiction });
+  deduce(grid, { maxSet: GRADES[grade].maxSet, touch: GRADES[grade].touch, contradiction: GRADES[grade].contradiction });
 
 /** Lowest grade that solves the board without guessing, or null if even Hard cannot. */
 export function gradeOf(grid: ColorGrid): { grade: Grade; result: DeduceResult } | null {
@@ -35,7 +35,7 @@ export function gradeOf(grid: ColorGrid): { grade: Grade; result: DeduceResult }
  * higher. Used to order puzzles inside a pack. Size adds only a little.
  */
 export function difficultyScore(grade: Grade, r: DeduceResult, n: number): number {
-  const hard = grade === 1 ? 0 : grade === 2 ? r.uses.lock : grade === 3 ? r.uses.set : r.uses.contradiction + r.uses.set;
+  const hard = grade === 1 ? 0 : grade === 2 ? r.uses.lock + r.uses.touch : grade === 3 ? r.uses.set : r.uses.contradiction + r.uses.set;
   return grade * 1000 + hard * 40 + r.steps.length * 10 + n;
 }
 
@@ -122,7 +122,8 @@ export function makeRecord(grid: ColorGrid, seed: number | null): PuzzleRecord |
 /**
  * Every check a puzzle must pass to enter the catalog. Returns a list of problems (empty = admitted).
  *  - exactly N distinct crystal colors on an N×N board, from that size's palette, each group connected
- *  - an exhaustive solver finds exactly one solution, and it is the stored one
+ *  - an exhaustive solver finds exactly one solution (one alien per row, column and color, no two touching),
+ *    and it is the stored one
  *  - the deducer, limited to the techniques of the stated grade, finishes with no guessing and reaches that
  *    solution; and the grade below cannot (so the grade is honest)
  *  - the stored ID matches the canonical shape
@@ -142,6 +143,7 @@ export function validateRecord(rec: PuzzleRecord): string[] {
   const s = solve(grid, 2);
   if (s.count !== 1) errs.push(`${s.count === 0 ? 'no' : 'more than one'} solution`);
   else if (solutionCells(s.solutions[0]).join() !== rec.solution.join()) errs.push('stored solution is not the solver\'s');
+  if (checkSolution(grid, rec.solution)) errs.push(`stored solution breaks a rule: ${checkSolution(grid, rec.solution)}`);
   const at = deduceAt(grid, rec.grade);
   if (!at.solved) errs.push(`not solvable without guessing at grade ${rec.grade}`);
   else if ([...at.creatures].sort((a, b) => a - b).join() !== [...rec.solution].sort((a, b) => a - b).join()) errs.push('deducer reached a different layout');

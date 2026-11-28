@@ -3,8 +3,8 @@
 // An N×N board (N = 6 to 9) of crystal tiles in exactly N colors. N aliens hide under the tiles:
 //   1. exactly one alien in every row,
 //   2. exactly one alien in every column,
-//   3. exactly one alien in every color group.
-// Aliens may touch, diagonally or otherwise: there is no no-touch rule.
+//   3. exactly one alien in every color group,
+//   4. no two aliens touch, not even diagonally.
 //
 // A board is a flat row-major array of color indices into COLORS; its size is sqrt(length).
 
@@ -15,6 +15,21 @@ export const SIZES = [6, 7, 8, 9] as const;
 export const rowOf = (cell: number, n: number) => Math.floor(cell / n);
 export const colOf = (cell: number, n: number) => cell % n;
 export const cellAt = (r: number, c: number, n: number) => r * n + c;
+
+/** True when two different cells touch, sides or corners. */
+export const touching = (a: number, b: number, n: number) =>
+  a !== b && Math.abs(rowOf(a, n) - rowOf(b, n)) <= 1 && Math.abs(colOf(a, n) - colOf(b, n)) <= 1;
+
+/** The up to eight cells touching a cell. */
+export function neighbours8(cell: number, n: number): number[] {
+  const r = rowOf(cell, n), c = colOf(cell, n);
+  const out: number[] = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    const rr = r + dr, cc = c + dc;
+    if ((dr || dc) && rr >= 0 && rr < n && cc >= 0 && cc < n) out.push(rr * n + cc);
+  }
+  return out;
+}
 
 /** The nine crystal colors, in the fixed order the swatches use. `key` is the letter used in board art. */
 export interface CrystalColor { key: string; name: string }
@@ -102,6 +117,7 @@ export function checkSolution(grid: ColorGrid, creatures: readonly number[]): st
   if (rows.size !== n) return 'two aliens share a row';
   if (cols.size !== n) return 'two aliens share a column';
   if (regs.size !== n) return 'two aliens share a color';
+  for (const a of creatures) for (const b of creatures) if (a < b && touching(a, b, n)) return 'two aliens touch';
   return null;
 }
 

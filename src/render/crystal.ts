@@ -195,16 +195,35 @@ export function drawCapsule(g: CanvasRenderingContext2D, cx: number, cy: number,
  * `blink` 0..1 closes the eye.
  */
 /** A quick reveal expression: antenna swing (-1..1) and a startled look (0..1, wide eye, small pupil). */
-export interface AlienMood { wiggle?: number; startle?: number }
+export interface AlienMood {
+  /** Antenna swing, -1..1. */
+  wiggle?: number;
+  /** Startled look, 0..1: wide eye, small pupil, antennae up. */
+  startle?: number;
+  /** Pupil looking left or right, -1..1. */
+  look?: number;
+  /** Squash and stretch of the body, around 1 (0.8 squashed, 1.15 stretched). */
+  squash?: number;
+  /** Head tilt in radians. */
+  tilt?: number;
+  /** Waving hand, 0..1 how far raised, with `waveAngle` swinging it. */
+  wave?: number;
+  waveAngle?: number;
+  /** A happy closed-eye smile instead of the open eye, 0..1. */
+  smile?: number;
+}
 
 export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number, s: number, rise: number, blink = 0, mood: AlienMood = {}) {
-  const wiggle = mood.wiggle ?? 0, startle = mood.startle ?? 0;
+  const wiggle = mood.wiggle ?? 0, startle = mood.startle ?? 0, look = mood.look ?? 0, squash = mood.squash ?? 1;
+  const smile = mood.smile ?? 0, wave = mood.wave ?? 0;
   if (rise <= 0) return;
   const hr = s * 0.3; // head radius
   const headY = rimY + hr * 1.1 - rise * hr * 2.1;
   g.save();
   // Clip to above the capsule rim so it looks like it climbs out of the pod.
   g.beginPath(); g.rect(cx - s * 2, rimY - s * 3, s * 4, s * 3 + 0.5); g.clip();
+  // Squash, stretch and tilt about the point where the body meets the rim.
+  g.translate(cx, rimY); g.rotate(mood.tilt ?? 0); g.scale(1 / Math.sqrt(squash), squash); g.translate(-cx, -rimY);
   // Antennae.
   g.strokeStyle = THEME.alienShade; g.lineWidth = Math.max(1.2, s * 0.045); g.lineCap = 'round';
   for (const side of [-1, 1]) {
@@ -220,25 +239,44 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
   g.beginPath(); g.ellipse(cx, headY, hr * 1.08, hr, 0, 0, Math.PI * 2); g.fill();
   // Eye.
   const ey = headY - hr * 0.05, er = hr * 0.48 * (1 + 0.22 * startle);
-  g.fillStyle = '#FFFFFF';
-  g.beginPath(); g.ellipse(cx, ey, er, er * Math.max(0.08, 1 - blink), 0, 0, Math.PI * 2); g.fill();
-  if (blink < 0.7) {
-    g.fillStyle = '#16233A';
-    g.beginPath(); g.arc(cx + er * 0.12 * (1 - startle), ey + er * 0.08 * (1 - startle), er * 0.55 * (1 - 0.4 * startle), 0, Math.PI * 2); g.fill();
+  if (smile > 0.5) {
+    // Happy closed eye: an upturned arc.
+    g.strokeStyle = '#16233A'; g.lineWidth = Math.max(1.4, er * 0.28); g.lineCap = 'round';
+    g.beginPath(); g.arc(cx, ey + er * 0.35, er * 0.62, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+  } else {
     g.fillStyle = '#FFFFFF';
-    g.beginPath(); g.arc(cx + er * 0.3, ey - er * 0.18, er * 0.18, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(cx, ey, er, er * Math.max(0.08, 1 - blink), 0, 0, Math.PI * 2); g.fill();
+    if (blink < 0.7) {
+      const px = cx + er * (0.12 * (1 - startle) + 0.38 * look), py = ey + er * 0.08 * (1 - startle);
+      g.fillStyle = '#16233A';
+      g.beginPath(); g.arc(px, py, er * 0.55 * (1 - 0.4 * startle), 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#FFFFFF';
+      g.beginPath(); g.arc(px + er * 0.18, py - er * 0.26, er * 0.18, 0, Math.PI * 2); g.fill();
+    }
   }
+  // Mouth: a small smile, wider when happy, an "o" when startled.
+  g.strokeStyle = 'rgba(22,35,58,0.75)'; g.lineWidth = Math.max(1, hr * 0.08); g.lineCap = 'round';
+  if (startle > 0.35) { g.fillStyle = 'rgba(22,35,58,0.8)'; g.beginPath(); g.ellipse(cx, headY + hr * 0.62, hr * 0.1, hr * 0.13 * startle, 0, 0, Math.PI * 2); g.fill(); }
+  else { const w = hr * (0.18 + 0.14 * smile); g.beginPath(); g.arc(cx, headY + hr * 0.5, w, Math.PI * 0.2, Math.PI * 0.8); g.stroke(); }
   // Cheeks.
   g.fillStyle = 'rgba(255,140,170,0.35)';
   for (const side of [-1, 1]) { g.beginPath(); g.arc(cx + side * hr * 0.68, headY + hr * 0.4, hr * 0.14, 0, Math.PI * 2); g.fill(); }
   g.restore();
-  // Hands on the rim (drawn unclipped, over the pod's edge).
+  // Hands on the rim (drawn unclipped, over the pod's edge). The right one can come up and wave.
   if (rise > 0.45) {
     g.fillStyle = THEME.alien;
     g.strokeStyle = THEME.alienShade; g.lineWidth = 1;
-    for (const side of [-1, 1]) {
-      g.beginPath(); g.ellipse(cx + side * hr * 0.78, rimY, hr * 0.24, hr * 0.17, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(cx - hr * 0.78, rimY, hr * 0.24, hr * 0.17, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    const hx0 = cx + hr * 0.78, hy0 = rimY;
+    const a = (mood.waveAngle ?? 0) * 0.5;
+    const hx1 = cx + hr * (1.25 + 0.25 * Math.sin(a)), hy1 = headY - hr * (0.55 + 0.2 * Math.cos(a));
+    const hx = hx0 + (hx1 - hx0) * wave, hy = hy0 + (hy1 - hy0) * wave;
+    if (wave > 0.05) {
+      g.lineWidth = Math.max(1.4, hr * 0.2); g.lineCap = 'round'; g.strokeStyle = THEME.alienShade;
+      g.beginPath(); g.moveTo(cx + hr * 0.7, rimY - hr * 0.15); g.lineTo(hx, hy); g.stroke();
+      g.lineWidth = 1;
     }
+    g.beginPath(); g.ellipse(hx, hy, hr * 0.24, hr * 0.19, wave * 0.8, 0, Math.PI * 2); g.fill(); g.stroke();
   }
 }
 

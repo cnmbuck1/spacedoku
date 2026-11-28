@@ -31,6 +31,7 @@ export class App {
   /** Lesson step on show (only moves forward during an attempt). */
   private step = 0;
   private warnKey = '';
+  private idleTimer = 0;
 
   constructor() {
     this.view = new BoardView($<HTMLCanvasElement>('board'));
@@ -135,7 +136,7 @@ export class App {
       this.view.play('found', cell);
       haptic('record');
       logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
-      if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), FOUND_MS);
+      if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
     } else if (result === 'empty') {
       this.view.play('miss', cell);
       this.float(cell, st.failed ? 'Empty · out of misses' : 'Empty', 'miss');
@@ -220,7 +221,7 @@ export class App {
     if (key !== this.warnKey) {
       this.warnKey = key;
       const status = $('status');
-      status.textContent = groups.length ? this.warnText(groups) : 'One alien in every row, column and color.';
+      status.textContent = groups.length ? this.warnText(groups) : 'One alien per row, column and color. Aliens never touch.';
       status.classList.toggle('warn', groups.length > 0);
       if (groups.length) logEvent({ type: 'empty-group', board: st.board.id, groups: key });
     }
@@ -292,6 +293,12 @@ export class App {
       const now = performance.now();
       this.view.draw(this.state, now);
       this.raf = this.view.busy(now) ? requestAnimationFrame(tick) : 0;
+      // Found aliens idle (blink, wiggle, look around, wave) every few seconds: wake for the next one.
+      if (!this.raf) {
+        window.clearTimeout(this.idleTimer);
+        const wait = this.view.nextIdle(this.state, now);
+        if (wait < Infinity) this.idleTimer = window.setTimeout(() => this.wake(), Math.max(16, wait));
+      }
     };
     this.raf = requestAnimationFrame(tick);
   }

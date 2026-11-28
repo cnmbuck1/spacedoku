@@ -1,7 +1,7 @@
 // Seeded board generator. The same (size, seed) always produces the same board, so a catalog entry can be
 // reproduced from its seed. It only proposes boards; tools/catalog.ts admits them through validateRecord.
 //
-//   1. pick a random alien layout (one per row and column) and grow N connected color groups from those tiles
+//   1. pick a random alien layout (one per row and column, none touching) and grow N connected color groups from those tiles
 //   2. move tiles across group borders until the exhaustive solver finds exactly one solution
 //   3. give the groups that size's palette colors, keeping easily confused colors apart
 
@@ -43,8 +43,11 @@ function connected(grid: number[], n: number, reg: number): boolean {
 
 /** Step 1: groups 0..n-1 grown from a random permutation, so that permutation is always a valid answer. */
 function grow(rand: () => number, n: number, singleton: boolean): { grid: number[]; sol: number[] } {
+  // A random alien layout with no two aliens touching (consecutive rows at least two columns apart).
   const perm = Array.from({ length: n }, (_, i) => i);
-  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+  do {
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
+  } while (perm.some((c, r) => r > 0 && Math.abs(c - perm[r - 1]) <= 1));
   const sol = perm.map((c, r) => r * n + c);
   const grid = new Array<number>(n * n).fill(-1);
   sol.forEach((cell, reg) => { grid[cell] = reg; });

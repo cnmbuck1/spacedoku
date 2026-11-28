@@ -2,13 +2,23 @@
 
 Built on Build 02. Date: 28 November 2026.
 
-| First 6×6 (Level 1) | 9×9 with the Orange swatch selected |
-|---|---|
-| ![Level 1, First Light, 6×6](build03-6x6-level1.jpg) | ![First Find, 9×9, Orange outlined over a white X, a red X and a found alien](build03-9x9-swatch.jpg) |
+**Revision (same day), after Chris's review:**
 
-*Emulated iPhone 14 viewport. Right: Red and Orange aliens found (both swatches checked). The Orange outline covers
-a found alien, a red miss, two white Xs and the open Orange crystals. The other colors are dimmed slightly but stay
-readable.*
+- **Aliens never touch, diagonals included.** Chris found a board where the green and blue aliens touched
+  diagonally. The rule is now enforced everywhere: the solver, the deducer, the generator, the validator and the
+  on-screen rule ("One alien per row, column and color. Aliens never touch."). This replaces the Build Sheet 01
+  rule, which allowed diagonal neighbours. All ten levels and the whole sample set were rebuilt under it.
+- **More alien animation.** The reveal is now a 1.45 s sequence, and found aliens keep doing small things while
+  you play (section 4).
+- **The alien replaces the check.** A found color's swatch now shows a small alien badge instead of a check mark.
+
+| First 6×6 (Level 1) | 9×9 with the Orange swatch selected | Level 1, second alien mid-reveal |
+|---|---|---|
+| ![Level 1, First Light, 6×6](build03-6x6-level1.jpg) | ![First Find, 9×9, Orange outlined over white Xs, a red X and a found alien](build03-9x9-swatch.jpg) | ![Level 1 with Red and Green found; the Green alien smiles mid-hop](build03-reveal-anim.jpg) |
+
+*Emulated iPhone 14 viewport. Middle: Red and Orange aliens found, so both swatches carry an alien badge. The
+Orange outline covers a found alien, a red miss, white Xs and the open Orange crystals. Right: the Green alien
+mid-reveal, smiling, with its row, column, color and the crystals touching the Red alien crossed out.*
 
 ## 1. Opening pack
 
@@ -17,30 +27,32 @@ the reasoning a board needs, not by its size, so each new size starts easy again
 
 | # | Name | Size | Grade | Teaching goal |
 |---|---|---|---|---|
-| 1 | First Light | 6×6 | 1 Intro | Red has one crystal. Reveal it, cross out its row and column, and the next color has one crystal left. The chain continues to the end. |
-| 2 | Color Corral | 6×6 | 2 Easy | Isolating a color. All Yellow crystals sit in row 1, so row 1's alien is Yellow. This level introduces the swatches. |
-| 3 | Crossroads | 6×6 | 2 Easy | Rows, columns and colors together, with one opening nudge and then no further prompts. |
+| 1 | First Light | 6×6 | 1 Intro | Red has one crystal. Reveal it, cross out its row, column and the crystals touching it, and Green has one crystal left. The chain continues to the end. |
+| 2 | Color Corral | 6×6 | 2 Easy | Isolating a color. All Yellow crystals sit in column 1, so column 1's alien is Yellow. This level introduces the swatches. |
+| 3 | Crossroads | 6×6 | 2 Easy | Rows, columns and colors together, plus a crystal that touches every open crystal of a line. One opening nudge, then one line. |
 | 4 | Wider Field | 7×7 | 1 Intro | The Level 1 idea on a larger board. Teal joins the palette. |
-| 5 | Boxed In | 7×7 | 2 Easy | Isolation in both directions: a color that fits in one row, and a column that is all one color. |
-| 6 | Orange Joins | 8×8 | 2 Easy | A chain of isolation steps. Orange joins the palette. |
-| 7 | Pair Play | 8×8 | 3 Medium | Two colors that fit inside the same two columns use both columns up. |
-| 8 | First Find | 9×9 | 2 Easy | The Build 01 board. Violet joins the palette. |
-| 9 | Color Lock | 9×9 | 2 Easy | The Build 01 board. |
-| 10 | Chain of Deductions | 9×9 | 3 Medium | The Build 01 board. |
+| 5 | Boxed In | 7×7 | 2 Easy | Isolation in both directions: a color that fits in one row, and a row that is all one color. |
+| 6 | Orange Joins | 8×8 | 2 Easy | A chain of isolation and touching steps. Orange joins the palette. |
+| 7 | Pair Play | 8×8 | 3 Medium | Two colors that fit inside the same two rows use both rows up. |
+| 8 | First Find | 9×9 | 2 Easy | Opens on a one-crystal Red. Violet joins the palette. |
+| 9 | Color Lock | 9×9 | 2 Easy | No free crystal: opens by isolating a color inside one column. |
+| 10 | Chain of Deductions | 9×9 | 3 Medium | A long chain that needs pairs of colors sharing two rows or columns. |
+
+The three 9×9 levels are new: the Build 01 boards were made for the old rule, which allowed diagonal neighbours.
 
 - **Inline lessons.** Each level shows one short instruction at a time. An instruction moves on when the player
   does what it asks: reveals a named alien, crosses out a named row, column or color, or taps a named swatch. If
   the player goes ahead on their own, the lesson skips forward. It never moves backward, even after an Undo.
-  - Level 1 has five steps: reveal Red, cross out row 1 and column 6, reveal White, cross out its lines, then
-    "keep going".
-  - Level 2 has five steps: tap the Yellow swatch, cross out row 1, reveal Red, cross out its lines, then a closing
-    tip.
+  - Level 1 has five steps: reveal Red, cross out its row, column and the crystals touching it, reveal Green,
+    cross out the same for Green, then "keep going".
+  - Level 2 has five steps: tap the Yellow swatch, cross out the rest of column 1, reveal Green, cross out its
+    lines and neighbours, then a closing tip.
   - From Level 3 on, a level gets one nudge, then one line.
 - **Written paths.** `docs/DEDUCTION_PATHS.md` holds, for every level, the board, the solver's answer, the lesson,
   a walkthrough and the deducer's full step list.
 - **How the levels were chosen.** The 6×6, 7×7 and 8×8 layouts came from the generator. The lesson search
   (`npm run search`) filtered them; for example, Level 1 had to give a single obvious next find after each of its
-  first three cross-outs. I then checked each one by hand and played it in the emulator.
+  first three cross-outs. The 9×9 levels also came from the generator this time. I then checked each one by hand and played it in the emulator.
 - **No hints needed.** All ten levels can be solved without hints. Paid hints and rewarded-ad hints are not in
   this build.
 
@@ -64,7 +76,8 @@ Violet–Magenta are next.
 
 - **Layout.** "Found 2/9" is replaced by one BLOQ-gem swatch per board color, in palette order: six to nine
   swatches. "Misses 0/3" stays as its own pill.
-- **Checks.** A found color gets a white check badge, and its gem stays at full color.
+- **Alien badges.** When a color's alien is found, the same alien pops into a round badge on that color's swatch,
+  where the check used to be. The gem stays at full color.
 - **Outlining a color.** Tapping a swatch draws a cyan ring around every tile of that color, including tiles with
   white Xs, red misses and revealed aliens. The other tiles are dimmed slightly. Tapping the same swatch again
   clears the outline, and tapping another switches it.
@@ -77,7 +90,7 @@ when all of these are true:
 
 - No alien has been found in it.
 - Every one of its crystals is ruled out. A crystal is ruled out if it is crossed out, a confirmed miss, or shares
-  a row, column or color with a found alien.
+  a row, column or color with a found alien, or touches one.
 
 The cue is a dashed amber outline that fades in, plus a line under the board such as "No candidates left in row
 4. Check your marks." It clears as soon as a candidate comes back.
@@ -90,12 +103,16 @@ clearly as in Build 02.
 
 ## 4. Aliens
 
-- **Reveal animation.** A revealed alien climbs out in 240 ms, plays one expression and is settled by 700 ms. The
-  expression is a blink, an antenna wiggle or a startled wide-eyed hop, chosen per tile.
+- **Reveal animation (1.45 s).** Sparkles burst from the crystal, the alien pops out with an overshoot, hops with a
+  squash on landing, waves with a smile, and ends on an expression: a blink, an antenna wiggle or a startled
+  wide-eyed hop, chosen per tile.
+- **Idle life.** Every found alien does something small every 4 to 7 seconds: a blink, an antenna wiggle, a look
+  around or a wave. The aliens take turns rather than moving together. Idle actions are off when the phone's
+  Reduce Motion setting is on.
 - **Color stays readable.** The alien is smaller than in Build 02 (80% of the tile), and a ring in the crystal's
   own color stays around it.
 - **Input is never blocked.** In the emulator, a mark placed about 350 ms after a reveal registered while the
-  animation was still playing.
+  animation was still playing. The finish card still appears 0.7 s after the last find.
 
 Reveal, miss, the three-miss limit and Undo work exactly as in Build 02.
 
@@ -116,8 +133,8 @@ validator checks that the grade below cannot:
 
 | Grade | Techniques allowed |
 |---|---|
-| 1 Intro | the last open crystal of a row, column or color |
-| 2 Easy | + a color inside one row or column, and the reverse |
+| 1 Intro | the last open crystal of a row, column or color (after crossing out a found alien's row, column, color and neighbours) |
+| 2 Easy | + a color inside one row or column, and the reverse; and a crystal that touches every open crystal of a row, column or color |
 | 3 Medium | + two colors sharing two rows or columns |
 | 4 Hard | + three-way sets and "an alien here would empty a group" |
 
@@ -126,7 +143,8 @@ A `score` field also ranks puzzles within a grade by the length of their deducti
 **Admission checks.** A puzzle enters the catalog only if all of these pass:
 
 - It has exactly N colors, all from that size's palette, and each color group is connected.
-- The exhaustive solver finds exactly one solution, and it matches the stored one.
+- The exhaustive solver finds exactly one solution (one alien per row, column and color, none touching), and it
+  matches the stored one. The stored solution is also re-checked against the rules.
 - The deducer, limited to the grade's techniques, finishes with no guessing and reaches that solution.
 - The grade below cannot finish it.
 - The ID matches the board.
@@ -145,26 +163,29 @@ duplicates. Validation takes under a second in `tests/catalog.test.ts`.
 
 | Size | Admitted | Grade 1 / 2 / 3 / 4 | Steps in the trace |
 |---|---|---|---|
-| 6×6 | 40 | 16 / 16 / 3 / 5 | 6–10 |
-| 7×7 | 40 | 13 / 16 / 9 / 2 | 7–12 |
-| 8×8 | 40 | 3 / 16 / 15 / 6 | 8–14 |
-| 9×9 | 40 | 3 / 16 / 15 / 6 | 9–14 |
+| 6×6 | 40 | 7 / 16 / 6 / 11 | 6–22 |
+| 7×7 | 40 | 1 / 16 / 13 / 10 | 7–26 |
+| 8×8 | 40 | 0 / 16 / 11 / 13 | 10–25 |
+| 9×9 | 40 | 0 / 12 / 12 / 16 | 11–30 |
+
+The no-touch rule makes boards harder: grade 1 boards are now rare above 7×7, so the larger sizes start at Easy.
 
 **Scale run (not committed).** I asked for 1,000 puzzles per size. The run also confirms the checks are doing
 work: some boards with a unique solution were still rejected because the deducer could not finish them without
-guessing, and the four duplicates the sample run caught were the generator seeds the 7×7 and 8×8 pack levels came from.
+guessing.
 
 | Size | Admitted | Seeds tried | Unique solution but needs guessing (rejected) | Grade 1 / 2 / 3 / 4 | Time |
 |---|---|---|---|---|---|
-| 6×6 | 1,000 | 5,046 | 4 | 400 / 400 / 129 / 71 | 19 s |
-| 7×7 | 1,000 | 2,696 | 5 | 313 / 400 / 219 / 68 | 35 s |
-| 8×8 | 1,000 | 2,336 | 9 | 159 / 400 / 332 / 109 | 2.6 min |
-| 9×9 | 1,000 | 2,324 | 13 | 99 / 400 / 365 / 136 | 17 min |
+| 6×6 | 1,000 | 2,296 | 94 | 142 / 400 / 236 / 222 | 7 s |
+| 7×7 | 1,000 | 1,788 | 97 | 58 / 400 / 277 / 265 | 12 s |
+| 8×8 | 1,000 | 1,472 | 111 | 26 / 400 / 284 / 290 | 36 s |
+| 9×9 | 1,000 | 1,333 | 114 | 11 / 400 / 289 / 300 | 3.2 min |
 
-Re-validating all 4,000 plus the pack with `catalog validate` found 0 errors and 0 duplicates, in 1.8 s. Grades 1
+Re-validating all 4,000 plus the sample and the pack (4,010 boards) with `catalog validate` found 0 errors and 0
+duplicates, in 5.1 s. The no-touch rule also makes generation much faster, because it prunes the solver's search. Grades 1
 and 2 were capped at 40% of each size so that harder grades get a fair share; the "seeds tried" count includes
 seeds skipped for that cap. Generation is single-threaded, so a catalog of several thousand levels per size is
-an overnight job on one machine, or minutes split across cores.
+a few minutes per thousand boards on one machine.
 
 ## 6. Verification
 
@@ -175,7 +196,7 @@ Playwright's device emulation with real touch taps and drags:
 - iPhone SE 1st gen (320×568)
 - iPhone SE 3rd gen (375×667)
 
-There are also 88 unit tests (Vitest).
+There are also 90 unit tests (Vitest), including one that no level's aliens touch.
 
 - [ ] **Pending, needs a person:** a first-time player solves the opening 6×6 without coaching and can explain
   their early reveals.
@@ -189,11 +210,15 @@ There are also 88 unit tests (Vitest).
 
   The palette reads clearly with marks, misses and aliens on screen together; see the screenshots above. In this
   render, Red and Magenta differ in both hue and brightness, but this still needs a check on a real screen.
-- [x] **Swatches.** Swatches gain checks as aliens are found and clear on Retry. A selected swatch also clears on
+
+  ![Level 6, 8×8, on the 1st-gen iPhone SE](build03-8x8-iphone-se.jpg)
+- [x] **Swatches.** Swatches gain alien badges as aliens are found and clear on Retry. A selected swatch also clears on
   Retry. Outlining works on marked, missed and revealed tiles and never changes the board.
+- [x] **No touching aliens.** Every pack level, all 160 sample puzzles and all 4,000 scale-run puzzles pass the
+  validator with the no-touch rule; the stored solutions are checked against it too.
 - [x] **Empty-group cue.** Crossing out every crystal in a row flags it, and Undo clears the flag. A correct
   solve and solved groups never raise it.
-- [x] **No accidental misses or reveals.** I ran a 260-action normal-solving fuzz on 6×6 and on 9×9 (rapid
+- [x] **No accidental misses or reveals.** After the revision I ran a 260-action normal-solving fuzz on 6×6 and on 9×9 (rapid
   neighbouring taps, drags, a tap right after a drag, mark corrections, double-taps on marked tiles): 0 accidental
   reveals on either board. Deliberate reveals registered once. The alien animation never blocked the next input.
 - [x] **Pack and sample checks.** The opening pack and the generated sample pass the uniqueness, no-guess and
@@ -209,17 +234,20 @@ The board did not re-fit when the lesson text changed between two and three line
 on the iPhone SE emulator. The board now re-measures whenever its area changes (`ResizeObserver`). On short
 screens, the header, swatches and text are tighter, so the 9×9 cells on a 1st-gen SE went from 29 pt to 32 pt.
 
-Undo also stayed greyed out after a drag until the next tap. It now updates when the drag ends.
+Undo also stayed greyed out after a drag until the next tap. It now updates when the drag ends. After the longer
+reveal animation the finish card arrived late; it is now capped at 0.7 s after the last find.
 
 ## 7. Open issues and likely sticking points
 
 - **Accidental reveals.** The Build 02 case still stands: two taps on the same unmarked tile within 280 ms reveal
   it. The fuzz found no new cases.
 - **Where a first-time player may stick** (a guess from the design, to confirm in playtests):
-  - **Level 1, step 2** asks for row 1 and column 6 together. A player who crosses out only row 1 will see the
-    instruction stay up. Column 6 needs five more Xs.
-  - **Level 3** has only one abstract nudge. Its first move is spotting that Green's two crystals share column 2.
-    If players stall there, a second lesson step pointing at Green is easy to add.
+  - **Level 1, step 2** asks for row 1, column 3 and the crystals touching the alien together. A player who
+    crosses out only row 1 will see the instruction stay up until column 3 and the neighbours are done too.
+  - **The touching rule is new to players.** Forgetting to cross out the diagonal neighbours is likely to be the
+    most common slip. The lessons mention it at every early step, but it needs watching in playtests.
+  - **Level 3** has only one abstract nudge, and it also asks for the "touches every open crystal" idea. If players
+    stall there, a second lesson step pointing at the first move is easy to add.
   - The empty-group cue only catches a wrong X once it empties a whole group. A wrong X that leaves the group
     with a candidate gives no warning, by design.
 - **Paid hints and rewarded ads** are deferred as requested. The deducer's step trace already names the row,

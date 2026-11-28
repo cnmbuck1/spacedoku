@@ -2,17 +2,19 @@
 // down each step. It never guesses: a board that it cannot finish is rejected by the board tests.
 //
 // Techniques, simplest first (the deducer always uses the simplest one that makes progress):
-//   single        a row, column or color has one open tile left, so its creature is there
+//   single        a row, column or color has one open tile left, so its alien is there
 //   lock          all open tiles of one unit lie inside another unit (for example every open Teal tile is in
 //                 row 6), so that other unit's remaining tiles can be crossed out
 //   set           the same idea for k units at once (two colors whose open tiles sit in the same two rows)
-//   contradiction a creature on this tile would cross out every open tile of some row, column or color
+//   touch         every open tile of some group touches this tile, so an alien here would leave that group empty
+//   contradiction an alien on this tile would cross out every open tile of some row, column or color
 //
-// After every found creature the deducer crosses out its row, column and color, as the player would.
+// After every found alien the deducer crosses out its row, column, color and the eight tiles touching it (aliens
+// never touch), as the player would.
 
-import { COLORS, cellName, colOf, colorsOf, rowOf, sizeOf, type ColorGrid } from './rules';
+import { COLORS, cellName, colOf, colorsOf, neighbours8, rowOf, sizeOf, type ColorGrid } from './rules';
 
-export type StepKind = 'single' | 'lock' | 'set' | 'contradiction';
+export type StepKind = 'single' | 'lock' | 'touch' | 'set' | 'contradiction';
 
 export interface Step {
   kind: StepKind;
@@ -29,6 +31,8 @@ export interface Step {
 export interface DeduceOptions {
   /** Largest set size to try (1 = locks only). Default 3. */
   maxSet?: number;
+  /** Allow the "every open tile of a group touches this one" technique. Default true. */
+  touch?: boolean;
   /** Allow the one-step contradiction technique. Default true. */
   contradiction?: boolean;
 }
@@ -57,6 +61,7 @@ function combos<T>(items: T[], k: number, start = 0, acc: T[] = [], out: T[][] =
 export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult {
   const maxSet = opts.maxSet ?? 3;
   const allowContradiction = opts.contradiction ?? true;
+  const allowTouch = opts.touch ?? true;
   const N = sizeOf(grid);
   const CELLS = N * N;
   const name = (cell: number) => cellName(cell, N);
@@ -67,7 +72,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
   for (let i = 0; i < N; i++) units.push({ type: 'col', index: i, cells: Array.from({ length: N }, (_, r) => r * N + i) });
   const regUnit = new Map<number, Unit>();
   for (const color of colorsOf(grid)) { const u: Unit = { type: 'reg', index: color, cells: [] }; units.push(u); regUnit.set(color, u); }
-  if (regUnit.size !== N) return { solved: false, steps: [], creatures: [], uses: { single: 0, lock: 0, set: 0, contradiction: 0 } };
+  if (regUnit.size !== N) return { solved: false, steps: [], creatures: [], uses: { single: 0, lock: 0, touch: 0, set: 0, contradiction: 0 } };
   grid.forEach((reg, cell) => regUnit.get(reg)!.cells.push(cell));
   const unitsOf = (cell: number) => [units[rowOf(cell, N)], units[N + colOf(cell, N)], regUnit.get(grid[cell])!];
   const unitOfType = (cell: number, t: UnitType) => (t === 'row' ? units[rowOf(cell, N)] : t === 'col' ? units[N + colOf(cell, N)] : regUnit.get(grid[cell])!);
@@ -75,12 +80,13 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
   const done = (u: Unit) => u.cells.some((c) => creature[c]);
 
   const steps: Step[] = [];
-  const uses: Record<StepKind, number> = { single: 0, lock: 0, set: 0, contradiction: 0 };
+  const uses: Record<StepKind, number> = { single: 0, lock: 0, touch: 0, set: 0, contradiction: 0 };
 
   const place = (cell: number): number[] => {
     creature[cell] = true;
     const crossed: number[] = [];
     for (const u of unitsOf(cell)) for (const c of u.cells) if (c !== cell && open[c] && !creature[c]) { open[c] = false; crossed.push(c); }
+    for (const c of neighbours8(cell, N)) if (open[c] && !creature[c]) { open[c] = false; crossed.push(c); }
     return crossed;
   };
 
@@ -98,7 +104,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
         const why = u.type === 'reg' && total === 1
           ? `${unitName(u)} has only one tile on the whole board`
           : `${unitName(u)[0].toUpperCase()}${unitName(u).slice(1)} has only one open tile left`;
-        const rest = listNames(unitsOf(cell).map((x) => (x.type === 'reg' ? `the other ${unitName(x)} tiles` : unitName(x))));
+        const rest = listNames([...unitsOf(cell).map((x) => (x.type === 'reg' ? `the other ${unitName(x)} tiles` : unitName(x))), 'the tiles touching it']);
         return {
           kind: 'single', place: cell, eliminate: crossed,
           text: `${why}, at ${name(cell)}. Reveal it, then cross out the rest of ${rest}.`,
@@ -147,7 +153,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
   const findContradiction = (): Step | null => {
     for (let cell = 0; cell < CELLS; cell++) {
       if (!open[cell] || creature[cell]) continue;
-      const killed = new Set<number>([cell]);
+      const killed = new Set<number>([cell, ...neighbours8(cell, N)]);
       for (const u of unitsOf(cell)) for (const c of u.cells) if (open[c] && !creature[c]) killed.add(c);
       for (const u of units) {
         if (done(u) || unitsOf(cell).includes(u)) continue;
@@ -163,11 +169,33 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
     return null;
   };
 
+  const findTouch = (): Step | null => {
+    for (let cell = 0; cell < CELLS; cell++) {
+      if (!open[cell] || creature[cell]) continue;
+      const near = new Set(neighbours8(cell, N));
+      for (const u of units) {
+        if (done(u) || u.cells.includes(cell)) continue;
+        const cs = cands(u);
+        if (cs.length && cs.every((c) => near.has(c))) {
+          open[cell] = false;
+          const what = u.type === 'reg' ? `open ${unitName(u)} tile` : `open tile in ${unitName(u)}`;
+          return {
+            kind: 'touch', eliminate: [cell],
+            text: `Every ${what} touches ${name(cell)}. An alien there would leave ${unitName(u)} with nowhere to go, so cross it out.`,
+          };
+        }
+      }
+    }
+    return null;
+  };
+
   try {
     for (;;) {
       if (units.slice(0, N).every(done)) break;
       let step = findSingle();
-      for (let k = 1; !step && k <= maxSet; k++) step = findSet(k);
+      if (!step && maxSet >= 1) step = findSet(1);
+      if (!step && allowTouch) step = findTouch();
+      for (let k = 2; !step && k <= maxSet; k++) step = findSet(k);
       if (!step && allowContradiction) step = findContradiction();
       if (!step) break;
       uses[step.kind]++;

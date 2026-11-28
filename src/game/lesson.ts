@@ -1,7 +1,7 @@
 // Inline teaching: which lesson step to show, worked out from what the player has done. Pure, so it is unit tested.
 
 import type { LessonGoal, Level } from '../puzzle/boards';
-import { COLORS, colOf, rowOf } from '../puzzle/rules';
+import { COLORS, colOf, rowOf, touching } from '../puzzle/rules';
 import type { PuzzleState } from './state';
 
 /** The player has dealt with a crystal: crossed it out, or opened it. */
@@ -19,7 +19,7 @@ export function goalMet(goal: LessonGoal, st: PuzzleState, selected: number): bo
   const color = st.board.colors[a];
   for (let k = 0; k < n * n; k++) {
     if (k === a) continue;
-    const linked = rowOf(k, n) === rowOf(a, n) || colOf(k, n) === colOf(a, n) || st.board.colors[k] === color;
+    const linked = rowOf(k, n) === rowOf(a, n) || colOf(k, n) === colOf(a, n) || st.board.colors[k] === color || touching(k, a, n);
     if (linked && !handled(st, k)) return false;
   }
   return true;

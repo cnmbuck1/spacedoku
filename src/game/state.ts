@@ -1,7 +1,7 @@
 // Spacedoku puzzle state: marks, reveals, the two counters, the undo stack and the playtest record for one attempt.
 // The renderer reads this; the gesture layer calls into it. It has no DOM or canvas code, so it is unit tested.
 
-import { colOf, colorsOf, rowOf } from '../puzzle/rules';
+import { colOf, colorsOf, neighbours8, rowOf } from '../puzzle/rules';
 import type { Level } from '../puzzle/boards';
 
 export type RevealResult = 'found' | 'empty' | 'ignored';
@@ -94,7 +94,7 @@ export class PuzzleState {
 
   /**
    * Groups that have no possible alien left on the visible board: a row, column or color with no alien found yet
-   * where every crystal is crossed out, a confirmed miss, or shares a row, column or color with a found alien.
+   * where every crystal is crossed out, a confirmed miss, shares a row, column or color with a found alien, or touches one.
    * Uses only what the player can see (never the hidden layout), so it can only fire after a wrong white X.
    */
   emptyGroups(): Group[] {
@@ -102,7 +102,9 @@ export class PuzzleState {
     const colors = this.board.colors;
     const fr = new Set<number>(), fc = new Set<number>(), fk = new Set<number>();
     for (const c of this.found) { fr.add(rowOf(c, n)); fc.add(colOf(c, n)); fk.add(colors[c]); }
-    const open = (cell: number) => !this.marks[cell] && !this.misses.has(cell) && !this.found.has(cell)
+    const near = new Set<number>();
+    for (const c of this.found) for (const k of neighbours8(c, n)) near.add(k);
+    const open = (cell: number) => !this.marks[cell] && !this.misses.has(cell) && !this.found.has(cell) && !near.has(cell)
       && !fr.has(rowOf(cell, n)) && !fc.has(colOf(cell, n)) && !fk.has(colors[cell]);
     const out: Group[] = [];
     for (let i = 0; i < n; i++) {
