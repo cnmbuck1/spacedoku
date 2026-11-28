@@ -25,6 +25,6 @@ const head = html.match(/<head>([\s\S]*)<\/head>/)[1]
   .replace(/<meta name="apple-[^>]*>/g, '')
   .replace(/<meta name="theme-color"[^>]*>/, '');
 const title = '<title>Spacedoku</title>';
-const artifact = `${title}\n<meta name="claude:viewport-fit-sides" content="cover">\n${head.replace(title, '')}\n${body}`;
+const artifact = `${title}\n${head.replace(title, '')}\n${body}`;
 writeFileSync(join(dir, 'spacedoku-artifact.html'), artifact);
 console.log(`preview/spacedoku-artifact.html: ${(artifact.length / 1024).toFixed(1)} KB`);
