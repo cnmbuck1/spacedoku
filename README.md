@@ -1,3 +1,94 @@
 # Spacedoku
 
-A Cnmbuck Studios puzzle for iPhone.
+**Find the nine creatures hiding under the crystal tiles.** A Cnmbuck Studios logic puzzle for iPhone (portrait),
+built as a TypeScript web app wrapped with Capacitor, the same stack as BLOQ and Gravitor.
+
+Build 03 opens with a hand-reviewed pack of ten levels that teach one idea at a time on a 6×6 board, then grow
+through 7×7 and 8×8 to 9×9. Levels 11–170 are the 160 validated sample puzzles, in blocks of ten that mix easy and
+hard and end on a "boss" level (list in [`docs/LEVELS.md`](docs/LEVELS.md)). The game remembers the current level
+between launches. A generator and validator build graded, de-duplicated puzzles for all four sizes. See
+[`docs/BUILD03_REPORT.md`](docs/BUILD03_REPORT.md) for what changed and what still needs a physical iPhone,
+[`docs/DEDUCTION_PATHS.md`](docs/DEDUCTION_PATHS.md) for every level's no-guess path, and the Build 01 and 02
+reports for earlier decisions.
+
+## Rules
+
+An N×N board (6 to 9) has exactly N crystal colors and hides N aliens:
+
+- One alien in every **row**.
+- One alien in every **column**.
+- One alien in every **color**.
+
+- No two aliens **touch**, not even diagonally.
+
+The colors never change; only your marks and reveals do.
+
+## Controls
+
+| | |
+|---|---|
+| **Tap** | Place or remove a white X. |
+| **Drag** | Cross out every tile the finger passes over. A drag never erases. |
+| **Double-tap** | Reveal an unmarked tile. On a tile with an X, a double-tap only clears the X. |
+| **Undo mark** | Takes back the last tap or the whole last drag. Never undoes a reveal or a miss. |
+| **Restart** | A fresh attempt: clear board, Found 0/9, Misses 0/3. |
+
+| **Swatch** | Outline every crystal of that color. Tap again to clear. Never changes the board. |
+
+A wrong reveal leaves a red X. The third miss ends the attempt and offers Retry. A swatch gets a check when its
+color's alien is found. If a row, column or color has no possible alien left, it gets a soft amber outline and
+the line under the board says so.
+
+Tap the wordmark five times to open the Playtest sheet (level picker, miss and lesson log, copy as JSON).
+
+## Run it
+
+```sh
+npm install
+npm run dev            # http://localhost:5173 (also on your LAN, so you can open it on a phone)
+npm test               # unit tests, including board validation (Vitest)
+npm run validate       # opening pack + sample catalog: colors, unique solution, no-guess path, grade, duplicates
+npm run catalog -- generate --per-size 40 --out src/puzzle/catalog/sample.json
+npm run catalog -- validate src/puzzle/catalog/sample.json
+npm run search -- intro 6   # authoring: candidate boards for one lesson (also isolate, combine, grade N G)
+npm run paths          # rewrite docs/DEDUCTION_PATHS.md
+npm run typecheck
+npm run build          # web build in dist/
+npm run build:preview  # one self-contained HTML file in preview/spacedoku.html
+npm run assets         # re-render resources/icon-1024.png and splash-2732.png from the game's drawing code
+```
+
+### iPhone
+
+Needs a Mac with Xcode.
+
+```sh
+npx cap add ios        # first time only: creates ios/
+npm run ios:sync
+npm run ios:open
+```
+
+Drop `resources/icon-1024.png` and `resources/splash-2732.png` into the Xcode asset catalog, or run
+`npx @capacitor/assets generate --ios`.
+
+## Layout
+
+```
+src/puzzle/   rules and palettes, opening pack (boards.ts), solver (exhaustive), deducer (no-guess path),
+              catalog.ts (grades, puzzle IDs, duplicate check, validator), generate.ts (seeded generator),
+              catalog/sample.json (generated sample set), campaign.ts (level order, boss levels, names)
+src/game/     puzzle state (marks, reveals, undo, misses, empty-group check), lessons, playtest log
+src/render/   Canvas 2D board: BLOQ Build 8 frame, compartments and gem renders (src/assets/gems), marks, aliens
+src/game/gesture.ts  tap / double-tap / drag state machine
+src/ui/       swatches, input (drag marking with a grid walk so fast swipes skip nothing), styles, icon/launch art
+src/brand/    the Cnmbuck orb, copied unchanged from cnmbuck1/cnmbuckstudios-brand (sha256 checked)
+tools/        catalog CLI, lesson search, deduction-path printer (not shipped)
+```
+
+### The orb
+
+`src/brand/cnmbuck-orb.ts` is the canonical brand-kit file, byte for byte. Check it with:
+
+```sh
+(cd src/brand && sha256sum -c cnmbuck-orb.ts.sha256)   # cnmbuck-orb.ts: OK
+```

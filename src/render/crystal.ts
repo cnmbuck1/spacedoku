@@ -1,0 +1,364 @@
+// Board pieces, drawn with Canvas 2D like BLOQ.
+//  - paintFrame: BLOQ's machined frame and recessed well (src/render/blocks.ts paintFrame), with the cyan
+//    corner strips kept for Reveal mode.
+//  - crystal tiles: BLOQ's bevelled tile construction (four chamfers lit from the top left around a face),
+//    re-cut as a gem: translucent colored face, facet lines and one small sparkle. No glow, so the grid stays
+//    easy to scan.
+//  - the X mark, the Cnmbuck orb capsule and Blip, the Build 01 alien.
+
+import { drawOrbIcon } from '../brand/cnmbuck-orb';
+import { CRYSTALS, THEME, mix, rgba } from './theme';
+
+export function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+  g.beginPath();
+  g.moveTo(x + rr, y);
+  g.arcTo(x + w, y, x + w, y + h, rr);
+  g.arcTo(x + w, y + h, x, y + h, rr);
+  g.arcTo(x, y + h, x, y, rr);
+  g.arcTo(x, y, x + w, y, rr);
+  g.closePath();
+}
+
+/** BLOQ's machined metal frame around a recessed well. `accent` lights the cyan corner strips. */
+export function paintFrame(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, rim: number, accent: number) {
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = rim * 3; g.shadowOffsetY = rim;
+  g.fillStyle = '#1B2733';
+  roundRect(g, x, y, w, h, r); g.fill();
+  g.restore();
+  const metal = g.createLinearGradient(x, y, x, y + h);
+  metal.addColorStop(0, '#3A4D5D'); metal.addColorStop(0.08, '#2A3A48'); metal.addColorStop(0.92, '#1C2834'); metal.addColorStop(1, '#141D27');
+  g.fillStyle = metal;
+  roundRect(g, x, y, w, h, r); g.fill();
+  g.strokeStyle = 'rgba(200,225,240,0.28)'; g.lineWidth = 1;
+  roundRect(g, x + 0.5, y + 0.5, w - 1, h - 1, r); g.stroke();
+  const wx = x + rim, wy = y + rim, ww = w - rim * 2, wh = h - rim * 2, wr = Math.max(2, r - rim * 0.6);
+  g.fillStyle = THEME.well;
+  roundRect(g, wx, wy, ww, wh, wr); g.fill();
+  g.save();
+  roundRect(g, wx, wy, ww, wh, wr); g.clip();
+  const inner = g.createLinearGradient(0, wy, 0, wy + rim * 2.5);
+  inner.addColorStop(0, 'rgba(0,0,0,0.6)'); inner.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = inner; g.fillRect(wx, wy, ww, rim * 2.5);
+  g.restore();
+  g.strokeStyle = 'rgba(169,196,212,0.12)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(wx + wr, wy + wh + 0.5); g.lineTo(wx + ww - wr, wy + wh + 0.5); g.stroke();
+  if (accent > 0) {
+    // Reveal armed: the frame edge lights up cyan as well as the corner strips.
+    g.strokeStyle = rgba(THEME.accent, 0.25 + 0.35 * accent); g.lineWidth = 2;
+    roundRect(g, x + 1, y + 1, w - 2, h - 2, r); g.stroke();
+    g.save();
+    g.strokeStyle = rgba(THEME.accent, 0.35 + 0.5 * accent); g.lineWidth = Math.max(1.5, rim * 0.3); g.lineCap = 'round';
+    g.shadowColor = THEME.accent; g.shadowBlur = rim * accent;
+    const L = Math.min(w, h) * 0.12, o = rim * 0.45;
+    const seg = (x1: number, y1: number, x2: number, y2: number) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+    seg(x + r, y + o, x + r + L, y + o); seg(x + w - r - L, y + o, x + w - r, y + o);
+    seg(x + r, y + h - o, x + r + L, y + h - o); seg(x + w - r - L, y + h - o, x + w - r, y + h - o);
+    g.restore();
+  }
+}
+
+/** Paints one crystal tile filling (0,0,s,s). */
+function paintCrystal(g: CanvasRenderingContext2D, s: number, look: { base: string; hi: string; lo: string }) {
+  const r = s * 0.1;
+  const b = Math.max(2, s * 0.16); // chamfer width
+  g.save();
+  roundRect(g, 0, 0, s, s, r); g.clip();
+  const quad = (pts: number[], fill: string | CanvasGradient) => {
+    g.beginPath(); g.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+    g.closePath(); g.fillStyle = fill; g.fill();
+  };
+  const ix = b, iy = b, iw = s - b * 2, ih = s - b * 2;
+  // Chamfers: top brightest, left lit, right shaded, bottom darkest (BLOQ's lighting).
+  quad([0, 0, s, 0, ix + iw, iy, ix, iy], mix(look.hi, look.base, 0.25));
+  quad([0, 0, ix, iy, ix, iy + ih, 0, s], mix(look.hi, look.base, 0.6));
+  quad([s, 0, s, s, ix + iw, iy + ih, ix + iw, iy], mix(look.base, look.lo, 0.45));
+  quad([0, s, ix, iy + ih, ix + iw, iy + ih, s, s], mix(look.base, look.lo, 0.7));
+  // Table (face): light passing through, brighter low down where it exits the stone.
+  const face = g.createLinearGradient(ix, iy, ix + iw, iy + ih);
+  face.addColorStop(0, mix(look.base, look.lo, 0.2));
+  face.addColorStop(0.55, look.base);
+  face.addColorStop(1, mix(look.base, look.hi, 0.35));
+  g.fillStyle = face;
+  g.fillRect(ix, iy, iw, ih);
+  // Facet lines: two crossing cuts across the table and the chamfer seams.
+  g.strokeStyle = rgba(look.hi, 0.28); g.lineWidth = Math.max(0.6, s * 0.018);
+  g.beginPath();
+  g.moveTo(ix, iy + ih * 0.55); g.lineTo(ix + iw * 0.45, iy); g.moveTo(ix + iw * 0.45, iy + ih); g.lineTo(ix + iw, iy + ih * 0.4);
+  g.stroke();
+  g.strokeStyle = rgba(look.lo, 0.45);
+  g.beginPath();
+  g.moveTo(0, 0); g.lineTo(ix, iy); g.moveTo(s, 0); g.lineTo(ix + iw, iy); g.moveTo(0, s); g.lineTo(ix, iy + ih); g.moveTo(s, s); g.lineTo(ix + iw, iy + ih);
+  g.stroke();
+  g.strokeStyle = rgba(look.lo, 0.5);
+  g.strokeRect(ix + 0.3, iy + 0.3, iw - 0.6, ih - 0.6);
+  // One small sparkle, kept soft and low so the grid reads as color first.
+  const sp = g.createRadialGradient(ix + iw * 0.28, iy + ih * 0.26, 0, ix + iw * 0.28, iy + ih * 0.26, iw * 0.4);
+  sp.addColorStop(0, 'rgba(255,255,255,0.3)'); sp.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sp; g.fillRect(ix, iy, iw, ih);
+  g.restore();
+  // Crisp top edge.
+  g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = Math.max(0.7, s * 0.02);
+  g.beginPath(); g.moveTo(r, 0.6); g.lineTo(s - r, 0.6); g.stroke();
+}
+
+const cache = new Map<string, HTMLCanvasElement>();
+let dpr = 1;
+export function setRenderScale(scale: number) { if (scale !== dpr) { dpr = scale; cache.clear(); } }
+
+/** Cached crystal sprite. `dim` darkens the stone (marked tiles), keeping its hue. */
+function crystalSprite(color: number, s: number, dim: boolean): HTMLCanvasElement {
+  const key = `${color}|${Math.round(s * 4)}|${dim ? 1 : 0}`;
+  let c = cache.get(key);
+  if (!c) {
+    c = document.createElement('canvas');
+    const px = Math.ceil(s * dpr);
+    c.width = px; c.height = px;
+    const g = c.getContext('2d')!;
+    g.scale(px / s, px / s);
+    const base = CRYSTALS[color];
+    // Dimmed toward the stone's own shadow color, so a marked tile keeps its hue.
+    const look = dim ? { base: mix(base.base, base.lo, 0.55), hi: mix(base.hi, base.base, 0.6), lo: mix(base.lo, '#000000', 0.35) } : base;
+    paintCrystal(g, s, look);
+    cache.set(key, c);
+  }
+  return c;
+}
+
+export function drawCrystal(g: CanvasRenderingContext2D, color: number, x: number, y: number, s: number, dim: boolean) {
+  g.drawImage(crystalSprite(color, s, dim), x, y, s, s);
+}
+
+/** The X: a white stroke on a dark outline, so it reads on every crystal, including white quartz. */
+export function drawMark(g: CanvasRenderingContext2D, x: number, y: number, s: number, scale = 1, alpha = 1) {
+  const cx = x + s / 2, cy = y + s / 2, d = s * 0.22 * scale;
+  g.save();
+  g.globalAlpha = alpha;
+  g.lineCap = 'round';
+  const path = () => { g.beginPath(); g.moveTo(cx - d, cy - d); g.lineTo(cx + d, cy + d); g.moveTo(cx + d, cy - d); g.lineTo(cx - d, cy + d); };
+  g.strokeStyle = THEME.markEdge; g.lineWidth = Math.max(3, s * 0.15); path(); g.stroke();
+  g.strokeStyle = THEME.mark; g.lineWidth = Math.max(1.8, s * 0.075); path(); g.stroke();
+  g.restore();
+}
+
+/** A tile a reveal opened and found empty: a small hollow ring under the X. */
+export function drawEmptyRing(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  g.save();
+  g.strokeStyle = rgba('#000000', 0.55); g.lineWidth = Math.max(2.5, s * 0.08);
+  g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.33, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = rgba(THEME.miss, 0.85); g.lineWidth = Math.max(1.2, s * 0.035);
+  g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.33, 0, Math.PI * 2); g.stroke();
+  g.restore();
+}
+
+/**
+ * The orb capsule: a dark glass pod with metal end caps, holding the Cnmbuck orb (drawn by the brand kit's
+ * drawOrbIcon, unchanged). `light` 0..1 brightens the pod and turns on the orb's halo.
+ */
+export function drawCapsule(g: CanvasRenderingContext2D, cx: number, cy: number, s: number, scale: number, light: number, spin = 0) {
+  if (scale <= 0) return;
+  const w = s * 0.62 * scale, h = s * 0.8 * scale;
+  const x = cx - w / 2, y = cy - h / 2, r = w / 2;
+  g.save();
+  if (light > 0) {
+    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, s * 0.75 * scale);
+    glow.addColorStop(0, `rgba(0,220,255,${0.45 * light})`); glow.addColorStop(1, 'rgba(0,150,255,0)');
+    g.fillStyle = glow; g.fillRect(cx - s, cy - s, s * 2, s * 2);
+  }
+  // Shadow and housing.
+  g.fillStyle = 'rgba(0,0,0,0.5)';
+  roundRect(g, x + w * 0.04, y + h * 0.06, w, h, r); g.fill();
+  const body = g.createLinearGradient(x, y, x + w, y);
+  body.addColorStop(0, '#24344A'); body.addColorStop(0.5, '#0B1424'); body.addColorStop(1, '#050A14');
+  g.fillStyle = body;
+  roundRect(g, x, y, w, h, r); g.fill();
+  // Metal caps.
+  const cap = g.createLinearGradient(x, 0, x + w, 0);
+  cap.addColorStop(0, '#A9C4D4'); cap.addColorStop(0.45, '#657F92'); cap.addColorStop(1, '#304657');
+  g.fillStyle = cap;
+  g.save(); roundRect(g, x, y, w, h, r); g.clip();
+  g.fillRect(x, y, w, h * 0.13); g.fillRect(x, y + h * 0.87, w, h * 0.13);
+  g.restore();
+  g.strokeStyle = `rgba(0,216,255,${0.35 + 0.5 * light})`; g.lineWidth = Math.max(1, s * 0.025);
+  roundRect(g, x, y, w, h, r); g.stroke();
+  // The orb, centred in the window.
+  const box = w * 1.08;
+  drawOrbIcon(g, box, cx - box / 2, cy - box / 2, spin, light > 0.05);
+  g.restore();
+}
+
+/**
+ * Blip, the Build 01 alien (original): a round mint head with one big eye, two stubby antennae with
+ * glowing tips, and two small hands on the capsule rim. `rise` 0..1 is how far it has climbed out.
+ * `blink` 0..1 closes the eye.
+ */
+/** A quick reveal expression: antenna swing (-1..1) and a startled look (0..1, wide eye, small pupil). */
+export interface AlienMood {
+  /** Antenna swing, -1..1. */
+  wiggle?: number;
+  /** Startled look, 0..1: wide eye, small pupil, antennae up. */
+  startle?: number;
+  /** Pupil looking left or right, -1..1. */
+  look?: number;
+  /** Squash and stretch of the body, around 1 (0.8 squashed, 1.15 stretched). */
+  squash?: number;
+  /** Head tilt in radians. */
+  tilt?: number;
+  /** Waving hand, 0..1 how far raised, with `waveAngle` swinging it. */
+  wave?: number;
+  waveAngle?: number;
+  /** A happy closed-eye smile instead of the open eye, 0..1. */
+  smile?: number;
+}
+
+export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number, s: number, rise: number, blink = 0, mood: AlienMood = {}) {
+  const wiggle = mood.wiggle ?? 0, startle = mood.startle ?? 0, look = mood.look ?? 0, squash = mood.squash ?? 1;
+  const smile = mood.smile ?? 0, wave = mood.wave ?? 0;
+  if (rise <= 0) return;
+  const hr = s * 0.3; // head radius
+  const headY = rimY + hr * 1.1 - rise * hr * 2.1;
+  g.save();
+  // Clip to above the capsule rim so it looks like it climbs out of the pod.
+  g.beginPath(); g.rect(cx - s * 2, rimY - s * 3, s * 4, s * 3 + 0.5); g.clip();
+  // Squash, stretch and tilt about the point where the body meets the rim.
+  g.translate(cx, rimY); g.rotate(mood.tilt ?? 0); g.scale(1 / Math.sqrt(squash), squash); g.translate(-cx, -rimY);
+  // Antennae.
+  g.strokeStyle = THEME.alienShade; g.lineWidth = Math.max(1.2, s * 0.045); g.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    const tx = cx + side * hr * (0.6 + 0.12 * startle) + wiggle * hr * 0.42, ty = headY - hr * (1.35 + 0.15 * startle) + Math.abs(wiggle) * hr * 0.1;
+    g.beginPath(); g.moveTo(cx + side * hr * 0.35, headY - hr * 0.8); g.lineTo(tx, ty); g.stroke();
+    g.fillStyle = '#E8FF8A';
+    g.beginPath(); g.arc(tx, ty - hr * 0.03, s * 0.05, 0, Math.PI * 2); g.fill();
+  }
+  // Head.
+  const head = g.createRadialGradient(cx - hr * 0.35, headY - hr * 0.45, hr * 0.1, cx, headY, hr * 1.1);
+  head.addColorStop(0, '#D8FFE2'); head.addColorStop(0.55, THEME.alien); head.addColorStop(1, THEME.alienShade);
+  g.fillStyle = head;
+  g.beginPath(); g.ellipse(cx, headY, hr * 1.08, hr, 0, 0, Math.PI * 2); g.fill();
+  // Eye.
+  const ey = headY - hr * 0.05, er = hr * 0.48 * (1 + 0.22 * startle);
+  if (smile > 0.5) {
+    // Happy closed eye: an upturned arc.
+    g.strokeStyle = '#16233A'; g.lineWidth = Math.max(1.4, er * 0.28); g.lineCap = 'round';
+    g.beginPath(); g.arc(cx, ey + er * 0.35, er * 0.62, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+  } else {
+    g.fillStyle = '#FFFFFF';
+    g.beginPath(); g.ellipse(cx, ey, er, er * Math.max(0.08, 1 - blink), 0, 0, Math.PI * 2); g.fill();
+    if (blink < 0.7) {
+      const px = cx + er * (0.12 * (1 - startle) + 0.38 * look), py = ey + er * 0.08 * (1 - startle);
+      g.fillStyle = '#16233A';
+      g.beginPath(); g.arc(px, py, er * 0.55 * (1 - 0.4 * startle), 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#FFFFFF';
+      g.beginPath(); g.arc(px + er * 0.18, py - er * 0.26, er * 0.18, 0, Math.PI * 2); g.fill();
+    }
+  }
+  // Mouth: a small smile, wider when happy, an "o" when startled.
+  g.strokeStyle = 'rgba(22,35,58,0.75)'; g.lineWidth = Math.max(1, hr * 0.08); g.lineCap = 'round';
+  if (startle > 0.35) { g.fillStyle = 'rgba(22,35,58,0.8)'; g.beginPath(); g.ellipse(cx, headY + hr * 0.62, hr * 0.1, hr * 0.13 * startle, 0, 0, Math.PI * 2); g.fill(); }
+  else { const w = hr * (0.18 + 0.14 * smile); g.beginPath(); g.arc(cx, headY + hr * 0.5, w, Math.PI * 0.2, Math.PI * 0.8); g.stroke(); }
+  // Cheeks.
+  g.fillStyle = 'rgba(255,140,170,0.35)';
+  for (const side of [-1, 1]) { g.beginPath(); g.arc(cx + side * hr * 0.68, headY + hr * 0.4, hr * 0.14, 0, Math.PI * 2); g.fill(); }
+  g.restore();
+  // Hands on the rim (drawn unclipped, over the pod's edge). The right one can come up and wave.
+  if (rise > 0.45) {
+    g.fillStyle = THEME.alien;
+    g.strokeStyle = THEME.alienShade; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(cx - hr * 0.78, rimY, hr * 0.24, hr * 0.17, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    const hx0 = cx + hr * 0.78, hy0 = rimY;
+    const a = (mood.waveAngle ?? 0) * 0.5;
+    const hx1 = cx + hr * (1.25 + 0.25 * Math.sin(a)), hy1 = headY - hr * (0.55 + 0.2 * Math.cos(a));
+    const hx = hx0 + (hx1 - hx0) * wave, hy = hy0 + (hy1 - hy0) * wave;
+    if (wave > 0.05) {
+      g.lineWidth = Math.max(1.4, hr * 0.2); g.lineCap = 'round'; g.strokeStyle = THEME.alienShade;
+      g.beginPath(); g.moveTo(cx + hr * 0.7, rimY - hr * 0.15); g.lineTo(hx, hy); g.stroke();
+      g.lineWidth = 1;
+    }
+    g.beginPath(); g.ellipse(hx, hy, hr * 0.24, hr * 0.19, wave * 0.8, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Build 02: BLOQ Build 8 board and gemstones (cnmbuck1/bloq branch build-5, src/render/blocks.ts paintBoard8 and
+// paintGem8). Copied with two changes: the field is n×n instead of 8×8, and the cyan colour comes from this theme.
+
+/** BLOQ paintBoard8: gunmetal frame with a machined bevel around a field of tiled recessed compartments. */
+export function paintBoard8(g: CanvasRenderingContext2D, x: number, y: number, w: number, rim: number, r: number, pad: number, pitch: number, tile: CanvasImageSource, n: number) {
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = rim * 3.2; g.shadowOffsetY = rim * 1.1; g.shadowOffsetX = rim * 0.35;
+  g.fillStyle = '#10141A';
+  roundRect(g, x, y, w, w, r); g.fill();
+  g.restore();
+  const metal = g.createLinearGradient(x, y, x + w * 0.3, y + w);
+  metal.addColorStop(0, '#323944'); metal.addColorStop(0.1, '#1F242C'); metal.addColorStop(0.9, '#14181E'); metal.addColorStop(1, '#0C0F14');
+  g.fillStyle = metal;
+  roundRect(g, x, y, w, w, r); g.fill();
+  const bev = g.createLinearGradient(x, y, x + w, y + w);
+  bev.addColorStop(0, 'rgba(220,230,245,0.42)'); bev.addColorStop(0.4, 'rgba(160,175,195,0.1)'); bev.addColorStop(1, 'rgba(0,0,0,0.55)');
+  g.strokeStyle = bev; g.lineWidth = 1.2;
+  roundRect(g, x + 0.6, y + 0.6, w - 1.2, w - 1.2, r); g.stroke();
+  const fx = x + pad, fy = y + pad, fw = pitch * n;
+  g.fillStyle = '#0B0E13';
+  g.fillRect(fx - 1, fy - 1, fw + 2, fw + 2);
+  for (let rr = 0; rr < n; rr++) for (let cc = 0; cc < n; cc++) g.drawImage(tile, fx + cc * pitch, fy + rr * pitch, pitch + 0.5, pitch + 0.5);
+  g.save();
+  g.beginPath(); g.rect(fx, fy, fw, fw); g.clip();
+  const top = g.createLinearGradient(0, fy, 0, fy + pitch * 0.35);
+  top.addColorStop(0, 'rgba(0,0,0,0.55)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = top; g.fillRect(fx, fy, fw, pitch * 0.35);
+  const left = g.createLinearGradient(fx, 0, fx + pitch * 0.25, 0);
+  left.addColorStop(0, 'rgba(0,0,0,0.4)'); left.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = left; g.fillRect(fx, fy, pitch * 0.25, fw);
+  g.restore();
+  g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 1;
+  g.strokeRect(fx - 0.5, fy - 0.5, fw + 1, fw + 1);
+  g.strokeStyle = 'rgba(190,205,225,0.12)';
+  g.beginPath(); g.moveTo(fx + fw + 0.5, fy); g.lineTo(fx + fw + 0.5, fy + fw + 0.5); g.lineTo(fx, fy + fw + 0.5); g.stroke();
+  const o = pad * 0.45, ix = x + o, iy = y + o, iw = w - o * 2, ir = Math.max(2, r - o);
+  g.save();
+  g.strokeStyle = rgba(THEME.accent, 0.16); g.lineWidth = Math.max(1, rim * 0.12);
+  roundRect(g, ix, iy, iw, iw, ir); g.stroke();
+  g.strokeStyle = rgba(THEME.accent, 0.8); g.lineWidth = Math.max(1.4, rim * 0.2); g.lineCap = 'round';
+  g.shadowColor = THEME.accent; g.shadowBlur = rim * 1.2;
+  const Lc = w * 0.08;
+  const corner = (cx: number, cy: number, sx: number, sy: number) => {
+    g.beginPath();
+    g.moveTo(cx + sx * (ir + Lc), cy); g.lineTo(cx + sx * ir, cy);
+    g.arcTo(cx, cy, cx, cy + sy * ir, ir);
+    g.lineTo(cx, cy + sy * (ir + Lc)); g.stroke();
+  };
+  corner(ix, iy, 1, 1); corner(ix + iw, iy, -1, 1); corner(ix, iy + iw, 1, -1); corner(ix + iw, iy + iw, -1, -1);
+  g.restore();
+}
+
+/** BLOQ paintGem8: the gem render seated in its compartment over a soft contact shadow towards the lower right. */
+export function drawGem(g: CanvasRenderingContext2D, im: CanvasImageSource, x: number, y: number, s: number, rect: { x: number; y: number; w: number }) {
+  for (let i = 0; i < 5; i++) {
+    const grow = s * (i * 0.03);
+    g.fillStyle = 'rgba(0,0,0,0.16)';
+    roundRect(g, x + s * 0.05 - grow / 2 + s * 0.035, y + s * 0.06 - grow / 2 + s * 0.06, s * 0.9 + grow, s * 0.9 + grow, s * 0.1 + grow / 2); g.fill();
+  }
+  g.drawImage(im, x + rect.x, y + rect.y, rect.w, rect.w);
+}
+
+/** Lights a gem with an additive copy of itself (BLOQ's clear/placement brightening). */
+export function brightenGem(g: CanvasRenderingContext2D, im: CanvasImageSource, x: number, y: number, rect: { x: number; y: number; w: number }, k: number) {
+  if (k <= 0) return;
+  const prevA = g.globalAlpha, prevC = g.globalCompositeOperation;
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, k);
+  g.drawImage(im, x + rect.x, y + rect.y, rect.w, rect.w);
+  g.globalAlpha = prevA; g.globalCompositeOperation = prevC;
+}
+
+/** The miss mark: a bold red X with a dark outline. */
+export function drawMissMark(g: CanvasRenderingContext2D, x: number, y: number, s: number, scale = 1) {
+  const cx = x + s / 2, cy = y + s / 2, d = s * 0.25 * scale;
+  g.save();
+  g.lineCap = 'round';
+  const path = () => { g.beginPath(); g.moveTo(cx - d, cy - d); g.lineTo(cx + d, cy + d); g.moveTo(cx + d, cy - d); g.lineTo(cx - d, cy + d); };
+  g.strokeStyle = '#1A0204'; g.lineWidth = Math.max(4, s * 0.19); path(); g.stroke();
+  g.strokeStyle = THEME.miss; g.lineWidth = Math.max(2.4, s * 0.105); path(); g.stroke();
+  g.restore();
+}
