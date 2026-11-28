@@ -11,7 +11,9 @@ export type PlaytestEvent =
   | { type: 'restart'; board: string; found: number }
   | { type: 'finish'; board: string; ms: number; misses: number; undos: number }
   | { type: 'next'; board: string; afterMs: number }
-  | { type: 'replay'; board: string; afterMs: number };
+  | { type: 'replay'; board: string; afterMs: number }
+  | { type: 'lesson'; board: string; step: number; found: number; misses: number }
+  | { type: 'empty-group'; board: string; groups: string };
 
 const KEY = 'spacedoku.playtest.v1';
 const MAX = 2000;
@@ -41,6 +43,7 @@ export function summarize(): string {
   const lines = [
     `Boards finished: ${finishes}. After finishing: Next ${nexts}, Replay ${replays}.`,
     `Misses: ${misses.length}. Attempts ended by a third miss: ${fails}.`,
+    `Empty-group warnings: ${all.filter((e) => e.type === 'empty-group').length}.`,
     '',
     ...all.slice(-60).map((e) => `${e.t.slice(11, 19)} ${JSON.stringify({ ...e, t: undefined })}`),
   ];

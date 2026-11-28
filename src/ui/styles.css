@@ -1,4 +1,4 @@
-/* Spacedoku Build 01. Surfaces and buttons follow BLOQ (graphite, machined metal, cyan energy). Dark only. */
+/* Spacedoku Build 03. Surfaces and buttons follow BLOQ (graphite, machined metal, cyan energy). Dark only. */
 :root {
   --bg: #0A1019;
   --panel: #141E2B;
@@ -31,21 +31,38 @@ button { font: inherit; color: inherit; }
 
 .hud-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 0; min-height: 40px; }
 .wordmark { height: 30px; width: min(170px, 42vw); flex: 0 1 auto; }
-.counters { display: flex; gap: 6px; }
+
+.swatches { display: grid; grid-template-columns: repeat(var(--count, 9), minmax(0, 46px)); justify-content: center; gap: 4px; padding: 4px 2px 0; }
+.swatch {
+  position: relative; aspect-ratio: 1; padding: 3px; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--line); background: linear-gradient(180deg, #1B2836, #121B26);
+  box-shadow: inset 0 1px 0 rgba(169,196,212,0.18);
+}
+.swatch canvas { width: 100%; height: 100%; display: block; }
+.swatch.selected { border-color: #5CF2FF; box-shadow: 0 0 0 2px #5CF2FF, 0 0 14px rgba(92,242,255,0.55); }
+.swatch .check {
+  position: absolute; right: -3px; bottom: -3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #F6FAFF; color: #0A1019; display: none; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 2px #0A1019;
+}
+.swatch .check svg { width: 13px; height: 13px; }
+.swatch.done .check { display: flex; animation: pop 260ms ease-out; }
+@keyframes pop { from { transform: scale(0.3); } 70% { transform: scale(1.2); } to { transform: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pill {
   font-weight: 700; font-size: 13px; letter-spacing: 0.03em; color: var(--dim); white-space: nowrap;
   padding: 6px 10px; border-radius: 999px; background: rgba(20,30,43,0.9); border: 1px solid var(--line);
   font-variant-numeric: tabular-nums; transition: color 200ms, border-color 200ms, background 200ms;
 }
 .pill b { color: var(--text); font-size: 16px; }
-.found.bump { color: var(--ice); border-color: var(--cyan); }
 .misses.has b { color: var(--miss); }
 .misses.bump { border-color: var(--miss); background: rgba(80,16,16,0.9); }
 
-.board-title { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0 6px; text-align: center; }
-.board-name { font-weight: 800; font-size: 16px; letter-spacing: 0.06em; }
-.board-hint { color: var(--text); font-size: 14px; line-height: 1.3; min-height: 2.6em; padding: 0 10px; max-width: 34em; transition: color 300ms; }
-.board-hint.after { color: var(--dim); }
+.board-title { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 4px; text-align: center; }
+.board-name { font-weight: 800; font-size: 15px; letter-spacing: 0.06em; }
+.board-size { color: var(--dim); font-weight: 700; font-size: 12px; margin-left: 4px; }
+.board-hint { color: var(--ice); font-size: 14.5px; font-weight: 600; line-height: 1.3; min-height: 2.6em; padding: 0 10px; max-width: 34em; transition: color 300ms; }
+.board-hint.after { color: var(--dim); font-weight: 500; }
 .board-hint.flash { animation: hintIn 500ms ease-out; }
 @keyframes hintIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
@@ -64,7 +81,8 @@ button { font: inherit; color: inherit; }
 .howto { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; font-size: 14px; color: var(--dim); }
 .howto b { color: var(--text); font-weight: 700; }
 .howto .dot { color: var(--line); }
-.rule { margin: 3px 0 6px; text-align: center; color: var(--dim); font-size: 12px; letter-spacing: 0.02em; }
+.rule { margin: 3px 0 6px; min-height: 1.4em; text-align: center; color: var(--dim); font-size: 12px; letter-spacing: 0.02em; transition: color 200ms; }
+.rule.warn { color: #FFC56B; font-weight: 700; font-size: 13px; }
 
 .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; padding: 2px 4px 0; }
 .btn-side {
@@ -105,8 +123,27 @@ button { font: inherit; color: inherit; }
 .sheet-card { width: 100%; max-width: 420px; max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .sheet-card h2 { margin: 0; font-size: 18px; }
 .sheet-note { margin: 0; color: var(--dim); font-size: 13px; }
-.sheet-boards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sheet-boards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.sheet-boards .btn { min-height: 48px; letter-spacing: 0.04em; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.sheet-boards small { font-size: 10px; color: var(--dim); font-weight: 600; letter-spacing: 0; }
 .sheet-log { margin: 0; background: #0A1019; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 11px; max-height: 34vh; overflow: auto; white-space: pre-wrap; color: var(--dim); user-select: text; -webkit-user-select: text; }
 
 .toast { position: absolute; left: 50%; top: calc(var(--sat) + 60px); transform: translate(-50%, -8px); opacity: 0; pointer-events: none; background: rgba(20,30,43,0.96); border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; font-size: 14px; font-weight: 600; transition: opacity 180ms, transform 180ms; max-width: 90%; text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Short phones (iPhone SE and similar): tighter chrome so the board keeps its size. */
+@media (max-height: 700px) {
+  .hud-top { min-height: 34px; }
+  .wordmark { height: 26px; }
+  .pill { padding: 4px 9px; }
+  .swatches { grid-template-columns: repeat(var(--count, 9), minmax(0, 34px)); gap: 3px; padding-top: 2px; }
+  .swatch { border-radius: 9px; padding: 2px; }
+  .swatch .check { width: 15px; height: 15px; }
+  .swatch .check svg { width: 11px; height: 11px; }
+  .board-title { padding: 3px 0 2px; gap: 1px; }
+  .board-name { font-size: 14px; }
+  .board-hint { font-size: 13px; min-height: 2.6em; }
+  .howto { margin-top: 4px; font-size: 13px; }
+  .rule { margin: 1px 0 4px; font-size: 11.5px; }
+  .btn-side { min-height: 44px; }
+}

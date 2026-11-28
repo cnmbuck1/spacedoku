@@ -11,11 +11,13 @@
     "preview": "vite preview --host",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "validate": "vitest run tests/boards.test.ts",
+    "validate": "vitest run tests/boards.test.ts tests/catalog.test.ts",
     "paths": "GEN=1 vitest run tools/paths.spec.ts",
     "assets": "npm run build:preview && node tools/render-assets.cjs",
     "ios:sync": "npm run build && npx cap sync ios",
-    "ios:open": "npx cap open ios"
+    "ios:open": "npx cap open ios",
+    "catalog": "rolldown tools/catalog.ts -f esm -p node -o node_modules/.cache/spacedoku/catalog.mjs --logLevel silent && node node_modules/.cache/spacedoku/catalog.mjs",
+    "search": "rolldown tools/search.ts -f esm -p node -o node_modules/.cache/spacedoku/search.mjs --logLevel silent && node node_modules/.cache/spacedoku/search.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.0",

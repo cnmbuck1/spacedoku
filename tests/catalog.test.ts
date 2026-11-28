@@ -1,0 +1,75 @@
+// The puzzle pipeline: generator determinism, the validator's checks, duplicate detection, and the shipped
+// sample catalog (every puzzle passes, all four sizes present, no duplicates with each other or the pack).
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { LEVELS } from '../src/puzzle/boards';
+import { canonicalKey, makeRecord, puzzleId, validateCatalog, validateRecord, type PuzzleRecord } from '../src/puzzle/catalog';
+import { generate } from '../src/puzzle/generate';
+import { colorArt, parseColorArt } from '../src/puzzle/rules';
+
+const sample = JSON.parse(readFileSync('src/puzzle/catalog/sample.json', 'utf8')) as { puzzles: PuzzleRecord[] };
+
+describe('duplicates', () => {
+  const grid = LEVELS[0].colors;
+  const n = 6;
+  const rot = grid.map((_, k) => grid[(n - 1 - (k % n)) * n + Math.floor(k / n)]);
+  const mirror = grid.map((_, k) => grid[Math.floor(k / n) * n + (n - 1 - (k % n))]);
+  const recolor = grid.map((c) => ({ 0: 8, 8: 0, 2: 3, 3: 2 } as Record<number, number>)[c] ?? c);
+
+  it('a recolor, rotation or mirror is the same puzzle with the same ID', () => {
+    for (const g of [rot, mirror, recolor]) {
+      expect(canonicalKey(g)).toBe(canonicalKey(grid));
+      expect(puzzleId(g)).toBe(puzzleId(grid));
+    }
+    expect(puzzleId(LEVELS[1].colors)).not.toBe(puzzleId(grid));
+  });
+
+  it('validateCatalog reports a duplicate', () => {
+    const a = makeRecord(grid, null)!;
+    const b = makeRecord(recolor, null)!;
+    expect(validateCatalog([a, b]).errors.some((e) => /duplicate/.test(e))).toBe(true);
+  });
+});
+
+describe('validator', () => {
+  const good = makeRecord(LEVELS[1].colors, null)!;
+
+  it('admits a good puzzle', () => expect(validateRecord(good)).toEqual([]));
+
+  it('rejects the wrong number of colors', () => {
+    const art = colorArt(LEVELS[1].colors).map((r) => r.replace(/W/g, 'B'));
+    expect(validateRecord({ ...good, art }).join()).toMatch(/5 crystal colors/);
+  });
+
+  it('rejects a board with more than one solution', () => {
+    // Swap two tiles so a second layout appears.
+    const g = parseColorArt(['RYGBPW', 'RYGBPW', 'RYGBPW', 'RYGBPW', 'RYGBPW', 'RYGBPW']);
+    const errs = validateRecord({ ...good, art: colorArt(g), id: puzzleId(g) });
+    expect(errs.join()).toMatch(/more than one solution/);
+  });
+
+  it('rejects an inflated grade, and a grade too low to finish without guessing', () => {
+    expect(validateRecord({ ...good, grade: 3 }).join()).toMatch(/too high/);
+    expect(validateRecord({ ...good, grade: 1 }).join()).toMatch(/without guessing/);
+  });
+
+  it('rejects a stale ID', () => expect(validateRecord({ ...good, id: 's6-0' }).join()).toMatch(/does not match/));
+});
+
+describe('generator', () => {
+  it('is reproducible from (size, seed)', () => {
+    for (const n of [6, 7, 8, 9]) {
+      const seed = sample.puzzles.find((p) => p.n === n)!.seed!;
+      expect(colorArt(generate(n, seed)!)).toEqual(sample.puzzles.find((p) => p.n === n && p.seed === seed)!.art);
+    }
+  });
+});
+
+describe('sample catalog', () => {
+  it('covers all four sizes and passes every check, with no duplicates of the pack or each other', () => {
+    const pack = LEVELS.map((l) => makeRecord(l.colors, null)!);
+    const { errors, bySize } = validateCatalog([...pack, ...sample.puzzles]);
+    expect(errors).toEqual([]);
+    for (const n of [6, 7, 8, 9]) expect(bySize[n].count).toBeGreaterThanOrEqual(20);
+  }, 120000);
+});

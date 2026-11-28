@@ -13,14 +13,14 @@
   <div id="app">
     <header class="hud-top">
       <canvas id="wordmark" class="wordmark" role="img" aria-label="Spacedoku"></canvas>
-      <div class="counters">
-        <div class="pill found" id="found" aria-live="polite">Found <b>0</b>/9</div>
-        <div class="pill misses" id="misses" aria-live="polite">Misses <b>0</b>/3</div>
-      </div>
+      <div class="pill misses" id="misses" aria-live="polite">Misses <b>0</b>/3</div>
     </header>
 
+    <div class="swatches" id="swatches" role="group" aria-label="Crystal colors. Tap one to outline it on the board."></div>
+    <span class="sr-only" id="foundLive" aria-live="polite"></span>
+
     <div class="board-title">
-      <span class="board-name" id="boardName">1 · First Find</span>
+      <span class="board-name"><span id="boardName">1 · First Light</span> <span class="board-size" id="boardSize">6×6</span></span>
       <span class="board-hint" id="boardHint"></span>
     </div>
 
@@ -34,7 +34,7 @@
       <span class="dot" aria-hidden="true">·</span>
       <span><b>Double-tap</b> to reveal</span>
     </div>
-    <p class="rule" id="rule">One alien in every row, column and color.</p>
+    <p class="rule" id="status" aria-live="polite">One alien in every row, column and color.</p>
 
     <nav class="controls" id="controls" aria-label="Controls">
       <button class="btn-side" id="btnUndo" aria-label="Undo last mark">
@@ -57,7 +57,7 @@
 
     <div class="finish" id="finish" hidden>
       <div class="finish-card" role="dialog" aria-labelledby="finishTitle">
-        <p class="finish-kicker">All nine found</p>
+        <p class="finish-kicker" id="finishKicker">All found</p>
         <h2 id="finishTitle">Board cleared</h2>
         <p class="finish-stats" id="finishStats"></p>
         <button class="btn btn-primary" id="btnNext">NEXT PUZZLE</button>

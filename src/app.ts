@@ -3,12 +3,15 @@
 import { drawOrbWordmark } from './brand/orb-wordmark';
 import { BoardGestures } from './game/gesture';
 import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playtest';
-import { MAX_MISSES, PuzzleState } from './game/state';
+import { lessonStep } from './game/lesson';
+import { MAX_MISSES, PuzzleState, type Group } from './game/state';
 import { haptic } from './platform/haptics';
-import { BOARDS } from './puzzle/boards';
+import { LEVELS } from './puzzle/boards';
+import { COLORS, colorsOf } from './puzzle/rules';
 import { BoardView, FINISH_MS, FOUND_MS, MISS_MS } from './render/boardView';
 import { preloadGems } from './render/gems';
 import { BoardInput } from './ui/input';
+import { Swatches } from './ui/swatches';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -22,10 +25,17 @@ export class App {
   private finishShownAt = 0;
   private endTimer = 0;
   private wordTaps: number[] = [];
+  private readonly swatches: Swatches;
+  /** Color whose swatch is selected, or -1. */
+  private selected = -1;
+  /** Lesson step on show (only moves forward during an attempt). */
+  private step = 0;
+  private warnKey = '';
 
   constructor() {
     this.view = new BoardView($<HTMLCanvasElement>('board'));
-    this.state = new PuzzleState(BOARDS[0]);
+    this.state = new PuzzleState(LEVELS[0]);
+    this.swatches = new Swatches($('swatches'), (color) => this.tapSwatch(color));
     this.gestures = new BoardGestures(() => this.state, {
       mark: (cell, on) => { this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); this.syncHud(); this.wake(); },
       doubleClear: (cell) => {
@@ -34,6 +44,7 @@ export class App {
         this.syncHud(); this.wake();
       },
       reveal: (cell, result) => this.onReveal(cell, result),
+      strokeEnd: () => { this.syncHud(); },
       pending: (cell) => { this.view.pendingCell = cell; this.wake(); },
       schedule: (fn, ms) => window.setTimeout(fn, ms),
       cancel: (h) => window.clearTimeout(h as number),
@@ -57,7 +68,7 @@ export class App {
     });
     $('btnNext').addEventListener('click', () => {
       logEvent({ type: 'next', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
-      this.load((this.index + 1) % BOARDS.length);
+      this.load((this.index + 1) % LEVELS.length);
     });
     $('btnReplay').addEventListener('click', () => {
       logEvent({ type: 'replay', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
@@ -71,16 +82,24 @@ export class App {
     });
     $('ptClear').addEventListener('click', () => { clearPlaytestLog(); $('ptLog').textContent = summarize(); });
     const boards = $('ptBoards');
-    BOARDS.forEach((b, i) => {
+    LEVELS.forEach((b, i) => {
       const btn = document.createElement('button');
-      btn.className = 'btn btn-secondary'; btn.textContent = String(b.number); btn.setAttribute('aria-label', `Play board ${b.number}, ${b.name}`);
+      btn.className = 'btn btn-secondary'; btn.innerHTML = `${b.number}<small>${b.n}×${b.n}</small>`; btn.setAttribute('aria-label', `Play level ${b.number}, ${b.name}, ${b.n} by ${b.n}`);
       btn.addEventListener('click', () => { $('playtest').hidden = true; this.load(i); });
       boards.append(btn);
     });
 
     window.addEventListener('resize', () => this.layout());
+    // The board takes whatever height the lesson line leaves; re-fit it whenever that changes.
+    if (typeof ResizeObserver !== 'undefined') {
+      let last = '';
+      new ResizeObserver(([e]) => {
+        const key = `${Math.round(e.contentRect.width)}x${Math.round(e.contentRect.height)}`;
+        if (key !== last) { last = key; this.view.resize(); this.wake(); }
+      }).observe($('boardWrap'));
+    }
     document.fonts?.ready.then(() => this.drawWordmark());
-    preloadGems().then(() => this.layout());
+    preloadGems().then(() => { this.layout(); this.swatches.paint(); });
     this.load(0);
     this.layout();
   }
@@ -90,14 +109,21 @@ export class App {
     window.clearTimeout(this.endTimer);
     this.gestures.reset();
     this.index = i;
-    this.state = new PuzzleState(BOARDS[i]);
+    this.state = new PuzzleState(LEVELS[i]);
     this.undos = 0;
+    this.selected = -1;
+    this.step = 0;
+    this.warnKey = '';
+    $('boardHint').textContent = '';
     this.view.resetFx();
+    this.view.setSize(LEVELS[i].n);
+    this.swatches.setColors(colorsOf(LEVELS[i].colors));
     $('finish').hidden = true;
     $('failed').hidden = true;
     $('controls').hidden = false;
-    const b = BOARDS[i];
+    const b = LEVELS[i];
     $('boardName').textContent = `${b.number} · ${b.name}`;
+    $('boardSize').textContent = `${b.n}×${b.n}`;
     logEvent({ type: 'start', board: b.id });
     this.syncHud();
     this.wake();
@@ -109,8 +135,6 @@ export class App {
       this.view.play('found', cell);
       haptic('record');
       logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
-      this.bump('found');
-      if (st.foundCount === 1) $('boardHint').classList.add('flash');
       if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), FOUND_MS);
     } else if (result === 'empty') {
       this.view.play('miss', cell);
@@ -129,7 +153,16 @@ export class App {
     this.wake();
   }
 
-  private bump(id: 'found' | 'misses') {
+  /** Swatch tap: outline that color, clear it, or switch to another. Never changes the board. */
+  private tapSwatch(color: number) {
+    this.gestures.flush();
+    this.selected = this.selected === color ? -1 : color;
+    this.view.selected = this.selected;
+    haptic('select');
+    this.syncHud(); this.wake();
+  }
+
+  private bump(id: 'misses') {
     const el = $(id); el.classList.add('bump'); window.setTimeout(() => el.classList.remove('bump'), 600);
   }
 
@@ -145,7 +178,8 @@ export class App {
       const time = secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`;
       const miss = st.missCount === 0 ? 'no misses' : st.missCount === 1 ? '1 miss' : `${st.missCount} misses`;
       $('finishStats').textContent = `${st.board.name} · ${time} · ${miss}`;
-      $('btnNext').textContent = this.index === BOARDS.length - 1 ? 'BACK TO BOARD 1' : 'NEXT PUZZLE';
+      $('finishKicker').textContent = `All ${st.n} found`;
+      $('btnNext').textContent = this.index === LEVELS.length - 1 ? 'BACK TO LEVEL 1' : 'NEXT PUZZLE';
       $('finish').hidden = false;
       this.finishShownAt = performance.now();
     }, FINISH_MS - 250);
@@ -161,15 +195,43 @@ export class App {
 
   private syncHud() {
     const st = this.state;
-    $('found').innerHTML = `Found <b>${st.foundCount}</b>/9`;
     const m = $('misses');
     m.innerHTML = `Misses <b>${st.missCount}</b>/${MAX_MISSES}`;
     m.classList.toggle('has', st.missCount > 0);
+    this.swatches.update(st.foundColors, this.selected);
+    $('foundLive').textContent = `Found ${st.foundCount} of ${st.n}`;
+
+    // Inline lesson: one step at a time, moving on when the player does what it asks.
+    const lesson = st.board.lesson;
+    const next = lessonStep(st.board, st, this.selected, this.step);
     const hint = $('boardHint');
-    const after = st.foundCount > 0;
-    hint.textContent = after ? st.board.hintAfter : st.board.hint;
-    hint.classList.toggle('after', after);
+    if (next !== this.step || !hint.textContent) {
+      if (next !== this.step) logEvent({ type: 'lesson', board: st.board.id, step: next, found: st.foundCount, misses: st.missCount });
+      this.step = next;
+      hint.textContent = lesson[next].text;
+      hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash');
+    }
+    hint.classList.toggle('after', !lesson[this.step].until && st.foundCount > 0);
+
+    // Gentle cue for a group with no possible alien left (from the visible board only).
+    const groups = st.over ? [] : st.emptyGroups();
+    this.view.setWarn(groups);
+    const key = groups.map((g) => `${g.type}${g.index}`).join();
+    if (key !== this.warnKey) {
+      this.warnKey = key;
+      const status = $('status');
+      status.textContent = groups.length ? this.warnText(groups) : 'One alien in every row, column and color.';
+      status.classList.toggle('warn', groups.length > 0);
+      if (groups.length) logEvent({ type: 'empty-group', board: st.board.id, groups: key });
+    }
     $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo;
+  }
+
+  private warnText(groups: Group[]) {
+    const g = groups[0];
+    const where = g.type === 'row' ? `in row ${g.index + 1}` : g.type === 'col' ? `in column ${g.index + 1}` : `for ${COLORS[g.index].name}`;
+    const more = groups.length > 1 ? ` (and ${groups.length - 1} more)` : '';
+    return `No candidates left ${where}${more}. Check your marks.`;
   }
 
   private float(cell: number, text: string, kind: 'miss' | 'hint') {

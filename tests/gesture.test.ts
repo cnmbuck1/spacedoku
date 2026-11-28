@@ -5,7 +5,7 @@ import { PuzzleState } from '../src/game/state';
 import { BOARDS } from '../src/puzzle/boards';
 
 const board = BOARDS[0];
-const creature = board.creatures[0]; // row 1, column 8 (the single Red tile)
+const creature = board.creatures[0]; // row 1, column 6 (the single Red crystal of level 1)
 const empty = 0; // row 1, column 1: no creature
 
 let now = 0;
@@ -148,8 +148,8 @@ describe('double-tap reveals', () => {
     const empties = [0, 1, 2];
     for (const c of empties) { tap(c); wait(90); tap(c); wait(400); }
     expect(state.failed).toBe(true);
-    tap(creature); wait(90); tap(creature); tap(50); wait(DOUBLE_TAP_MS + 10);
+    tap(creature); wait(90); tap(creature); tap(20); wait(DOUBLE_TAP_MS + 10);
     expect([state.foundCount, state.missCount]).toEqual([0, 3]);
-    expect(state.marks[50]).toBe(false);
+    expect(state.marks[20]).toBe(false);
   });
 });

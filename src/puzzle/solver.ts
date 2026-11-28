@@ -1,7 +1,7 @@
-// Exhaustive solver: counts how many creature layouts satisfy the three rules.
-// Used to prove each shipped board has exactly one answer. It knows nothing about the renderer.
+// Exhaustive solver: counts how many alien layouts satisfy the three rules.
+// Used to prove every board has exactly one answer. It knows nothing about the renderer or the deducer.
 
-import { N, type ColorGrid } from './rules';
+import { sizeOf, type ColorGrid } from './rules';
 
 export interface SolveResult {
   /** Number of solutions found, capped at `limit`. */
@@ -11,17 +11,18 @@ export interface SolveResult {
 }
 
 /**
- * Counts solutions by placing one creature per row, tracking used columns and colors as bitmasks.
- * `limit` stops the search early (2 is enough to prove uniqueness). `blocked` cells cannot hold a creature.
+ * Counts solutions by placing one alien per row, tracking used columns and colors as bitmasks. Rows are tried
+ * in the given order, every column of every row is tried, so the search is exhaustive.
+ * `limit` stops the search early (2 is enough to prove uniqueness). `blocked` cells cannot hold an alien.
  */
 export function solve(grid: ColorGrid, limit = 2, blocked: ReadonlySet<number> = new Set()): SolveResult {
+  const n = sizeOf(grid);
   const solutions: number[][] = [];
-  const cols: number[] = new Array(N).fill(-1);
+  const cols: number[] = new Array(n).fill(-1);
   const walk = (r: number, usedCols: number, usedRegs: number): void => {
-    if (solutions.length >= limit) return;
-    if (r === N) { solutions.push(cols.slice()); return; }
-    for (let c = 0; c < N; c++) {
-      const cell = r * N + c;
+    if (r === n) { solutions.push(cols.slice()); return; }
+    for (let c = 0; c < n; c++) {
+      const cell = r * n + c;
       const reg = grid[cell];
       if (usedCols & (1 << c) || usedRegs & (1 << reg) || blocked.has(cell)) continue;
       cols[r] = c;
@@ -33,5 +34,5 @@ export function solve(grid: ColorGrid, limit = 2, blocked: ReadonlySet<number> =
   return { count: solutions.length, solutions };
 }
 
-/** Solution as a sorted list of cell indices. */
-export const solutionCells = (cols: readonly number[]) => cols.map((c, r) => r * N + c);
+/** Solution as a list of cell indices, one per row. */
+export const solutionCells = (cols: readonly number[]) => cols.map((c, r) => r * cols.length + c);

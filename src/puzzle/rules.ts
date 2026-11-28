@@ -1,19 +1,22 @@
-// Spacedoku rules, shared by the solver, the deducer, the game state and the tests.
+// Spacedoku rules, shared by the solver, the deducer, the generator, the game state and the tests.
 //
-// A 9×9 board of crystal tiles in nine colors. Nine creatures hide under the tiles:
-//   1. exactly one creature in every row,
-//   2. exactly one creature in every column,
-//   3. exactly one creature in every color region.
-// Creatures may touch, diagonally or otherwise: there is no no-touch rule.
+// An N×N board (N = 6 to 9) of crystal tiles in exactly N colors. N aliens hide under the tiles:
+//   1. exactly one alien in every row,
+//   2. exactly one alien in every column,
+//   3. exactly one alien in every color group.
+// Aliens may touch, diagonally or otherwise: there is no no-touch rule.
+//
+// A board is a flat row-major array of color indices into COLORS; its size is sqrt(length).
 
-export const N = 9;
-export const CELLS = N * N;
+export const MIN_N = 6;
+export const MAX_N = 9;
+export const SIZES = [6, 7, 8, 9] as const;
 
-export const rowOf = (cell: number) => Math.floor(cell / N);
-export const colOf = (cell: number) => cell % N;
-export const cellAt = (r: number, c: number) => r * N + c;
+export const rowOf = (cell: number, n: number) => Math.floor(cell / n);
+export const colOf = (cell: number, n: number) => cell % n;
+export const cellAt = (r: number, c: number, n: number) => r * n + c;
 
-/** The nine crystal colors. `key` is the letter used in board art. */
+/** The nine crystal colors, in the fixed order the swatches use. `key` is the letter used in board art. */
 export interface CrystalColor { key: string; name: string }
 export const COLORS: readonly CrystalColor[] = [
   { key: 'R', name: 'Red' },
@@ -23,20 +26,42 @@ export const COLORS: readonly CrystalColor[] = [
   { key: 'T', name: 'Teal' },
   { key: 'B', name: 'Blue' },
   { key: 'V', name: 'Violet' },
-  { key: 'P', name: 'Pink' },
+  { key: 'P', name: 'Magenta' },
   { key: 'W', name: 'White' },
 ];
 
-/** Region (color index 0..8) of every cell, row by row. */
+/**
+ * The crystal colors each board size uses, in swatch order. Smaller boards drop the colors that are easiest to
+ * confuse on a phone: Violet first (between Blue and Magenta), then Orange (between Red and Yellow), then Teal.
+ */
+export const PALETTES: Record<number, readonly number[]> = {
+  6: [0, 2, 3, 5, 7, 8], // Red Yellow Green Blue Magenta White
+  7: [0, 2, 3, 4, 5, 7, 8], // + Teal
+  8: [0, 1, 2, 3, 4, 5, 7, 8], // + Orange
+  9: [0, 1, 2, 3, 4, 5, 6, 7, 8], // + Violet
+};
+
+/** Color index of every cell, row by row. */
 export type ColorGrid = readonly number[];
 
-/** Parse nine lines of nine color letters (spaces ignored) into a color grid. */
+/** Board size of a grid. */
+export function sizeOf(grid: ColorGrid): number {
+  const n = Math.round(Math.sqrt(grid.length));
+  if (n * n !== grid.length) throw new Error(`Grid of ${grid.length} cells is not square`);
+  return n;
+}
+
+/** The distinct colors on a board, in swatch order. */
+export const colorsOf = (grid: ColorGrid): number[] => [...new Set(grid)].sort((a, b) => a - b);
+
+/** Parse N lines of N color letters (spaces ignored) into a color grid. */
 export function parseColorArt(art: readonly string[]): number[] {
-  if (art.length !== N) throw new Error(`Board art has ${art.length} rows, expected ${N}`);
+  const n = art.length;
+  if (n < MIN_N || n > MAX_N) throw new Error(`Board art has ${n} rows, expected ${MIN_N} to ${MAX_N}`);
   const out: number[] = [];
   art.forEach((raw, r) => {
     const line = raw.replace(/\s+/g, '');
-    if (line.length !== N) throw new Error(`Row ${r + 1} has ${line.length} cells, expected ${N}`);
+    if (line.length !== n) throw new Error(`Row ${r + 1} has ${line.length} cells, expected ${n}`);
     for (const ch of line) {
       const i = COLORS.findIndex((c) => c.key === ch);
       if (i < 0) throw new Error(`Unknown color letter "${ch}" in row ${r + 1}`);
@@ -47,32 +72,55 @@ export function parseColorArt(art: readonly string[]): number[] {
 }
 
 export function colorArt(grid: ColorGrid): string[] {
+  const n = sizeOf(grid);
   const out: string[] = [];
-  for (let r = 0; r < N; r++) out.push(grid.slice(r * N, r * N + N).map((i) => COLORS[i].key).join(''));
+  for (let r = 0; r < n; r++) out.push(grid.slice(r * n, r * n + n).map((i) => COLORS[i].key).join(''));
   return out;
 }
 
-/** Cells of each region. */
+/** Cells of each color, indexed by color (unused colors get an empty list). */
 export function regionCells(grid: ColorGrid): number[][] {
-  const out: number[][] = Array.from({ length: N }, () => []);
+  const out: number[][] = Array.from({ length: COLORS.length }, () => []);
   grid.forEach((reg, cell) => out[reg].push(cell));
   return out;
 }
 
 /** Player-facing name of a cell: "row 3, column 7". */
-export const cellName = (cell: number) => `row ${rowOf(cell) + 1}, column ${colOf(cell) + 1}`;
+export const cellName = (cell: number, n: number) => `row ${rowOf(cell, n) + 1}, column ${colOf(cell, n) + 1}`;
 
 /**
- * Checks a set of creature locations against the three rules. Returns null when valid,
+ * Checks a set of alien locations against the three rules. Returns null when valid,
  * otherwise a description of the first broken rule.
  */
 export function checkSolution(grid: ColorGrid, creatures: readonly number[]): string | null {
-  if (creatures.length !== N) return `expected ${N} creatures, got ${creatures.length}`;
-  const rows = new Set(creatures.map(rowOf));
-  const cols = new Set(creatures.map(colOf));
+  const n = sizeOf(grid);
+  if (colorsOf(grid).length !== n) return `expected ${n} colors, got ${colorsOf(grid).length}`;
+  if (creatures.length !== n) return `expected ${n} aliens, got ${creatures.length}`;
+  const rows = new Set(creatures.map((c) => rowOf(c, n)));
+  const cols = new Set(creatures.map((c) => colOf(c, n)));
   const regs = new Set(creatures.map((c) => grid[c]));
-  if (rows.size !== N) return 'two creatures share a row';
-  if (cols.size !== N) return 'two creatures share a column';
-  if (regs.size !== N) return 'two creatures share a color';
+  if (rows.size !== n) return 'two aliens share a row';
+  if (cols.size !== n) return 'two aliens share a column';
+  if (regs.size !== n) return 'two aliens share a color';
   return null;
+}
+
+/** True when every color group is one orthogonally connected piece. */
+export function regionsConnected(grid: ColorGrid): boolean {
+  const n = sizeOf(grid);
+  for (const cells of regionCells(grid)) {
+    if (!cells.length) continue;
+    const set = new Set(cells);
+    const seen = new Set([cells[0]]);
+    const stack = [cells[0]];
+    while (stack.length) {
+      const c = stack.pop()!;
+      const r = rowOf(c, n), k = colOf(c, n);
+      for (const x of [r > 0 ? c - n : -1, r < n - 1 ? c + n : -1, k > 0 ? c - 1 : -1, k < n - 1 ? c + 1 : -1]) {
+        if (x >= 0 && set.has(x) && !seen.has(x)) { seen.add(x); stack.push(x); }
+      }
+    }
+    if (seen.size !== cells.length) return false;
+  }
+  return true;
 }

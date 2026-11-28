@@ -1,10 +1,13 @@
 // Spacedoku puzzle state: marks, reveals, the two counters, the undo stack and the playtest record for one attempt.
 // The renderer reads this; the gesture layer calls into it. It has no DOM or canvas code, so it is unit tested.
 
-import { CELLS, N } from '../puzzle/rules';
-import type { Board } from '../puzzle/boards';
+import { colOf, colorsOf, rowOf } from '../puzzle/rules';
+import type { Level } from '../puzzle/boards';
 
 export type RevealResult = 'found' | 'empty' | 'ignored';
+
+/** A row, column or color group. `index` is the row, the column or the color index. */
+export interface Group { type: 'row' | 'col' | 'color'; index: number }
 
 /** Misses allowed per attempt; the last one ends the attempt. */
 export const MAX_MISSES = 3;
@@ -24,8 +27,10 @@ export interface MissRecord {
 }
 
 export class PuzzleState {
+  /** Board size. */
+  readonly n: number;
   /** White deduction marks. */
-  readonly marks = new Array<boolean>(CELLS).fill(false);
+  readonly marks: boolean[];
   readonly found = new Set<number>();
   /** Tiles revealed with no creature (shown as red Xs until the attempt ends). */
   readonly misses = new Set<number>();
@@ -35,14 +40,16 @@ export class PuzzleState {
   private undoStack: MarkAction[] = [];
   private readonly solution: Set<number>;
 
-  constructor(readonly board: Board, private now: () => number = () => performance.now()) {
+  constructor(readonly board: Level, private now: () => number = () => performance.now()) {
+    this.n = board.n;
+    this.marks = new Array<boolean>(board.n * board.n).fill(false);
     this.solution = new Set(board.creatures);
     this.startedAt = now();
   }
 
   get foundCount() { return this.found.size; }
   get missCount() { return this.misses.size; }
-  get complete() { return this.found.size === N; }
+  get complete() { return this.found.size === this.n; }
   get failed() { return this.misses.size >= MAX_MISSES; }
   /** The attempt is over (all found or out of misses): the board no longer takes input. */
   get over() { return this.complete || this.failed; }
@@ -80,6 +87,34 @@ export class PuzzleState {
       if (this.marks[cell] === a.to[i] && this.isMarkable(cell)) { this.marks[cell] = !a.to[i]; changed.push(cell); }
     });
     return changed;
+  }
+
+  /** Colors whose alien has been found. */
+  get foundColors(): Set<number> { return new Set([...this.found].map((c) => this.board.colors[c])); }
+
+  /**
+   * Groups that have no possible alien left on the visible board: a row, column or color with no alien found yet
+   * where every crystal is crossed out, a confirmed miss, or shares a row, column or color with a found alien.
+   * Uses only what the player can see (never the hidden layout), so it can only fire after a wrong white X.
+   */
+  emptyGroups(): Group[] {
+    const { n } = this;
+    const colors = this.board.colors;
+    const fr = new Set<number>(), fc = new Set<number>(), fk = new Set<number>();
+    for (const c of this.found) { fr.add(rowOf(c, n)); fc.add(colOf(c, n)); fk.add(colors[c]); }
+    const open = (cell: number) => !this.marks[cell] && !this.misses.has(cell) && !this.found.has(cell)
+      && !fr.has(rowOf(cell, n)) && !fc.has(colOf(cell, n)) && !fk.has(colors[cell]);
+    const out: Group[] = [];
+    for (let i = 0; i < n; i++) {
+      if (!fr.has(i) && !Array.from({ length: n }, (_, k) => i * n + k).some(open)) out.push({ type: 'row', index: i });
+    }
+    for (let i = 0; i < n; i++) {
+      if (!fc.has(i) && !Array.from({ length: n }, (_, k) => k * n + i).some(open)) out.push({ type: 'col', index: i });
+    }
+    for (const k of colorsOf(colors)) {
+      if (!fk.has(k) && !colors.some((col, cell) => col === k && open(cell))) out.push({ type: 'color', index: k });
+    }
+    return out;
   }
 
   // ---- revealing ----

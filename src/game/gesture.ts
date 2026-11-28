@@ -18,6 +18,8 @@ export const DOUBLE_TAP_MS = 280;
 export interface GestureEvents {
   /** A tile's white X changed. */
   mark(cell: number, on: boolean): void;
+  /** A drag finished (its marks are now one undo step). */
+  strokeEnd?(): void;
   /** A double-tap opened a tile. */
   reveal(cell: number, result: RevealResult): void;
   /** A double-tap on a marked tile cleared its X (no miss). */
@@ -73,7 +75,7 @@ export class BoardGestures {
     const p = this.press;
     this.press = null;
     if (!p) return;
-    if (p.moved) { p.stroke!.end(); return; }
+    if (p.moved) { p.stroke!.end(); this.ev.strokeEnd?.(); return; }
     if (p.cell < 0 || cell !== p.cell) return;
     const st = this.state();
     if (p.second && this.pending) {
@@ -92,7 +94,7 @@ export class BoardGestures {
   cancel() {
     const p = this.press;
     this.press = null;
-    if (p?.moved) p.stroke!.end();
+    if (p?.moved) { p.stroke!.end(); this.ev.strokeEnd?.(); }
     if (this.pending) this.commitPending();
   }
 

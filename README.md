@@ -3,18 +3,21 @@
 **Find the nine creatures hiding under the crystal tiles.** A Cnmbuck Studios logic puzzle for iPhone (portrait),
 built as a TypeScript web app wrapped with Capacitor, the same stack as BLOQ and Gravitor.
 
-Build 02 is a small prototype: one screen, three hand-checked 9×9 boards, BLOQ's recessed board and gem
-renders, and the mark → deduce → reveal loop. See [`docs/BUILD02_REPORT.md`](docs/BUILD02_REPORT.md) for what
-changed and what still needs a physical iPhone, and [`docs/BUILD01_REPORT.md`](docs/BUILD01_REPORT.md) for the
-boards' deduction paths.
+Build 03 opens with a hand-reviewed pack of ten levels that teach one idea at a time on a 6×6 board, then grow
+through 7×7 and 8×8 to 9×9. A generator and validator build graded, de-duplicated puzzles for all four sizes. See
+[`docs/BUILD03_REPORT.md`](docs/BUILD03_REPORT.md) for what changed and what still needs a physical iPhone,
+[`docs/DEDUCTION_PATHS.md`](docs/DEDUCTION_PATHS.md) for every level's no-guess path, and the Build 01 and 02
+reports for earlier decisions.
 
 ## Rules
 
-- One creature in every **row**.
-- One creature in every **column**.
-- One creature in every **color**.
+An N×N board (6 to 9) has exactly N crystal colors and hides N aliens:
 
-Creatures may sit next to each other, diagonally included. The colors never change; only your marks and
+- One alien in every **row**.
+- One alien in every **column**.
+- One alien in every **color**.
+
+Aliens may sit next to each other, diagonally included. The colors never change; only your marks and
 reveals do.
 
 ## Controls
@@ -27,9 +30,13 @@ reveals do.
 | **Undo mark** | Takes back the last tap or the whole last drag. Never undoes a reveal or a miss. |
 | **Restart** | A fresh attempt: clear board, Found 0/9, Misses 0/3. |
 
-A wrong reveal leaves a red X. The third miss ends the attempt and offers Retry.
+| **Swatch** | Outline every crystal of that color. Tap again to clear. Never changes the board. |
 
-Tap the wordmark five times to open the Playtest sheet (board picker, miss log, copy as JSON).
+A wrong reveal leaves a red X. The third miss ends the attempt and offers Retry. A swatch gets a check when its
+color's alien is found. If a row, column or color has no possible alien left, it gets a soft amber outline and
+the line under the board says so.
+
+Tap the wordmark five times to open the Playtest sheet (level picker, miss and lesson log, copy as JSON).
 
 ## Run it
 
@@ -37,7 +44,11 @@ Tap the wordmark five times to open the Playtest sheet (board picker, miss log, 
 npm install
 npm run dev            # http://localhost:5173 (also on your LAN, so you can open it on a phone)
 npm test               # unit tests, including board validation (Vitest)
-npm run validate       # just the board checks: unique solution + no-guess deduction path
+npm run validate       # opening pack + sample catalog: colors, unique solution, no-guess path, grade, duplicates
+npm run catalog -- generate --per-size 40 --out src/puzzle/catalog/sample.json
+npm run catalog -- validate src/puzzle/catalog/sample.json
+npm run search -- intro 6   # authoring: candidate boards for one lesson (also isolate, combine, grade N G)
+npm run paths          # rewrite docs/DEDUCTION_PATHS.md
 npm run typecheck
 npm run build          # web build in dist/
 npm run build:preview  # one self-contained HTML file in preview/spacedoku.html
@@ -60,13 +71,15 @@ Drop `resources/icon-1024.png` and `resources/splash-2732.png` into the Xcode as
 ## Layout
 
 ```
-src/puzzle/   rules, boards (color grids + hidden locations), solver (counts solutions), deducer (no-guess path)
-src/game/     puzzle state (marks, reveals, undo, miss log) and the on-device playtest log
+src/puzzle/   rules and palettes, opening pack (boards.ts), solver (exhaustive), deducer (no-guess path),
+              catalog.ts (grades, puzzle IDs, duplicate check, validator), generate.ts (seeded generator),
+              catalog/sample.json (generated sample set)
+src/game/     puzzle state (marks, reveals, undo, misses, empty-group check), lessons, playtest log
 src/render/   Canvas 2D board: BLOQ Build 8 frame, compartments and gem renders (src/assets/gems), marks, aliens
 src/game/gesture.ts  tap / double-tap / drag state machine
-src/ui/       input (drag marking with a grid walk so fast swipes skip nothing), styles, icon/launch art
+src/ui/       swatches, input (drag marking with a grid walk so fast swipes skip nothing), styles, icon/launch art
 src/brand/    the Cnmbuck orb, copied unchanged from cnmbuck1/cnmbuckstudios-brand (sha256 checked)
-tools/        authoring helpers: candidate board search and deduction-path printer (not shipped)
+tools/        catalog CLI, lesson search, deduction-path printer (not shipped)
 ```
 
 ### The orb

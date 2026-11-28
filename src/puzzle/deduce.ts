@@ -10,7 +10,7 @@
 //
 // After every found creature the deducer crosses out its row, column and color, as the player would.
 
-import { COLORS, N, CELLS, cellName, colOf, rowOf, type ColorGrid } from './rules';
+import { COLORS, cellName, colOf, colorsOf, rowOf, sizeOf, type ColorGrid } from './rules';
 
 export type StepKind = 'single' | 'lock' | 'set' | 'contradiction';
 
@@ -57,15 +57,20 @@ function combos<T>(items: T[], k: number, start = 0, acc: T[] = [], out: T[][] =
 export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult {
   const maxSet = opts.maxSet ?? 3;
   const allowContradiction = opts.contradiction ?? true;
+  const N = sizeOf(grid);
+  const CELLS = N * N;
+  const name = (cell: number) => cellName(cell, N);
   const open = new Array<boolean>(CELLS).fill(true);
   const creature = new Array<boolean>(CELLS).fill(false);
   const units: Unit[] = [];
   for (let i = 0; i < N; i++) units.push({ type: 'row', index: i, cells: Array.from({ length: N }, (_, c) => i * N + c) });
   for (let i = 0; i < N; i++) units.push({ type: 'col', index: i, cells: Array.from({ length: N }, (_, r) => r * N + i) });
-  for (let i = 0; i < N; i++) units.push({ type: 'reg', index: i, cells: [] });
-  grid.forEach((reg, cell) => units[2 * N + reg].cells.push(cell));
-  const unitsOf = (cell: number) => [units[rowOf(cell)], units[N + colOf(cell)], units[2 * N + grid[cell]]];
-  const unitOfType = (cell: number, t: UnitType) => (t === 'row' ? units[rowOf(cell)] : t === 'col' ? units[N + colOf(cell)] : units[2 * N + grid[cell]]);
+  const regUnit = new Map<number, Unit>();
+  for (const color of colorsOf(grid)) { const u: Unit = { type: 'reg', index: color, cells: [] }; units.push(u); regUnit.set(color, u); }
+  if (regUnit.size !== N) return { solved: false, steps: [], creatures: [], uses: { single: 0, lock: 0, set: 0, contradiction: 0 } };
+  grid.forEach((reg, cell) => regUnit.get(reg)!.cells.push(cell));
+  const unitsOf = (cell: number) => [units[rowOf(cell, N)], units[N + colOf(cell, N)], regUnit.get(grid[cell])!];
+  const unitOfType = (cell: number, t: UnitType) => (t === 'row' ? units[rowOf(cell, N)] : t === 'col' ? units[N + colOf(cell, N)] : regUnit.get(grid[cell])!);
   const cands = (u: Unit) => u.cells.filter((c) => open[c] && !creature[c]);
   const done = (u: Unit) => u.cells.some((c) => creature[c]);
 
@@ -96,7 +101,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
         const rest = listNames(unitsOf(cell).map((x) => (x.type === 'reg' ? `the other ${unitName(x)} tiles` : unitName(x))));
         return {
           kind: 'single', place: cell, eliminate: crossed,
-          text: `${why}, at ${cellName(cell)}. Reveal it, then cross out the rest of ${rest}.`,
+          text: `${why}, at ${name(cell)}. Reveal it, then cross out the rest of ${rest}.`,
         };
       }
     }
@@ -123,14 +128,14 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
           if (k === 1) {
             const x = xn[0], y = yn[0];
             text = tx === 'reg'
-              ? `Every open ${x} tile is in ${y}, so ${y}'s creature must be the ${x} one. Cross out the other tiles in ${y}.`
+              ? `Every open ${x} tile is in ${y}, so ${y}'s alien must be the ${x} one. Cross out the other tiles in ${y}.`
               : ty === 'reg'
-                ? `Every open tile in ${x} is ${y}, so ${y}'s creature is in ${x}. Cross out the ${y} tiles outside ${x}.`
-                : `Every open tile in ${x} is in ${y}, so they share a creature. Cross out the rest of ${y}.`;
+                ? `Every open tile in ${x} is ${y}, so ${y}'s alien is in ${x}. Cross out the ${y} tiles outside ${x}.`
+                : `Every open tile in ${x} is in ${y}, so they share an alien. Cross out the rest of ${y}.`;
           } else {
             const xLabel = tx === 'reg' ? `the open ${listNames(xn)} tiles` : `the open tiles of ${listNames(xn)}`;
             const yLabel = ty === 'reg' ? `${listNames(yn)}` : `${plural(ty)} ${listNames(ysList.map((u) => String(u.index + 1)))}`;
-            text = `All ${xLabel} fit inside ${yLabel}. Those ${k} creatures use up ${yLabel}, so cross out every other open tile there.`;
+            text = `All ${xLabel} fit inside ${yLabel}. Those ${k} aliens use up ${yLabel}, so cross out every other open tile there.`;
           }
           return { kind: k === 1 ? 'lock' : 'set', k, eliminate: elim, text };
         }
@@ -150,7 +155,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
           open[cell] = false;
           return {
             kind: 'contradiction', eliminate: [cell],
-            text: `A creature at ${cellName(cell)} would cross out every open tile of ${unitName(u)}, which needs a creature too. Cross it out.`,
+            text: `An alien at ${name(cell)} would cross out every open tile of ${unitName(u)}, which needs an alien too. Cross it out.`,
           };
         }
       }

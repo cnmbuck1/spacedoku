@@ -194,7 +194,11 @@ export function drawCapsule(g: CanvasRenderingContext2D, cx: number, cy: number,
  * glowing tips, and two small hands on the capsule rim. `rise` 0..1 is how far it has climbed out.
  * `blink` 0..1 closes the eye.
  */
-export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number, s: number, rise: number, blink = 0) {
+/** A quick reveal expression: antenna swing (-1..1) and a startled look (0..1, wide eye, small pupil). */
+export interface AlienMood { wiggle?: number; startle?: number }
+
+export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number, s: number, rise: number, blink = 0, mood: AlienMood = {}) {
+  const wiggle = mood.wiggle ?? 0, startle = mood.startle ?? 0;
   if (rise <= 0) return;
   const hr = s * 0.3; // head radius
   const headY = rimY + hr * 1.1 - rise * hr * 2.1;
@@ -204,9 +208,10 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
   // Antennae.
   g.strokeStyle = THEME.alienShade; g.lineWidth = Math.max(1.2, s * 0.045); g.lineCap = 'round';
   for (const side of [-1, 1]) {
-    g.beginPath(); g.moveTo(cx + side * hr * 0.35, headY - hr * 0.8); g.lineTo(cx + side * hr * 0.6, headY - hr * 1.35); g.stroke();
+    const tx = cx + side * hr * (0.6 + 0.12 * startle) + wiggle * hr * 0.42, ty = headY - hr * (1.35 + 0.15 * startle) + Math.abs(wiggle) * hr * 0.1;
+    g.beginPath(); g.moveTo(cx + side * hr * 0.35, headY - hr * 0.8); g.lineTo(tx, ty); g.stroke();
     g.fillStyle = '#E8FF8A';
-    g.beginPath(); g.arc(cx + side * hr * 0.6, headY - hr * 1.38, s * 0.05, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(tx, ty - hr * 0.03, s * 0.05, 0, Math.PI * 2); g.fill();
   }
   // Head.
   const head = g.createRadialGradient(cx - hr * 0.35, headY - hr * 0.45, hr * 0.1, cx, headY, hr * 1.1);
@@ -214,12 +219,12 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
   g.fillStyle = head;
   g.beginPath(); g.ellipse(cx, headY, hr * 1.08, hr, 0, 0, Math.PI * 2); g.fill();
   // Eye.
-  const ey = headY - hr * 0.05, er = hr * 0.48;
+  const ey = headY - hr * 0.05, er = hr * 0.48 * (1 + 0.22 * startle);
   g.fillStyle = '#FFFFFF';
   g.beginPath(); g.ellipse(cx, ey, er, er * Math.max(0.08, 1 - blink), 0, 0, Math.PI * 2); g.fill();
   if (blink < 0.7) {
     g.fillStyle = '#16233A';
-    g.beginPath(); g.arc(cx + er * 0.12, ey + er * 0.08, er * 0.55, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx + er * 0.12 * (1 - startle), ey + er * 0.08 * (1 - startle), er * 0.55 * (1 - 0.4 * startle), 0, Math.PI * 2); g.fill();
     g.fillStyle = '#FFFFFF';
     g.beginPath(); g.arc(cx + er * 0.3, ey - er * 0.18, er * 0.18, 0, Math.PI * 2); g.fill();
   }
