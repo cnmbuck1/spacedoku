@@ -13,7 +13,10 @@
   <div id="app">
     <header class="hud-top">
       <canvas id="wordmark" class="wordmark" role="img" aria-label="Spacedoku"></canvas>
-      <div class="found" id="found" aria-live="polite">Found <b>0</b> / 9</div>
+      <div class="counters">
+        <div class="pill found" id="found" aria-live="polite">Found <b>0</b>/9</div>
+        <div class="pill misses" id="misses" aria-live="polite">Misses <b>0</b>/3</div>
+      </div>
     </header>
 
     <div class="board-title">
@@ -26,22 +29,31 @@
       <div class="float-layer" id="floatLayer" aria-hidden="true"></div>
     </div>
 
-    <p class="rule" id="rule">One creature in every row, column and color.</p>
+    <div class="howto" id="howto">
+      <span><b>Tap</b> or <b>drag</b> to mark</span>
+      <span class="dot" aria-hidden="true">·</span>
+      <span><b>Double-tap</b> to reveal</span>
+    </div>
+    <p class="rule" id="rule">One alien in every row, column and color.</p>
 
-    <nav class="controls" aria-label="Controls">
+    <nav class="controls" id="controls" aria-label="Controls">
       <button class="btn-side" id="btnUndo" aria-label="Undo last mark">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 7H5V3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.4 7A8 8 0 1 1 4 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        <span>Undo</span>
-      </button>
-      <button class="btn-reveal" id="btnReveal" aria-pressed="false">
-        <span class="rv-title">REVEAL</span>
-        <span class="rv-sub" id="revealSub">then tap a tile</span>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7H5V3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.4 7A8 8 0 1 1 4 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <span>Undo mark</span>
       </button>
       <button class="btn-side" id="btnRestart" aria-label="Restart board">
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 3v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 3v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Restart</span>
       </button>
     </nav>
+
+    <div class="endbar" id="failed" role="alert" hidden>
+      <div class="endbar-text">
+        <span class="finish-kicker miss">Out of misses</span>
+        <span class="endbar-stats" id="failStats"></span>
+      </div>
+      <button class="btn btn-primary endbar-btn" id="btnRetry">RETRY</button>
+    </div>
 
     <div class="finish" id="finish" hidden>
       <div class="finish-card" role="dialog" aria-labelledby="finishTitle">
@@ -56,7 +68,7 @@
     <div class="sheet" id="playtest" hidden>
       <div class="sheet-card">
         <h2>Playtest</h2>
-        <p class="sheet-note">Tap the wordmark five times to open this. Mistaken reveals are listed with how long Reveal was armed first: very short gaps usually mean an accidental tap.</p>
+        <p class="sheet-note">Tap the wordmark five times to open this. Misses are listed with the gap between the two taps of the double-tap.</p>
         <div class="sheet-boards" id="ptBoards"></div>
         <pre class="sheet-log" id="ptLog"></pre>
         <button class="btn btn-secondary" id="ptCopy">COPY LOG</button>

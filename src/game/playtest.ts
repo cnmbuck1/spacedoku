@@ -1,10 +1,13 @@
-// Playtest record, kept on the device (localStorage). Answers the Build 01 questions: are wrong reveals
-// accidental taps or guesses, and do players choose Next Puzzle after finishing a board?
+// Playtest record, kept on the device (localStorage). Answers the playtest questions: are misses accidental
+// double-taps or guesses, and do players choose Next Puzzle after finishing a board?
 
 export type PlaytestEvent =
   | { type: 'start'; board: string }
   | { type: 'found'; board: string; cell: number; at: number }
-  | { type: 'miss'; board: string; cell: number; at: number; armedFor: number; found: number }
+  | { type: 'miss'; board: string; cell: number; at: number; gap: number; found: number; misses: number }
+  | { type: 'clear-by-double-tap'; board: string; cell: number }
+  | { type: 'fail'; board: string; ms: number; found: number }
+  | { type: 'retry'; board: string }
   | { type: 'restart'; board: string; found: number }
   | { type: 'finish'; board: string; ms: number; misses: number; undos: number }
   | { type: 'next'; board: string; afterMs: number }
@@ -31,13 +34,13 @@ export function summarize(): string {
   const all = load();
   if (!all.length) return 'No playtest events yet.';
   const misses = all.filter((e) => e.type === 'miss') as Extract<PlaytestEvent, { type: 'miss' }>[];
-  const fast = misses.filter((m) => m.armedFor < 700).length;
+  const fails = all.filter((e) => e.type === 'fail').length;
   const finishes = all.filter((e) => e.type === 'finish').length;
   const nexts = all.filter((e) => e.type === 'next').length;
   const replays = all.filter((e) => e.type === 'replay').length;
   const lines = [
     `Boards finished: ${finishes}. After finishing: Next ${nexts}, Replay ${replays}.`,
-    `Mistaken reveals: ${misses.length} (${fast} within 0.7 s of arming Reveal).`,
+    `Misses: ${misses.length}. Attempts ended by a third miss: ${fails}.`,
     '',
     ...all.slice(-60).map((e) => `${e.t.slice(11, 19)} ${JSON.stringify({ ...e, t: undefined })}`),
   ];

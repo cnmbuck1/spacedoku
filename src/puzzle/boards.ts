@@ -11,8 +11,10 @@ export interface Board {
   id: string;
   number: number;
   name: string;
-  /** One line under the title. */
+  /** The clue under the title until the first creature is found. */
   hint: string;
+  /** The clue after the first correct reveal. */
+  hintAfter: string;
   /** Color region of each cell (visible from the start). */
   colors: number[];
   /** Hidden creature cells (never drawn until revealed). */
@@ -33,7 +35,8 @@ export const BOARDS: Board[] = [
     id: 'first-find',
     number: 1,
     name: 'First Find',
-    hint: 'One color has only a single tile.',
+    hint: 'Find the color with only one tile. Double-tap that tile to reveal the alien.',
+    hintAfter: 'Now cross out that alien\'s row, column and color. Tap or drag to mark.',
     colors: parseColorArt([
       'YYOOOOORO',
       'TYYYYYOOO',
@@ -63,7 +66,8 @@ export const BOARDS: Board[] = [
     id: 'color-lock',
     number: 2,
     name: 'Color Lock',
-    hint: 'A color inside one row claims that row.',
+    hint: 'No color has a single tile. Find a color that sits inside one row.',
+    hintAfter: 'A color inside one row or column claims it. Cross out the rest of that line.',
     colors: parseColorArt([
       'OOYYYGGGP',
       'OOOYYGGPP',
@@ -92,7 +96,8 @@ export const BOARDS: Board[] = [
     id: 'chain',
     number: 3,
     name: 'Chain of Deductions',
-    hint: 'Each cross-out sets up the next.',
+    hint: 'Start with a color that fits inside one row, then look for two colors sharing two rows.',
+    hintAfter: 'Each cross-out sets up the next.',
     colors: parseColorArt([
       'YYYYRRRRR',
       'YYYOOOGRR',

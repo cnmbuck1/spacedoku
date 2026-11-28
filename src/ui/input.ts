@@ -1,37 +1,22 @@
-// Board input. One finger at a time.
-//  Mark mode:   tap toggles an X; a drag marks every tile it crosses (never erases). Every pointer sample,
-//               including the coalesced ones iOS batches during fast swipes, is joined to the previous one
-//               with a grid walk, so no crossed tile is skipped.
-//  Reveal mode: a tap that starts and ends on the same tile opens it. A drag cancels Reveal without doing
-//               anything, so a swipe can never reveal a creature.
+// Board pointer input. One finger at a time. Turns pointer events into BoardGestures calls; every pointer sample,
+// including the coalesced samples iOS batches during fast swipes, is joined to the previous one with a grid walk,
+// so a drag marks every tile under its path.
 
-import type { MarkStroke, PuzzleState } from '../game/state';
+import type { BoardGestures } from '../game/gesture';
 import { cellAtPoint, cellsOnSegment, type GridGeom } from './path';
-
-export interface BoardInputHandlers {
-  state(): PuzzleState;
-  geom(): GridGeom;
-  enabled(): boolean;
-  /** A tile's mark changed (for the pop effect and haptics). */
-  onMark(cell: number, on: boolean): void;
-  onStrokeEnd(changed: number[]): void;
-  onRevealTap(cell: number): void;
-  onRevealCancel(): void;
-}
 
 export class BoardInput {
   private pointerId = -1;
-  private stroke: MarkStroke | null = null;
   private last = { x: 0, y: 0 };
-  private revealCell = -1;
-  private revealMoved = false;
 
-  constructor(private canvas: HTMLCanvasElement, private h: BoardInputHandlers) {
+  constructor(private canvas: HTMLCanvasElement, private gestures: BoardGestures, private geom: () => GridGeom, private enabled: () => boolean) {
     canvas.addEventListener('pointerdown', this.down);
     canvas.addEventListener('pointermove', this.move);
     canvas.addEventListener('pointerup', this.up);
     canvas.addEventListener('pointercancel', this.cancel);
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    // Stop iOS treating a double-tap on the board as a zoom.
+    canvas.addEventListener('dblclick', (e) => e.preventDefault());
   }
 
   private pos(e: { clientX: number; clientY: number }) {
@@ -40,18 +25,13 @@ export class BoardInput {
   }
 
   private down = (e: PointerEvent) => {
-    if (this.pointerId !== -1 || !this.h.enabled()) return;
+    if (this.pointerId !== -1 || !this.enabled()) return;
     e.preventDefault();
     const p = this.pos(e);
-    const cell = cellAtPoint(this.h.geom(), p.x, p.y);
     this.pointerId = e.pointerId;
     this.last = p;
     try { this.canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
-    const st = this.h.state();
-    if (st.mode === 'reveal') { this.revealCell = cell; this.revealMoved = false; return; }
-    const before = cell >= 0 ? st.marks[cell] : false;
-    this.stroke = st.beginStroke(cell);
-    if (cell >= 0 && st.marks[cell] !== before) this.h.onMark(cell, true);
+    this.gestures.down(cellAtPoint(this.geom(), p.x, p.y));
   };
 
   private move = (e: PointerEvent) => {
@@ -61,49 +41,22 @@ export class BoardInput {
   };
 
   private trace(p: { x: number; y: number }) {
-    const geom = this.h.geom();
-    const cells = cellsOnSegment(geom, this.last.x, this.last.y, p.x, p.y);
+    const cells = cellsOnSegment(this.geom(), this.last.x, this.last.y, p.x, p.y);
     this.last = p;
-    if (this.stroke) {
-      const st = this.h.state();
-      for (const cell of cells) {
-        const before = st.marks[cell];
-        this.stroke.enter(cell);
-        if (st.marks[cell] !== before) this.h.onMark(cell, true);
-      }
-    } else if (cells.length) {
-      this.revealMoved = true;
-    }
+    for (const cell of cells) this.gestures.enter(cell);
   }
 
   private up = (e: PointerEvent) => {
     if (e.pointerId !== this.pointerId) return;
     const p = this.pos(e);
     this.trace(p);
-    if (!this.stroke && cellAtPoint(this.h.geom(), p.x, p.y) !== this.revealCell) this.revealMoved = true;
-    this.finish(true);
+    this.pointerId = -1;
+    this.gestures.up(cellAtPoint(this.geom(), p.x, p.y));
   };
 
   private cancel = (e: PointerEvent) => {
     if (e.pointerId !== this.pointerId) return;
-    this.finish(false);
-  };
-
-  private finish(lifted: boolean) {
     this.pointerId = -1;
-    if (this.stroke) {
-      const st = this.h.state();
-      const s = this.stroke;
-      this.stroke = null;
-      // A cancelled touch (system gesture) keeps what it marked but never erases.
-      const changed = lifted ? s.end() : s.cancel();
-      for (const cell of changed) if (!st.marks[cell]) this.h.onMark(cell, false);
-      this.h.onStrokeEnd(changed);
-      return;
-    }
-    const cell = this.revealCell;
-    this.revealCell = -1;
-    if (lifted && !this.revealMoved && cell >= 0) this.h.onRevealTap(cell);
-    else this.h.onRevealCancel();
-  }
+    this.gestures.cancel();
+  };
 }

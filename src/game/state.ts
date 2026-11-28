@@ -1,11 +1,13 @@
-// Spacedoku puzzle state: marks, reveals, the undo stack and the playtest record for one board.
-// The renderer reads this; input handlers call into it. It has no DOM or canvas code, so it is unit tested.
+// Spacedoku puzzle state: marks, reveals, the two counters, the undo stack and the playtest record for one attempt.
+// The renderer reads this; the gesture layer calls into it. It has no DOM or canvas code, so it is unit tested.
 
 import { CELLS, N } from '../puzzle/rules';
 import type { Board } from '../puzzle/boards';
 
-export type Mode = 'mark' | 'reveal';
-export type RevealResult = 'found' | 'empty' | 'blocked';
+export type RevealResult = 'found' | 'empty' | 'ignored';
+
+/** Misses allowed per attempt; the last one ends the attempt. */
+export const MAX_MISSES = 3;
 
 /** One undoable marking action: a tap or a whole drag. `to` is what each cell became. */
 interface MarkAction { cells: number[]; to: boolean[] }
@@ -13,25 +15,24 @@ interface MarkAction { cells: number[]; to: boolean[] }
 export interface MissRecord {
   board: string;
   cell: number;
-  /** Time since the board started, ms. */
+  /** Time since the attempt started, ms. */
   at: number;
-  /** Time between arming Reveal and the mistaken tap, ms. Very short gaps suggest an accidental tap. */
-  armedFor: number;
+  /** Time between the two taps of the double-tap, ms. Very short gaps suggest a deliberate double-tap. */
+  gap: number;
   /** Creatures found before the miss. */
   found: number;
 }
 
 export class PuzzleState {
+  /** White deduction marks. */
   readonly marks = new Array<boolean>(CELLS).fill(false);
   readonly found = new Set<number>();
-  /** Tiles the player revealed that had no creature (they stay crossed out). */
+  /** Tiles revealed with no creature (shown as red Xs until the attempt ends). */
   readonly misses = new Set<number>();
   readonly missLog: MissRecord[] = [];
-  mode: Mode = 'mark';
   startedAt: number;
   finishedAt: number | null = null;
   private undoStack: MarkAction[] = [];
-  private revealArmedAt = 0;
   private readonly solution: Set<number>;
 
   constructor(readonly board: Board, private now: () => number = () => performance.now()) {
@@ -40,25 +41,38 @@ export class PuzzleState {
   }
 
   get foundCount() { return this.found.size; }
+  get missCount() { return this.misses.size; }
   get complete() { return this.found.size === N; }
-  get canUndo() { return this.undoStack.length > 0; }
+  get failed() { return this.misses.size >= MAX_MISSES; }
+  /** The attempt is over (all found or out of misses): the board no longer takes input. */
+  get over() { return this.complete || this.failed; }
+  get canUndo() { return this.undoStack.length > 0 && !this.over; }
 
   isRevealed(cell: number) { return this.found.has(cell) || this.misses.has(cell); }
-  /** A tile marking can change: not opened by a reveal. */
-  isMarkable(cell: number) { return !this.isRevealed(cell) && !this.complete; }
+  /** A tile marking can change: not opened by a reveal, and the attempt is still running. */
+  isMarkable(cell: number) { return cell >= 0 && !this.isRevealed(cell) && !this.over; }
 
   // ---- marking ----
 
   /** Starts a marking gesture on `cell` (or off the board with -1). */
   beginStroke(cell: number): MarkStroke { return new MarkStroke(this, cell); }
 
+  /** Toggles one tile's X as its own undo step (a committed single tap). Returns true if it changed. */
+  toggleMark(cell: number): boolean {
+    if (!this.isMarkable(cell)) return false;
+    this.marks[cell] = !this.marks[cell];
+    this.commit({ cells: [cell], to: [this.marks[cell]] });
+    return true;
+  }
+
   /** Records a finished gesture. Internal: called by MarkStroke. */
   commit(action: MarkAction) { if (action.cells.length) this.undoStack.push(action); }
 
   setMark(cell: number, on: boolean) { this.marks[cell] = on; }
 
-  /** Undoes the last tap or drag. Cells changed since (by a reveal) are left alone. */
+  /** Undoes the last tap or drag. Never touches reveals, found creatures or misses. */
   undo(): number[] {
+    if (this.over) return [];
     const a = this.undoStack.pop();
     if (!a) return [];
     const changed: number[] = [];
@@ -70,95 +84,64 @@ export class PuzzleState {
 
   // ---- revealing ----
 
-  armReveal() { if (this.complete) return; this.mode = 'reveal'; this.revealArmedAt = this.now(); }
-  disarmReveal() { this.mode = 'mark'; }
-
   /**
-   * Opens a tile. A marked or already opened tile is refused ('blocked') and Reveal stays armed.
-   * Any real attempt, right or wrong, returns the game to Mark mode.
+   * Opens an unmarked, unopened tile. Marked or already opened tiles, and any tap after the attempt ended, are
+   * ignored and leave both counters unchanged.
    */
-  reveal(cell: number): RevealResult {
-    if (this.mode !== 'reveal' || this.marks[cell] || this.isRevealed(cell) || this.complete) return 'blocked';
-    this.mode = 'mark';
+  reveal(cell: number, gap = 0): RevealResult {
+    if (cell < 0 || this.marks[cell] || this.isRevealed(cell) || this.over) return 'ignored';
     if (this.solution.has(cell)) {
       this.found.add(cell);
       if (this.complete) this.finishedAt = this.now();
       return 'found';
     }
     this.misses.add(cell);
-    this.marks[cell] = true;
     const t = this.now();
-    this.missLog.push({ board: this.board.id, cell, at: Math.round(t - this.startedAt), armedFor: Math.round(t - this.revealArmedAt), found: this.found.size });
+    this.missLog.push({ board: this.board.id, cell, at: Math.round(t - this.startedAt), gap: Math.round(gap), found: this.found.size });
+    if (this.failed) this.finishedAt = t;
     return 'empty';
   }
 
-  /** Back to the starting board: no marks, nothing revealed. The playtest miss log is kept. */
+  /** A fresh attempt: no marks, nothing revealed, both counters at zero. The playtest miss log is kept. */
   restart() {
     this.marks.fill(false);
     this.found.clear();
     this.misses.clear();
     this.undoStack = [];
-    this.mode = 'mark';
     this.startedAt = this.now();
     this.finishedAt = null;
   }
 }
 
 /**
- * One finger's marking gesture.
- *  - Touching an unmarked tile marks it at once.
- *  - Touching a marked tile and lifting without leaving it removes the X (a tap toggles).
- *  - Dragging marks every newly crossed unmarked tile once and never removes an X.
- *  - The whole gesture is one undo step.
+ * One finger's drag. The starting tile and every newly crossed unmarked tile get an X once; a drag never removes
+ * an X. The whole drag is one undo step.
  */
 export class MarkStroke {
   private visited = new Set<number>();
   private cells: number[] = [];
   private to: boolean[] = [];
-  private pendingErase = -1;
-  private moved = false;
   private ended = false;
 
-  constructor(private state: PuzzleState, private readonly startCell: number) {
-    if (startCell < 0) return;
-    this.visited.add(startCell);
-    if (!state.isMarkable(startCell)) return;
-    if (state.marks[startCell]) this.pendingErase = startCell;
-    else this.mark(startCell);
+  constructor(private state: PuzzleState, startCell: number) {
+    if (startCell >= 0) this.enter(startCell);
   }
-
-  /** True when the finger has left the starting tile. */
-  get isDrag() { return this.moved; }
 
   /** The finger crossed `cell` (call for every tile on the path, in order). */
   enter(cell: number) {
-    if (this.ended || cell < 0) return;
-    if (cell !== this.startCell) { this.moved = true; this.pendingErase = -1; }
-    if (this.visited.has(cell)) return;
+    if (this.ended || cell < 0 || this.visited.has(cell)) return;
     this.visited.add(cell);
-    if (this.state.isMarkable(cell) && !this.state.marks[cell]) this.mark(cell);
+    if (this.state.isMarkable(cell) && !this.state.marks[cell]) {
+      this.state.setMark(cell, true);
+      this.cells.push(cell); this.to.push(true);
+    }
   }
 
-  /** Lifts the finger. Returns the cells whose mark changed during the gesture. */
+  /** Lifts (or loses) the finger. Returns the cells the drag marked. */
   end(): number[] {
     if (this.ended) return [];
     this.ended = true;
-    if (this.pendingErase >= 0 && !this.moved) {
-      this.state.setMark(this.pendingErase, false);
-      this.cells.push(this.pendingErase); this.to.push(false);
-    }
     this.state.commit({ cells: this.cells, to: this.to });
     return this.cells.slice();
-  }
-
-  /** The touch was cancelled by the system: keep the marks it made, never erase. */
-  cancel(): number[] { this.pendingErase = -1; return this.end(); }
-
-  /** Cells marked so far in this gesture. */
-  get marked() { return this.cells.slice(); }
-
-  private mark(cell: number) {
-    this.state.setMark(cell, true);
-    this.cells.push(cell); this.to.push(true);
   }
 }

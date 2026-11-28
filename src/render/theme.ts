@@ -12,7 +12,7 @@ export const THEME = {
   mark: '#F6FAFF',
   markEdge: '#03060A',
   accent: '#59DDEB',
-  miss: '#FF8A7A',
+  miss: '#FF3D3D',
   alien: '#9FE7B4',
   alienShade: '#4E9E71',
 } as const;

@@ -1,11 +1,13 @@
-// Spacedoku Build 01 app shell: one screen, opens straight onto the first board.
+// Spacedoku app shell: one screen, opens straight onto the first board.
 
 import { drawOrbWordmark } from './brand/orb-wordmark';
+import { BoardGestures } from './game/gesture';
 import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playtest';
-import { PuzzleState } from './game/state';
+import { MAX_MISSES, PuzzleState } from './game/state';
 import { haptic } from './platform/haptics';
 import { BOARDS } from './puzzle/boards';
-import { BoardView, FOUND_MS } from './render/boardView';
+import { BoardView, FINISH_MS, FOUND_MS, MISS_MS } from './render/boardView';
+import { preloadGems } from './render/gems';
 import { BoardInput } from './ui/input';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -14,36 +16,43 @@ export class App {
   index = 0;
   state: PuzzleState;
   readonly view: BoardView;
+  readonly gestures: BoardGestures;
   private raf = 0;
   private undos = 0;
   private finishShownAt = 0;
-  private finishTimer = 0;
+  private endTimer = 0;
   private wordTaps: number[] = [];
 
   constructor() {
     this.view = new BoardView($<HTMLCanvasElement>('board'));
     this.state = new PuzzleState(BOARDS[0]);
-    new BoardInput(this.view.canvas, {
-      state: () => this.state,
-      geom: () => this.view.geom,
-      enabled: () => !this.state.complete,
-      onMark: (cell, on) => { this.view.play(on ? 'mark' : 'unmark', cell); if (on) haptic('select'); this.wake(); },
-      onStrokeEnd: () => { this.syncHud(); this.wake(); },
-      onRevealTap: (cell) => this.reveal(cell),
-      onRevealCancel: () => { this.state.disarmReveal(); this.toast('Reveal cancelled'); this.syncHud(); this.wake(); },
+    this.gestures = new BoardGestures(() => this.state, {
+      mark: (cell, on) => { this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); this.syncHud(); this.wake(); },
+      doubleClear: (cell) => {
+        this.view.play('unmark', cell); haptic('select');
+        logEvent({ type: 'clear-by-double-tap', board: this.state.board.id, cell });
+        this.syncHud(); this.wake();
+      },
+      reveal: (cell, result) => this.onReveal(cell, result),
+      pending: (cell) => { this.view.pendingCell = cell; this.wake(); },
+      schedule: (fn, ms) => window.setTimeout(fn, ms),
+      cancel: (h) => window.clearTimeout(h as number),
+      now: () => performance.now(),
     });
-    $('btnReveal').addEventListener('click', () => {
-      if (this.state.mode === 'reveal') this.state.disarmReveal(); else { this.state.armReveal(); haptic('select'); }
-      this.syncHud(); this.wake();
-    });
+    new BoardInput(this.view.canvas, this.gestures, () => this.view.geom, () => !this.state.over);
+
     $('btnUndo').addEventListener('click', () => {
-      if (this.state.mode === 'reveal') this.state.disarmReveal();
+      this.gestures.flush();
       const changed = this.state.undo();
       if (changed.length) { this.undos++; for (const c of changed) this.view.play(this.state.marks[c] ? 'mark' : 'unmark', c); haptic('select'); }
       this.syncHud(); this.wake();
     });
     $('btnRestart').addEventListener('click', () => {
       logEvent({ type: 'restart', board: this.state.board.id, found: this.state.foundCount });
+      this.load(this.index);
+    });
+    $('btnRetry').addEventListener('click', () => {
+      logEvent({ type: 'retry', board: this.state.board.id });
       this.load(this.index);
     });
     $('btnNext').addEventListener('click', () => {
@@ -71,46 +80,57 @@ export class App {
 
     window.addEventListener('resize', () => this.layout());
     document.fonts?.ready.then(() => this.drawWordmark());
+    preloadGems().then(() => this.layout());
     this.load(0);
     this.layout();
   }
 
+  /** Starts a fresh attempt on board i: board, marks and both counters reset. */
   load(i: number) {
-    window.clearTimeout(this.finishTimer);
+    window.clearTimeout(this.endTimer);
+    this.gestures.reset();
     this.index = i;
     this.state = new PuzzleState(BOARDS[i]);
     this.undos = 0;
     this.view.resetFx();
     $('finish').hidden = true;
+    $('failed').hidden = true;
+    $('controls').hidden = false;
     const b = BOARDS[i];
     $('boardName').textContent = `${b.number} · ${b.name}`;
-    $('boardHint').textContent = b.hint;
     logEvent({ type: 'start', board: b.id });
     this.syncHud();
     this.wake();
   }
 
-  private reveal(cell: number) {
+  private onReveal(cell: number, result: 'found' | 'empty' | 'ignored') {
     const st = this.state;
-    const res = st.reveal(cell);
-    if (res === 'blocked') {
-      this.float(cell, st.marks[cell] ? 'Remove the X first' : 'Already open', 'hint');
-      haptic('invalid');
-    } else if (res === 'found') {
+    if (result === 'found') {
       this.view.play('found', cell);
       haptic('record');
       logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
-      const el = $('found'); el.classList.add('bump'); window.setTimeout(() => el.classList.remove('bump'), 600);
-      if (st.complete) this.finishTimer = window.setTimeout(() => this.finish(), FOUND_MS - 700);
-    } else {
+      this.bump('found');
+      if (st.foundCount === 1) $('boardHint').classList.add('flash');
+      if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), FOUND_MS);
+    } else if (result === 'empty') {
       this.view.play('miss', cell);
-      this.float(cell, 'Empty', 'miss');
+      this.float(cell, st.failed ? 'Empty · out of misses' : 'Empty', 'miss');
       haptic('invalid');
+      this.bump('misses');
       const m = st.missLog[st.missLog.length - 1];
-      logEvent({ type: 'miss', board: st.board.id, cell, at: m.at, armedFor: m.armedFor, found: m.found });
+      logEvent({ type: 'miss', board: st.board.id, cell, at: m.at, gap: m.gap, found: m.found, misses: st.missCount });
+      if (st.failed) {
+        logEvent({ type: 'fail', board: st.board.id, ms: m.at, found: st.foundCount });
+        // Let the final miss flash and settle into its red X before the Retry card covers the lower board.
+        this.endTimer = window.setTimeout(() => this.fail(), MISS_MS + 450);
+      }
     }
     this.syncHud();
     this.wake();
+  }
+
+  private bump(id: 'found' | 'misses') {
+    const el = $(id); el.classList.add('bump'); window.setTimeout(() => el.classList.remove('bump'), 600);
   }
 
   private finish() {
@@ -119,27 +139,37 @@ export class App {
     haptic('levelup');
     this.wake();
     const ms = Math.round((st.finishedAt ?? performance.now()) - st.startedAt);
-    logEvent({ type: 'finish', board: st.board.id, ms, misses: st.misses.size, undos: this.undos });
-    this.finishTimer = window.setTimeout(() => {
+    logEvent({ type: 'finish', board: st.board.id, ms, misses: st.missCount, undos: this.undos });
+    this.endTimer = window.setTimeout(() => {
       const secs = Math.round(ms / 1000);
       const time = secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`;
-      const miss = st.misses.size === 0 ? 'no wrong reveals' : st.misses.size === 1 ? '1 wrong reveal' : `${st.misses.size} wrong reveals`;
+      const miss = st.missCount === 0 ? 'no misses' : st.missCount === 1 ? '1 miss' : `${st.missCount} misses`;
       $('finishStats').textContent = `${st.board.name} · ${time} · ${miss}`;
       $('btnNext').textContent = this.index === BOARDS.length - 1 ? 'BACK TO BOARD 1' : 'NEXT PUZZLE';
       $('finish').hidden = false;
       this.finishShownAt = performance.now();
-    }, 1250);
+    }, FINISH_MS - 250);
+  }
+
+  private fail() {
+    const st = this.state;
+    // The board stays fully visible (with every red X); the Retry bar takes the controls' place.
+    $('failStats').textContent = `${st.board.name} · found ${st.foundCount} of 9`;
+    $('controls').hidden = true;
+    $('failed').hidden = false;
   }
 
   private syncHud() {
     const st = this.state;
-    $('found').innerHTML = `Found <b>${st.foundCount}</b> / 9`;
-    const rv = $<HTMLButtonElement>('btnReveal');
-    rv.setAttribute('aria-pressed', String(st.mode === 'reveal'));
-    rv.disabled = st.complete;
-    $('revealSub').textContent = st.mode === 'reveal' ? 'tap a tile to open' : 'then tap a tile';
-    $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo || st.complete;
-    $<HTMLButtonElement>('btnRestart').disabled = false;
+    $('found').innerHTML = `Found <b>${st.foundCount}</b>/9`;
+    const m = $('misses');
+    m.innerHTML = `Misses <b>${st.missCount}</b>/${MAX_MISSES}`;
+    m.classList.toggle('has', st.missCount > 0);
+    const hint = $('boardHint');
+    const after = st.foundCount > 0;
+    hint.textContent = after ? st.board.hintAfter : st.board.hint;
+    hint.classList.toggle('after', after);
+    $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo;
   }
 
   private float(cell: number, text: string, kind: 'miss' | 'hint') {
@@ -149,8 +179,8 @@ export class App {
     el.textContent = text;
     const layer = $('floatLayer');
     const w = layer.clientWidth;
-    el.style.left = `${Math.min(w - 60, Math.max(60, p.x))}px`;
-    el.style.top = `${p.y - this.view.geom.pitch * 0.7}px`;
+    el.style.left = `${Math.min(w - 80, Math.max(80, p.x))}px`;
+    el.style.top = `${p.y - this.view.geom.pitch * 0.75}px`;
     layer.append(el);
     window.setTimeout(() => el.remove(), 950);
   }
@@ -181,8 +211,7 @@ export class App {
     const g = c.getContext('2d')!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, r.width, r.height);
-    const fs = r.height * 0.5;
-    // drawOrbWordmark centres the word; measure it to left-align inside the canvas.
+    const fs = Math.min(r.height * 0.5, r.width / 8.6);
     g.font = `800 ${fs}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
     const spacing = fs * 0.12;
     const width = [...'SPACEDKU'].reduce((w, ch) => w + g.measureText(ch).width + spacing, 0) + fs * 1.2;
@@ -200,7 +229,7 @@ export class App {
     const tick = () => {
       const now = performance.now();
       this.view.draw(this.state, now);
-      this.raf = this.view.busy(now, this.state) ? requestAnimationFrame(tick) : 0;
+      this.raf = this.view.busy(now) ? requestAnimationFrame(tick) : 0;
     };
     this.raf = requestAnimationFrame(tick);
   }

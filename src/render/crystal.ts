@@ -236,3 +236,86 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
     }
   }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Build 02: BLOQ Build 8 board and gemstones (cnmbuck1/bloq branch build-5, src/render/blocks.ts paintBoard8 and
+// paintGem8). Copied with two changes: the field is n×n instead of 8×8, and the cyan colour comes from this theme.
+
+/** BLOQ paintBoard8: gunmetal frame with a machined bevel around a field of tiled recessed compartments. */
+export function paintBoard8(g: CanvasRenderingContext2D, x: number, y: number, w: number, rim: number, r: number, pad: number, pitch: number, tile: CanvasImageSource, n: number) {
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = rim * 3.2; g.shadowOffsetY = rim * 1.1; g.shadowOffsetX = rim * 0.35;
+  g.fillStyle = '#10141A';
+  roundRect(g, x, y, w, w, r); g.fill();
+  g.restore();
+  const metal = g.createLinearGradient(x, y, x + w * 0.3, y + w);
+  metal.addColorStop(0, '#323944'); metal.addColorStop(0.1, '#1F242C'); metal.addColorStop(0.9, '#14181E'); metal.addColorStop(1, '#0C0F14');
+  g.fillStyle = metal;
+  roundRect(g, x, y, w, w, r); g.fill();
+  const bev = g.createLinearGradient(x, y, x + w, y + w);
+  bev.addColorStop(0, 'rgba(220,230,245,0.42)'); bev.addColorStop(0.4, 'rgba(160,175,195,0.1)'); bev.addColorStop(1, 'rgba(0,0,0,0.55)');
+  g.strokeStyle = bev; g.lineWidth = 1.2;
+  roundRect(g, x + 0.6, y + 0.6, w - 1.2, w - 1.2, r); g.stroke();
+  const fx = x + pad, fy = y + pad, fw = pitch * n;
+  g.fillStyle = '#0B0E13';
+  g.fillRect(fx - 1, fy - 1, fw + 2, fw + 2);
+  for (let rr = 0; rr < n; rr++) for (let cc = 0; cc < n; cc++) g.drawImage(tile, fx + cc * pitch, fy + rr * pitch, pitch + 0.5, pitch + 0.5);
+  g.save();
+  g.beginPath(); g.rect(fx, fy, fw, fw); g.clip();
+  const top = g.createLinearGradient(0, fy, 0, fy + pitch * 0.35);
+  top.addColorStop(0, 'rgba(0,0,0,0.55)'); top.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = top; g.fillRect(fx, fy, fw, pitch * 0.35);
+  const left = g.createLinearGradient(fx, 0, fx + pitch * 0.25, 0);
+  left.addColorStop(0, 'rgba(0,0,0,0.4)'); left.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = left; g.fillRect(fx, fy, pitch * 0.25, fw);
+  g.restore();
+  g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = 1;
+  g.strokeRect(fx - 0.5, fy - 0.5, fw + 1, fw + 1);
+  g.strokeStyle = 'rgba(190,205,225,0.12)';
+  g.beginPath(); g.moveTo(fx + fw + 0.5, fy); g.lineTo(fx + fw + 0.5, fy + fw + 0.5); g.lineTo(fx, fy + fw + 0.5); g.stroke();
+  const o = pad * 0.45, ix = x + o, iy = y + o, iw = w - o * 2, ir = Math.max(2, r - o);
+  g.save();
+  g.strokeStyle = rgba(THEME.accent, 0.16); g.lineWidth = Math.max(1, rim * 0.12);
+  roundRect(g, ix, iy, iw, iw, ir); g.stroke();
+  g.strokeStyle = rgba(THEME.accent, 0.8); g.lineWidth = Math.max(1.4, rim * 0.2); g.lineCap = 'round';
+  g.shadowColor = THEME.accent; g.shadowBlur = rim * 1.2;
+  const Lc = w * 0.08;
+  const corner = (cx: number, cy: number, sx: number, sy: number) => {
+    g.beginPath();
+    g.moveTo(cx + sx * (ir + Lc), cy); g.lineTo(cx + sx * ir, cy);
+    g.arcTo(cx, cy, cx, cy + sy * ir, ir);
+    g.lineTo(cx, cy + sy * (ir + Lc)); g.stroke();
+  };
+  corner(ix, iy, 1, 1); corner(ix + iw, iy, -1, 1); corner(ix, iy + iw, 1, -1); corner(ix + iw, iy + iw, -1, -1);
+  g.restore();
+}
+
+/** BLOQ paintGem8: the gem render seated in its compartment over a soft contact shadow towards the lower right. */
+export function drawGem(g: CanvasRenderingContext2D, im: CanvasImageSource, x: number, y: number, s: number, rect: { x: number; y: number; w: number }) {
+  for (let i = 0; i < 5; i++) {
+    const grow = s * (i * 0.03);
+    g.fillStyle = 'rgba(0,0,0,0.16)';
+    roundRect(g, x + s * 0.05 - grow / 2 + s * 0.035, y + s * 0.06 - grow / 2 + s * 0.06, s * 0.9 + grow, s * 0.9 + grow, s * 0.1 + grow / 2); g.fill();
+  }
+  g.drawImage(im, x + rect.x, y + rect.y, rect.w, rect.w);
+}
+
+/** Lights a gem with an additive copy of itself (BLOQ's clear/placement brightening). */
+export function brightenGem(g: CanvasRenderingContext2D, im: CanvasImageSource, x: number, y: number, rect: { x: number; y: number; w: number }, k: number) {
+  if (k <= 0) return;
+  const prevA = g.globalAlpha, prevC = g.globalCompositeOperation;
+  g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, k);
+  g.drawImage(im, x + rect.x, y + rect.y, rect.w, rect.w);
+  g.globalAlpha = prevA; g.globalCompositeOperation = prevC;
+}
+
+/** The miss mark: a bold red X with a dark outline. */
+export function drawMissMark(g: CanvasRenderingContext2D, x: number, y: number, s: number, scale = 1) {
+  const cx = x + s / 2, cy = y + s / 2, d = s * 0.25 * scale;
+  g.save();
+  g.lineCap = 'round';
+  const path = () => { g.beginPath(); g.moveTo(cx - d, cy - d); g.lineTo(cx + d, cy + d); g.moveTo(cx + d, cy - d); g.lineTo(cx - d, cy + d); };
+  g.strokeStyle = '#1A0204'; g.lineWidth = Math.max(4, s * 0.19); path(); g.stroke();
+  g.strokeStyle = THEME.miss; g.lineWidth = Math.max(2.4, s * 0.105); path(); g.stroke();
+  g.restore();
+}
