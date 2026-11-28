@@ -6,7 +6,7 @@ import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playt
 import { lessonStep } from './game/lesson';
 import { MAX_MISSES, PuzzleState, type Group } from './game/state';
 import { haptic } from './platform/haptics';
-import { LEVELS } from './puzzle/boards';
+import { CAMPAIGN as LEVELS } from './puzzle/campaign';
 import { COLORS, colorsOf } from './puzzle/rules';
 import { BoardView, FINISH_MS, FOUND_MS, MISS_MS } from './render/boardView';
 import { preloadGems } from './render/gems';
@@ -14,6 +14,16 @@ import { BoardInput } from './ui/input';
 import { Swatches } from './ui/swatches';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+/** The level the player was last on, so the game picks up there on the next launch. */
+const SAVE_KEY = 'spacedoku.level';
+function savedLevel(): number {
+  try {
+    const id = localStorage.getItem(SAVE_KEY);
+    const i = id ? LEVELS.findIndex((l) => l.id === id) : -1;
+    return i >= 0 ? i : 0;
+  } catch { return 0; }
+}
 
 export class App {
   index = 0;
@@ -85,7 +95,7 @@ export class App {
     const boards = $('ptBoards');
     LEVELS.forEach((b, i) => {
       const btn = document.createElement('button');
-      btn.className = 'btn btn-secondary'; btn.innerHTML = `${b.number}<small>${b.n}×${b.n}</small>`; btn.setAttribute('aria-label', `Play level ${b.number}, ${b.name}, ${b.n} by ${b.n}`);
+      btn.className = 'btn btn-secondary'; btn.innerHTML = `${b.number}${b.boss ? '★' : ''}<small>${b.n}×${b.n}</small>`; btn.setAttribute('aria-label', `Play level ${b.number}, ${b.name}, ${b.n} by ${b.n}`);
       btn.addEventListener('click', () => { $('playtest').hidden = true; this.load(i); });
       boards.append(btn);
     });
@@ -101,7 +111,7 @@ export class App {
     }
     document.fonts?.ready.then(() => this.drawWordmark());
     preloadGems().then(() => { this.layout(); this.swatches.paint(); });
-    this.load(0);
+    this.load(savedLevel());
     this.layout();
   }
 
@@ -125,6 +135,8 @@ export class App {
     const b = LEVELS[i];
     $('boardName').textContent = `${b.number} · ${b.name}`;
     $('boardSize').textContent = `${b.n}×${b.n}`;
+    $('boardTag').hidden = !b.boss;
+    try { localStorage.setItem(SAVE_KEY, b.id); } catch { /* private mode: start from level 1 next time */ }
     logEvent({ type: 'start', board: b.id });
     this.syncHud();
     this.wake();
@@ -189,7 +201,7 @@ export class App {
   private fail() {
     const st = this.state;
     // The board stays fully visible (with every red X); the Retry bar takes the controls' place.
-    $('failStats').textContent = `${st.board.name} · found ${st.foundCount} of 9`;
+    $('failStats').textContent = `${st.board.name} · found ${st.foundCount} of ${st.n}`;
     $('controls').hidden = true;
     $('failed').hidden = false;
   }
@@ -213,6 +225,7 @@ export class App {
       hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash');
     }
     hint.classList.toggle('after', !lesson[this.step].until && st.foundCount > 0);
+    hint.classList.toggle('boss', LEVELS[this.index].boss && this.step === 0);
 
     // Gentle cue for a group with no possible alien left (from the visible board only).
     const groups = st.over ? [] : st.emptyGroups();

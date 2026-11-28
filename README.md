@@ -4,7 +4,9 @@
 built as a TypeScript web app wrapped with Capacitor, the same stack as BLOQ and Gravitor.
 
 Build 03 opens with a hand-reviewed pack of ten levels that teach one idea at a time on a 6×6 board, then grow
-through 7×7 and 8×8 to 9×9. A generator and validator build graded, de-duplicated puzzles for all four sizes. See
+through 7×7 and 8×8 to 9×9. Levels 11–170 are the 160 validated sample puzzles, in blocks of ten that mix easy and
+hard and end on a "boss" level (list in [`docs/LEVELS.md`](docs/LEVELS.md)). The game remembers the current level
+between launches. A generator and validator build graded, de-duplicated puzzles for all four sizes. See
 [`docs/BUILD03_REPORT.md`](docs/BUILD03_REPORT.md) for what changed and what still needs a physical iPhone,
 [`docs/DEDUCTION_PATHS.md`](docs/DEDUCTION_PATHS.md) for every level's no-guess path, and the Build 01 and 02
 reports for earlier decisions.
@@ -74,7 +76,7 @@ Drop `resources/icon-1024.png` and `resources/splash-2732.png` into the Xcode as
 ```
 src/puzzle/   rules and palettes, opening pack (boards.ts), solver (exhaustive), deducer (no-guess path),
               catalog.ts (grades, puzzle IDs, duplicate check, validator), generate.ts (seeded generator),
-              catalog/sample.json (generated sample set)
+              catalog/sample.json (generated sample set), campaign.ts (level order, boss levels, names)
 src/game/     puzzle state (marks, reveals, undo, misses, empty-group check), lessons, playtest log
 src/render/   Canvas 2D board: BLOQ Build 8 frame, compartments and gem renders (src/assets/gems), marks, aliens
 src/game/gesture.ts  tap / double-tap / drag state machine
