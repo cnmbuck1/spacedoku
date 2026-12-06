@@ -1,6 +1,8 @@
 // Playtest record, kept on the device (localStorage). Answers the playtest questions: are misses accidental
 // double-taps or guesses, and do players choose Next Puzzle after finishing a board?
 
+import { track } from '../platform/analytics';
+
 export type PlaytestEvent =
   | { type: 'start'; board: string }
   | { type: 'found'; board: string; cell: number; at: number }
@@ -47,6 +49,7 @@ export function logEvent(e: PlaytestEvent) {
   const all = load();
   all.push({ ...e, t: new Date().toISOString() });
   try { localStorage.setItem(KEY, JSON.stringify(all.slice(-MAX))); } catch { /* storage full or blocked */ }
+  track(e);
 }
 
 export function playtestLog() { return load(); }

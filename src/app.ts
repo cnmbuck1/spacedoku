@@ -17,6 +17,7 @@ import { buy, hasStore, loadProducts, onTransaction, ownedProducts, restorePurch
 import { Purchases, SHOP, shopItem } from './game/shop';
 import { HomeHero } from './ui/homeHero';
 import { drawCrystal } from './render/crystal';
+import { setAnalyticsLevel } from './platform/analytics';
 import { CAMPAIGN as LEVELS, type CampaignLevel } from './puzzle/campaign';
 import { DAILY_EPOCH, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
@@ -375,6 +376,7 @@ export class App {
     tag.classList.toggle('daily', !!daily);
     this.view.setBoss(b.boss);
     this.showBossIntro(b.boss);
+    setAnalyticsLevel(b);
     logEvent({ type: 'start', board: b.id });
     this.syncHud();
     this.wake();
