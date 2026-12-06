@@ -50,7 +50,9 @@ export class PuzzleState {
   get foundCount() { return this.found.size; }
   get missCount() { return this.misses.size; }
   get complete() { return this.found.size === this.n; }
-  get failed() { return this.misses.size >= MAX_MISSES; }
+  /** Misses this attempt allows: MAX_MISSES, plus one for each continue the player bought with a video. */
+  get maxMisses() { return MAX_MISSES + this.continues; }
+  get failed() { return this.misses.size >= this.maxMisses; }
   /** The attempt is over (all found or out of misses): the board no longer takes input. */
   get over() { return this.complete || this.failed; }
   get canUndo() { return this.undoStack.length > 0 && !this.over; }
@@ -137,6 +139,19 @@ export class PuzzleState {
     this.missLog.push({ board: this.board.id, cell, at: Math.round(t - this.startedAt), gap: Math.round(gap), found: this.found.size });
     if (this.failed) this.finishedAt = t;
     return 'empty';
+  }
+
+  // ---- continue ----
+
+  /** Continues used this attempt (each one came from a rewarded video on the Out-of-misses bar). */
+  continues = 0;
+
+  /** After running out of misses: allows one more miss so play picks up where it stopped. Every mark and reveal stays. */
+  continueAfterFail(): boolean {
+    if (!this.failed || this.complete) return false;
+    this.continues++;
+    this.finishedAt = null;
+    return true;
   }
 
   // ---- hints ----

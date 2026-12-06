@@ -11,6 +11,9 @@ export const STARTING_HINTS: HintCounts = { eliminate: 3, alien: 1 };
 /** Hints granted for one fully watched rewarded ad. */
 export const HINTS_PER_AD: HintCounts = { eliminate: 1, alien: 1 };
 
+/** Where a rewarded video is offered: a hint button, or the Out-of-misses bar (keep the streak and continue). */
+export type AdPlacement = HintKind | 'continue';
+
 /**
  * A rewarded video ad. `show` resolves true only when the player watched it to the end and earned the reward,
  * false if they closed it early, it failed to load, or no ad was available.
@@ -18,14 +21,14 @@ export const HINTS_PER_AD: HintCounts = { eliminate: 1, alien: 1 };
 export interface RewardedAds {
   /** An ad is loaded and can be shown now. */
   ready(): boolean;
-  show(placement: HintKind): Promise<boolean>;
+  show(placement: AdPlacement): Promise<boolean>;
 }
 
 /** Stand-in until an ad SDK is added: "plays" through a callback (the app shows a short placeholder) and always rewards. */
 export class StubRewardedAds implements RewardedAds {
-  constructor(private play: (placement: HintKind) => Promise<boolean>) {}
+  constructor(private play: (placement: AdPlacement) => Promise<boolean>) {}
   ready() { return true; }
-  show(placement: HintKind) { return this.play(placement); }
+  show(placement: AdPlacement) { return this.play(placement); }
 }
 
 const KEY = 'crystalien.hints.v1';

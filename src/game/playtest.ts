@@ -7,9 +7,9 @@ export type PlaytestEvent =
   | { type: 'miss'; board: string; cell: number; at: number; gap: number; found: number; misses: number }
   | { type: 'clear-by-double-tap'; board: string; cell: number }
   | { type: 'fail'; board: string; ms: number; found: number }
-  | { type: 'retry'; board: string }
+  | { type: 'retry'; board: string; streakLost?: number }
   | { type: 'restart'; board: string; found: number }
-  | { type: 'finish'; board: string; ms: number; misses: number; undos: number; hints?: number }
+  | { type: 'finish'; board: string; ms: number; misses: number; undos: number; hints?: number; streak?: number; continues?: number }
   | { type: 'hint'; board: string; kind: 'eliminate' | 'alien'; found: number; left: number }
   | { type: 'praise'; board: string; skill: string; cells: number }
   | { type: 'hint-ad-offer'; board: string; kind: 'eliminate' | 'alien' }
@@ -17,7 +17,9 @@ export type PlaytestEvent =
   | { type: 'next'; board: string; afterMs: number }
   | { type: 'replay'; board: string; afterMs: number }
   | { type: 'lesson'; board: string; step: number; found: number; misses: number }
-  | { type: 'empty-group'; board: string; groups: string };
+  | { type: 'empty-group'; board: string; groups: string }
+  | { type: 'streak-offer'; board: string; streak: number }
+  | { type: 'streak-ad'; board: string; streak: number; earned: boolean };
 
 const KEY = 'spacedoku.playtest.v1';
 const MAX = 2000;
