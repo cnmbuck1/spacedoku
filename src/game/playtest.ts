@@ -26,6 +26,8 @@ export type PlaytestEvent =
   | { type: 'daily-solve'; day: number; ms: number; misses: number; counted: boolean; streak: number }
   | { type: 'daily-share'; day: number; how: string };
 
+import { track } from '../platform/analytics';
+
 const KEY = 'spacedoku.playtest.v1';
 const MAX = 2000;
 
@@ -37,6 +39,7 @@ export function logEvent(e: PlaytestEvent) {
   const all = load();
   all.push({ ...e, t: new Date().toISOString() });
   try { localStorage.setItem(KEY, JSON.stringify(all.slice(-MAX))); } catch { /* storage full or blocked */ }
+  track(e);
 }
 
 export function playtestLog() { return load(); }

@@ -10,6 +10,17 @@ const config: CapacitorConfig = {
     scrollEnabled: false,
     backgroundColor: '#0A1019',
   },
+  // Firebase Analytics through Swift Package Manager. The AnalyticsWithoutAdIdSupport trait links Firebase
+  // without the advertising identifier (no IDFA, no App Tracking Transparency prompt).
+  experimental: {
+    ios: {
+      spm: {
+        swiftToolsVersion: '6.1',
+        packageTraits: { '@capacitor-firebase/analytics': ['AnalyticsWithoutAdIdSupport'] },
+        packageOptions: { '@capacitor-firebase/analytics': { symlink: true } },
+      },
+    },
+  },
 };
 
 export default config;
