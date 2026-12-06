@@ -8,7 +8,7 @@ export type PlaytestEvent =
   | { type: 'clear-by-double-tap'; board: string; cell: number }
   | { type: 'fail'; board: string; ms: number; found: number }
   | { type: 'retry'; board: string; streakLost?: number }
-  | { type: 'restart'; board: string; found: number }
+  | { type: 'restart'; board: string; found: number; streakLost?: number }
   | { type: 'finish'; board: string; ms: number; misses: number; undos: number; hints?: number; streak?: number; continues?: number }
   | { type: 'hint'; board: string; kind: 'eliminate' | 'alien'; found: number; left: number }
   | { type: 'praise'; board: string; skill: string; cells: number }

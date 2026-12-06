@@ -101,8 +101,13 @@ export class App {
       this.syncHud(); this.wake();
     });
     $('btnRestart').addEventListener('click', () => {
-      logEvent({ type: 'restart', board: this.state.board.id, found: this.state.foundCount });
+      const st = this.state;
+      // A restart after a miss counts as a loss (so it can't dodge one); before any miss it's free.
+      const lost = st.missCount > 0 && !st.complete && this.streak.count > 0 ? this.streak.count : 0;
+      logEvent({ type: 'restart', board: st.board.id, found: st.foundCount, streakLost: lost });
+      if (st.missCount > 0 && !st.complete) { this.streak.lose(); this.streak.settle(); }
       this.load(this.index);
+      if (lost) this.toast(`Streak of ${lost} ended`);
     });
     $('btnRetry').addEventListener('click', () => {
       logEvent({ type: 'retry', board: this.state.board.id, streakLost: this.streak.atRisk });
