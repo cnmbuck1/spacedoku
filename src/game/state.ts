@@ -139,12 +139,39 @@ export class PuzzleState {
     return 'empty';
   }
 
+  // ---- hints ----
+
+  /** Hints used this attempt. */
+  hintsUsed = 0;
+
+  /** Crosses out tiles for an Eliminate hint. Not an undo step: a paid hint can't be undone away. */
+  hintMarks(cells: number[]): number[] {
+    const changed = cells.filter((c) => this.isMarkable(c) && !this.marks[c]);
+    for (const c of changed) this.marks[c] = true;
+    if (changed.length) this.hintsUsed++;
+    return changed;
+  }
+
+  /** Counts a hint that only pointed at a tile. */
+  hintPointed() { this.hintsUsed++; }
+
+  /** Reveals a true alien for an Alien hint: clears any X on it, never costs a miss. */
+  hintReveal(cell: number): boolean {
+    if (!this.solution.has(cell) || this.found.has(cell) || this.over) return false;
+    this.marks[cell] = false;
+    this.found.add(cell);
+    this.hintsUsed++;
+    if (this.complete) this.finishedAt = this.now();
+    return true;
+  }
+
   /** A fresh attempt: no marks, nothing revealed, both counters at zero. The playtest miss log is kept. */
   restart() {
     this.marks.fill(false);
     this.found.clear();
     this.misses.clear();
     this.undoStack = [];
+    this.hintsUsed = 0;
     this.startedAt = this.now();
     this.finishedAt = null;
   }

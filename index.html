@@ -39,11 +39,21 @@
     <nav class="controls" id="controls" aria-label="Controls">
       <button class="btn-side" id="btnUndo" aria-label="Undo last mark">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 7H5V3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.4 7A8 8 0 1 1 4 12.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        <span>Undo mark</span>
+        <span>Undo</span>
       </button>
       <button class="btn-side" id="btnRestart" aria-label="Restart board">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 3v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Restart</span>
+      </button>
+      <button class="btn-side btn-hint" id="btnEliminate" aria-label="Eliminate hint: cross out tiles with no alien">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55"/><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        <span>Eliminate</span>
+        <b class="hint-count" id="cntEliminate">3</b>
+      </button>
+      <button class="btn-side btn-hint" id="btnAlien" aria-label="Alien hint: reveal one alien">
+        <canvas class="hint-alien" id="icoAlien" width="40" height="40" aria-hidden="true"></canvas>
+        <span>Alien</span>
+        <b class="hint-count" id="cntAlien">1</b>
       </button>
     </nav>
 
@@ -74,6 +84,20 @@
         <button class="btn btn-secondary" id="ptCopy">COPY LOG</button>
         <button class="btn btn-ghost" id="ptClear">Clear log</button>
         <button class="btn btn-primary" id="ptClose">DONE</button>
+      </div>
+    </div>
+
+    <div class="sheet" id="adSheet" hidden>
+      <div class="sheet-card ad-card" role="dialog" aria-labelledby="adTitle">
+        <p class="finish-kicker" id="adKicker">Out of hints</p>
+        <h2 id="adTitle">Watch a short video?</h2>
+        <p class="sheet-note" id="adNote">Get a free hint for watching a short video.</p>
+        <div class="ad-play" id="adPlay" hidden>
+          <div class="ad-screen">Ad plays here<small>Placeholder until ads are added</small></div>
+          <div class="ad-bar"><i id="adBar"></i></div>
+        </div>
+        <button class="btn btn-primary" id="adWatch">WATCH VIDEO</button>
+        <button class="btn btn-ghost" id="adCancel">Not now</button>
       </div>
     </div>
 
