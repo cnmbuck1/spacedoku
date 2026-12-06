@@ -20,13 +20,17 @@
     <span class="sr-only" id="foundLive" aria-live="polite"></span>
 
     <div class="board-title">
-      <span class="board-name"><span id="boardName">1 · First Light</span> <span class="board-size" id="boardSize">6×6</span> <span class="board-tag" id="boardTag" hidden>BOSS</span></span>
+      <span class="board-name"><span id="boardName">1 · First Light</span> <span class="board-size" id="boardSize">6×6</span> <span class="board-tag" id="boardTag" hidden>BOSS · HARDER</span></span>
       <span class="board-hint" id="boardHint"></span>
     </div>
 
     <div class="board-wrap" id="boardWrap">
       <canvas id="board" aria-label="Puzzle board"></canvas>
       <div class="float-layer" id="floatLayer" aria-hidden="true"></div>
+      <div class="boss-intro" id="bossIntro" role="status" hidden>
+        <span class="boss-intro-kicker">★ Boss level ★</span>
+        <span class="boss-intro-text">A little harder than the rest of this set.</span>
+      </div>
     </div>
 
     <div class="howto" id="howto">
@@ -70,6 +74,7 @@
         <p class="finish-kicker" id="finishKicker">All found</p>
         <h2 id="finishTitle">Board cleared</h2>
         <p class="finish-stats" id="finishStats"></p>
+        <p class="finish-next" id="finishNext" hidden>★ Next up: a boss level, a little harder than the rest.</p>
         <button class="btn btn-primary" id="btnNext">NEXT PUZZLE</button>
         <button class="btn btn-secondary" id="btnReplay">REPLAY</button>
       </div>

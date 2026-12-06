@@ -247,8 +247,11 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
 // Build 02: BLOQ Build 8 board and gemstones (cnmbuck1/bloq branch build-5, src/render/blocks.ts paintBoard8 and
 // paintGem8). Copied with two changes: the field is n×n instead of 8×8, and the cyan colour comes from this theme.
 
-/** BLOQ paintBoard8: gunmetal frame with a machined bevel around a field of tiled recessed compartments. */
-export function paintBoard8(g: CanvasRenderingContext2D, x: number, y: number, w: number, rim: number, r: number, pad: number, pitch: number, tile: CanvasImageSource, n: number) {
+/**
+ * BLOQ paintBoard8: gunmetal frame with a machined bevel around a field of tiled recessed compartments.
+ * `accent` colors the corner strips (cyan normally, amber on a boss level).
+ */
+export function paintBoard8(g: CanvasRenderingContext2D, x: number, y: number, w: number, rim: number, r: number, pad: number, pitch: number, tile: CanvasImageSource, n: number, accent: string = THEME.accent) {
   g.save();
   g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = rim * 3.2; g.shadowOffsetY = rim * 1.1; g.shadowOffsetX = rim * 0.35;
   g.fillStyle = '#10141A';
@@ -281,10 +284,10 @@ export function paintBoard8(g: CanvasRenderingContext2D, x: number, y: number, w
   g.beginPath(); g.moveTo(fx + fw + 0.5, fy); g.lineTo(fx + fw + 0.5, fy + fw + 0.5); g.lineTo(fx, fy + fw + 0.5); g.stroke();
   const o = pad * 0.45, ix = x + o, iy = y + o, iw = w - o * 2, ir = Math.max(2, r - o);
   g.save();
-  g.strokeStyle = rgba(THEME.accent, 0.16); g.lineWidth = Math.max(1, rim * 0.12);
+  g.strokeStyle = rgba(accent, 0.16); g.lineWidth = Math.max(1, rim * 0.12);
   roundRect(g, ix, iy, iw, iw, ir); g.stroke();
-  g.strokeStyle = rgba(THEME.accent, 0.8); g.lineWidth = Math.max(1.4, rim * 0.2); g.lineCap = 'round';
-  g.shadowColor = THEME.accent; g.shadowBlur = rim * 1.2;
+  g.strokeStyle = rgba(accent, 0.8); g.lineWidth = Math.max(1.4, rim * 0.2); g.lineCap = 'round';
+  g.shadowColor = accent; g.shadowBlur = rim * 1.2;
   const Lc = w * 0.08;
   const corner = (cx: number, cy: number, sx: number, sy: number) => {
     g.beginPath();

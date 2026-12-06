@@ -3,10 +3,11 @@
 // deterministically, so the same build always plays the same sequence. Each catalog is ordered on its own, so adding
 // the expansion never moves a level a player has already reached.
 //
-// After the pack, levels come in blocks of ten. Every block mixes easy, medium and hard boards, rising and dipping
-// so a hard level is never followed by a run of harder ones. The 10th level of every block is the block's hardest:
-// a "boss" with a short heads-up line, and the level after it is the easiest of the next block. Each block is a
-// little harder than the one before. Board sizes go 6×6 → 9×9 inside each of the first two blocks, then mix.
+// After the pack, levels come in blocks of ten. The first nine of a block mix Easy and Medium boards (grades 1–3),
+// rising and dipping. The 10th is the boss: the only Hard (grade 4) board in its block, so it is always a step up
+// from the rest, with a BOSS tag and a "harder level" heads-up. The level after it is the easiest of the next
+// block. Bosses get harder from block to block. Board sizes go 6×6 → 8×8 inside each of the first two blocks, then
+// mix. Each catalog holds exactly one Hard board per block of ten.
 
 import type { Level, LessonStep } from './boards';
 import { LEVELS } from './boards';
@@ -21,35 +22,44 @@ export const BLOCK = 10;
 /** One number for how hard a board plays: grade first, then chain length and board size. */
 export const playDifficulty = (r: PuzzleRecord) => r.score + (r.n - 6) * 120;
 
-/** Which difficulty band (0 = easiest tenth, 9 = hardest tenth) fills each position of a block. */
-const BAND_AT = [0, 4, 1, 7, 2, 6, 3, 8, 5, 9];
-/** Board sizes for each position of the first two blocks: small to large, ending on 9×9. */
-const EARLY_SIZES = [6, 6, 7, 7, 7, 8, 8, 8, 8, 9];
+/** Which difficulty band (0 = easiest ninth, 8 = hardest ninth) of the regular boards fills positions 1–9. */
+const BAND_AT = [0, 4, 1, 8, 2, 6, 3, 7, 5];
+/** Board sizes for positions 1–9 of the first two blocks: small to large. */
+const EARLY_SIZES = [6, 6, 7, 7, 7, 8, 8, 8, 8];
+/** The grade a boss has, and that no other level in a block reaches. */
+export const BOSS_GRADE: Grade = 4;
 const EARLY_BLOCKS = 2;
 
 /**
  * Order the records into blocks of ten (see the file comment). Pure and deterministic.
- * The records are sorted by difficulty and cut into ten bands. Every block takes one record from each band, so
- * every block holds the full range from easy to hard, and BAND_AT puts them in a rise-and-dip order with the
- * hardest band last. Inside a band, earlier blocks take the easier records, so the game still gets harder overall.
+ * The Hard records are the bosses, easiest first, one per block. The rest are sorted by difficulty and cut into
+ * nine bands; every block takes one record from each band, so it holds the full easy-to-medium range, and BAND_AT
+ * puts them in a rise-and-dip order. Inside a band, earlier blocks take the easier records, so the game still gets
+ * harder overall.
  */
 export function orderRecords(records: readonly PuzzleRecord[], seed = 1, earlyBlocks = EARLY_BLOCKS): PuzzleRecord[] {
   const rand = rng(seed);
-  const sorted = [...records].sort((a, b) => playDifficulty(a) - playDifficulty(b) || (a.id < b.id ? -1 : 1));
+  const byDiff = (a: PuzzleRecord, b: PuzzleRecord) => playDifficulty(a) - playDifficulty(b) || (a.id < b.id ? -1 : 1);
+  const bosses = records.filter((r) => r.grade === BOSS_GRADE).sort(byDiff);
+  const sorted = records.filter((r) => r.grade !== BOSS_GRADE).sort(byDiff);
+  if (sorted.length !== bosses.length * (BLOCK - 1)) {
+    throw new Error(`need ${BLOCK - 1} regular boards per boss, got ${sorted.length} for ${bosses.length} bosses`);
+  }
   const bands = BAND_AT.map(() => [] as PuzzleRecord[]);
   sorted.forEach((r, i) => bands[Math.min(BAND_AT.length - 1, Math.floor((i * BAND_AT.length) / sorted.length))].push(r));
   const out: PuzzleRecord[] = [];
-  while (bands.some((x) => x.length)) {
-    const b = Math.floor(out.length / BLOCK);
-    for (let j = 0; j < BLOCK; j++) {
+  bosses.forEach((boss, b) => {
+    const start = out.length;
+    for (let j = 0; j < BLOCK - 1; j++) {
       const band = bands[BAND_AT[j]];
-      if (!band.length) continue;
       let want: number;
       if (b < earlyBlocks) want = EARLY_SIZES[j];
       else {
-        // A random size, weighted by what this band has left, never three of one size in a row.
+        // A random size, weighted by what this band has left, never three of one size in a row (the boss that
+        // follows position 9 counts too).
         const prev = out.slice(-2).map((r) => r.n);
-        const ok = band.filter((r) => !(prev.length === 2 && prev[0] === r.n && prev[1] === r.n));
+        const next = j === BLOCK - 2 ? boss.n : -1;
+        const ok = band.filter((r) => !(prev.length === 2 && prev[0] === r.n && prev[1] === r.n) && !(prev[1] === r.n && next === r.n));
         const from = ok.length ? ok : band;
         want = from[Math.floor(rand() * from.length)].n;
       }
@@ -57,7 +67,10 @@ export function orderRecords(records: readonly PuzzleRecord[], seed = 1, earlyBl
       const k = band.findIndex((r) => r.n === want);
       out.push(band.splice(k >= 0 ? k : 0, 1)[0]);
     }
-  }
+    // Early blocks grow the board steadily, even when a band had no board of the wanted size.
+    if (b < earlyBlocks) out.splice(start, BLOCK - 1, ...out.slice(start).sort((x, y) => x.n - y.n));
+    out.push(boss);
+  });
   return out;
 }
 
@@ -115,9 +128,9 @@ function toLevel(r: PuzzleRecord, number: number, name: string, boss: boolean, b
 
 /**
  * Shuffle seed for the expansion's sizes, picked so the first 10×10 (level 173) is an easy one, the first expansion
- * boss is a 10×10, and no size shows up four times in a row.
+ * boss is a 10×10, and no size shows up three times in a row.
  */
-const EXPANSION_SEED = 1004;
+const EXPANSION_SEED = 1;
 
 /** The whole campaign: pack levels first (never bosses), then the ordered sample, then the ordered expansion. */
 export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], extra: readonly PuzzleRecord[] = []): CampaignLevel[] {

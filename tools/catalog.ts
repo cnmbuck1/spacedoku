@@ -31,6 +31,8 @@ function generateCmd() {
   const share = Number(opt('grade-share', '0.4'));
   // --min-grade 2 skips Intro boards (for late-game packs).
   const minGrade = Number(opt('min-grade', '1'));
+  // --max-grade 3 skips Hard boards (Hard is kept for the boss that ends each block of ten).
+  const maxGrade = Number(opt('max-grade', '4'));
   const seen = new Set(LEVELS.map((l) => canonicalKey(l.colors)));
   // --exclude other catalogs, so a new pack never repeats a board already in the game.
   for (const f of opt('exclude', '').split(',').filter(Boolean)) {
@@ -49,7 +51,7 @@ function generateCmd() {
       unique++;
       const rec = makeRecord(grid, seed);
       if (!rec || validateRecord(rec).length) { rejected++; continue; }
-      if (rec.grade < minGrade) { rejected++; continue; }
+      if (rec.grade < minGrade || rec.grade > maxGrade) { rejected++; continue; }
       const key = canonicalKey(grid);
       if (seen.has(key)) { dup++; continue; }
       const sameGrade = mine.filter((m) => m.grade === rec.grade).length;
