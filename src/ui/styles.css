@@ -199,9 +199,25 @@ button { font: inherit; color: inherit; }
 .tip-kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: #5CF2FF; }
 .tip-text { margin: 0; font-size: 14px; line-height: 1.32; font-weight: 600; color: #EAF5FF; }
 @keyframes tipIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.float.praise {
-  color: #1A1206; background: linear-gradient(180deg, #FFE39A, #FFB547); font-size: 15px; padding: 5px 11px;
-  border-radius: 10px; box-shadow: 0 0 16px rgba(255,181,71,0.55); animation: praiseUp 1500ms ease-out forwards;
+.float.praise { animation: praiseUp 1700ms ease-out forwards; display: flex; align-items: center; gap: 6px; border: 0; }
+@keyframes praiseUp { from { opacity: 0; transform: translate(-50%, -50%) scale(0.85); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -50%) translateY(-22px); } }
+/* Option A, glass: a dark glass chip with an ice-blue rim, like the hint card. */
+.float.praise.glass {
+  font-size: 14px; letter-spacing: 0.05em; padding: 6px 12px; border-radius: 12px; color: #EAFDFF;
+  background: linear-gradient(180deg, rgba(22,52,68,0.96), rgba(10,24,34,0.96)); border: 1px solid rgba(140,240,255,0.75);
+  box-shadow: 0 0 14px rgba(92,242,255,0.35), inset 0 1px 0 rgba(255,255,255,0.18);
 }
-@keyframes praiseUp { from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 20% { transform: translate(-50%, -50%) scale(1); } 75% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -50%) translateY(-26px); } }
+.float.praise.glass span::before, .float.praise.glass span::after { content: '✦'; color: #8AF0FA; font-size: 10px; margin: 0 6px; vertical-align: 2px; }
+/* Option B, spark: no box; glowing ice-white text over a sparkle burst on the tile. */
+.float.praise.spark {
+  background: none; padding: 0; font-size: 16px; letter-spacing: 0.08em; color: #F2FEFF; font-weight: 800;
+  text-shadow: 0 0 6px rgba(92,242,255,0.95), 0 0 16px rgba(92,242,255,0.6), 0 1px 2px rgba(0,0,0,0.9);
+}
+/* Option C, alien: a tiny alien says it, in a dark speech bubble. */
+.float.praise.alien {
+  font-size: 13.5px; letter-spacing: 0.03em; padding: 4px 11px 4px 6px; border-radius: 14px; color: #EAF5FF;
+  background: rgba(16,26,38,0.96); border: 1px solid rgba(159,231,180,0.65); box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+}
+.float.praise.alien::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg); background: rgba(16,26,38,0.96); border-right: 1px solid rgba(159,231,180,0.65); border-bottom: 1px solid rgba(159,231,180,0.65); }
+.praise-alien { width: 24px; height: 24px; }
 @media (max-height: 700px) { .tip-text { font-size: 13px; } .tip-card { padding: 6px 10px 7px; } }
