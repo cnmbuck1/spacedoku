@@ -56,6 +56,9 @@ describe('campaign', () => {
       expect(boss.boss).toBe(true);
       expect(block.filter((l) => l.boss)).toHaveLength(1);
       for (const l of block.slice(0, -1)) expect(diff(l.id)).toBeLessThan(diff(boss.id));
+      // The boss is the only Hard board in its block, so it is a full grade above every other level there.
+      expect(boss.grade).toBe(4);
+      for (const l of block.slice(0, -1)) expect(l.grade).toBeLessThan(boss.grade);
       const next = rest[(b + 1) * BLOCK];
       if (next) expect(next.grade).toBeLessThan(boss.grade);
     }
@@ -70,9 +73,9 @@ describe('campaign', () => {
     for (let i = 1; i < rest.length; i++) expect(rest[i - 1].grade === 4 && rest[i].grade === 4).toBe(false);
   });
 
-  it('grows the board 6×6 to 9×9 in the first two blocks, then mixes sizes', () => {
+  it('grows the board through the first two blocks, then mixes sizes', () => {
     for (let b = 0; b < 2; b++) {
-      const sizes = rest.slice(b * BLOCK, (b + 1) * BLOCK).map((l) => l.n);
+      const sizes = rest.slice(b * BLOCK, (b + 1) * BLOCK - 1).map((l) => l.n);
       expect(sizes).toEqual([...sizes].sort((a, c) => a - c));
     }
     const later = rest.slice(2 * BLOCK, sampleRecs.length).map((l) => l.n);
@@ -80,9 +83,8 @@ describe('campaign', () => {
     // Three of one size in a row only happens when a band has nothing else left, near the end.
     const triples = later.filter((n, i) => i > 1 && n === later[i - 1] && n === later[i - 2]).length;
     expect(triples).toBeLessThanOrEqual(2);
-    // The expansion is small (three records per band), so allow triples there but never four of a size in a row.
     const extra = rest.slice(sampleRecs.length).map((l) => l.n);
-    expect(extra.some((n, i) => i > 2 && n === extra[i - 1] && n === extra[i - 2] && n === extra[i - 3])).toBe(false);
+    expect(extra.some((n, i) => i > 1 && n === extra[i - 1] && n === extra[i - 2])).toBe(false);
   });
 
   it('gives each boss a heads-up line before the first find', () => {

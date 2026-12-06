@@ -20,11 +20,15 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 
 /** The level the player was last on, so the game picks up there on the next launch. */
 const SAVE_KEY = 'spacedoku.level';
+const SAVE_NUM_KEY = 'spacedoku.levelNumber';
 function savedLevel(): number {
   try {
     const id = localStorage.getItem(SAVE_KEY);
     const i = id ? LEVELS.findIndex((l) => l.id === id) : -1;
-    return i >= 0 ? i : 0;
+    if (i >= 0) return i;
+    // The saved board left the campaign (a level list update): stay on the same level number instead.
+    const num = Number(localStorage.getItem(SAVE_NUM_KEY));
+    return num >= 1 && num <= LEVELS.length ? num - 1 : 0;
   } catch { return 0; }
 }
 
@@ -148,7 +152,9 @@ export class App {
     $('boardName').textContent = `${b.number} · ${b.name}`;
     $('boardSize').textContent = `${b.n}×${b.n}`;
     $('boardTag').hidden = !b.boss;
-    try { localStorage.setItem(SAVE_KEY, b.id); } catch { /* private mode: start from level 1 next time */ }
+    this.view.setBoss(b.boss);
+    this.showBossIntro(b.boss);
+    try { localStorage.setItem(SAVE_KEY, b.id); localStorage.setItem(SAVE_NUM_KEY, String(b.number)); } catch { /* private mode: start from level 1 next time */ }
     logEvent({ type: 'start', board: b.id });
     this.syncHud();
     this.wake();
@@ -206,7 +212,9 @@ export class App {
       const hints = st.hintsUsed === 0 ? '' : st.hintsUsed === 1 ? ' · 1 hint' : ` · ${st.hintsUsed} hints`;
       $('finishStats').textContent = `${st.board.name} · ${time} · ${miss}${hints}`;
       $('finishKicker').textContent = `All ${st.n} found`;
-      $('btnNext').textContent = this.index === LEVELS.length - 1 ? 'BACK TO LEVEL 1' : 'NEXT PUZZLE';
+      const next = LEVELS[this.index + 1];
+      $('btnNext').textContent = !next ? 'BACK TO LEVEL 1' : next.boss ? 'NEXT: BOSS LEVEL' : 'NEXT PUZZLE';
+      $('finishNext').hidden = !next?.boss;
       $('finish').hidden = false;
       this.finishShownAt = performance.now();
     }, FINISH_MS - 250);
@@ -382,6 +390,18 @@ export class App {
     el.style.top = `${p.y - this.view.geom.pitch * 0.75}px`;
     layer.append(el);
     window.setTimeout(() => el.remove(), 950);
+  }
+
+  /** The "Boss level" banner over the board as a boss opens. It fades by itself and never blocks a tap. */
+  private bossTimer = 0;
+  private showBossIntro(on: boolean) {
+    const el = $('bossIntro');
+    window.clearTimeout(this.bossTimer);
+    el.hidden = true;
+    if (!on) return;
+    void el.offsetWidth;
+    el.hidden = false;
+    this.bossTimer = window.setTimeout(() => { el.hidden = true; }, 2700);
   }
 
   private toastTimer = 0;

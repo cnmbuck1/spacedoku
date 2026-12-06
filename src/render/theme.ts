@@ -12,6 +12,8 @@ export const THEME = {
   mark: '#F6FAFF',
   markEdge: '#03060A',
   accent: '#59DDEB',
+  /** Boss levels: the BOSS tag, heads-up line and board corner strips. */
+  boss: '#FFB547',
   miss: '#FF3D3D',
   alien: '#9FE7B4',
   alienShade: '#4E9E71',

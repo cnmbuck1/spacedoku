@@ -65,6 +65,10 @@ export class BoardView {
     this.g = canvas.getContext('2d')!;
   }
 
+  /** A boss level: the frame's corner strips turn amber. */
+  private boss = false;
+  setBoss(on: boolean) { if (on !== this.boss) { this.boss = on; this.bg = null; } }
+
   /** Board size for the next layout. */
   setSize(n: number) { if (n !== this.n) { this.n = n; this.resize(); } }
 
@@ -98,7 +102,7 @@ export class BoardView {
     const { x, y, size, rim, pad } = this.frame;
     const p = this.geom.pitch;
     const tile = compartmentImage();
-    if (tile) paintBoard8(g, x, y, size, rim, p * 0.26, pad, p, tile, this.n);
+    if (tile) paintBoard8(g, x, y, size, rim, p * 0.26, pad, p, tile, this.n, this.boss ? THEME.boss : THEME.accent);
     else paintFrame(g, x, y, size, size, size * 0.045, rim, 0);
     this.bg = c;
     this.bgKey = colors;
