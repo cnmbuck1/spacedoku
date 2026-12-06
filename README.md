@@ -60,16 +60,27 @@ npm run assets         # re-render resources/icon-1024.png and splash-2732.png f
 
 ### iPhone
 
-Needs a Mac with Xcode.
+The Xcode project is committed in `ios/` (portrait, iPhone only, version 1.0.0). The web build in
+`ios/App/App/public` is generated, so run `npm run ios:sync` after any web change.
 
 ```sh
-npx cap add ios        # first time only: creates ios/
-npm run ios:sync
-npm run ios:open
+npm run ios:sync       # web build + copy into ios/
+npm run ios:open       # open in Xcode (Mac only)
 ```
 
-Drop `resources/icon-1024.png` and `resources/splash-2732.png` into the Xcode asset catalog, or run
-`npx @capacitor/assets generate --ios`.
+App icon and launch image come from `resources/` (`npm run assets`); copy them into
+`ios/App/App/Assets.xcassets` without an alpha channel (App Store Connect rejects icons with one).
+`ios/App/App/PrivacyInfo.xcprivacy` declares no tracking and no data collected, and `Info.plist` sets
+`ITSAppUsesNonExemptEncryption = NO`, so builds skip the export compliance question.
+
+### TestFlight
+
+`.github/workflows/testflight.yml` builds on a macOS 26 runner and uploads to TestFlight. Run it from
+Actions > TestFlight > Run workflow. It needs four repository secrets: `APP_STORE_CONNECT_KEY_ID`,
+`APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_API_KEY` (the whole .p8 file) and `APPLE_TEAM_ID`.
+Signing is automatic through the API key. The build number is the workflow run number; raise
+`BUILD_OFFSET` if a build was ever uploaded with a higher number from Xcode. Bump the marketing
+version with `MARKETING_VERSION` in `ios/App/App.xcodeproj/project.pbxproj`.
 
 ## Layout
 
