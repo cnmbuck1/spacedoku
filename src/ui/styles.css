@@ -221,3 +221,44 @@ button { font: inherit; color: inherit; }
 .float.praise.alien::after { content: ''; position: absolute; left: 50%; bottom: -6px; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg); background: rgba(16,26,38,0.96); border-right: 1px solid rgba(159,231,180,0.65); border-bottom: 1px solid rgba(159,231,180,0.65); }
 .praise-alien { width: 24px; height: 24px; }
 @media (max-height: 700px) { .tip-text { font-size: 13px; } .tip-card { padding: 6px 10px 7px; } }
+
+/* ---- Win streak: crystal cyan into violet (never flat yellow). ---- */
+:root { --violet: #9B7BFF; --streak: linear-gradient(100deg, #C6FFFF 0%, #59DDEB 40%, #9B7BFF 100%); }
+.hud-pills { display: flex; align-items: center; gap: 6px; }
+.shard { width: 12px; height: 15px; flex: none; filter: drop-shadow(0 0 4px rgba(120,190,255,0.55)); }
+.pill.streak { display: flex; align-items: center; gap: 5px; border-color: rgba(155,123,255,0.55); background: linear-gradient(180deg, rgba(30,30,58,0.92), rgba(20,26,44,0.92)); }
+.pill.streak b { background: var(--streak); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pill.streak.up { animation: streakUp 700ms cubic-bezier(.3,1.5,.5,1); }
+@keyframes streakUp { from { transform: scale(0.7); box-shadow: 0 0 0 rgba(155,123,255,0); } 40% { transform: scale(1.12); box-shadow: 0 0 18px rgba(155,123,255,0.7); } to { transform: none; } }
+
+.streak-row { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: -2px 0 4px; }
+.streak-gems { display: flex; gap: 5px; height: 18px; align-items: center; }
+.streak-gems i {
+  width: 11px; height: 11px; transform: rotate(45deg); border-radius: 2px; display: block;
+  background: linear-gradient(135deg, #C6FFFF, #59DDEB 45%, #9B7BFF); box-shadow: 0 0 6px rgba(120,170,255,0.45);
+  opacity: 0; animation: gemIn 360ms cubic-bezier(.3,1.6,.5,1) forwards;
+}
+.streak-gems i.new { animation: gemIn 360ms cubic-bezier(.3,1.6,.5,1) forwards, gemGlow 1400ms ease-in-out 400ms 2; }
+@keyframes gemIn { from { opacity: 0; transform: rotate(45deg) scale(0.2); } to { opacity: 1; transform: rotate(45deg) scale(1); } }
+@keyframes gemGlow { 50% { box-shadow: 0 0 14px 3px rgba(155,123,255,0.85); } }
+.streak-label { display: flex; align-items: baseline; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
+#streakText { background: var(--streak); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.streak-row.milestone #streakText { font-size: 20px; letter-spacing: 0.1em; background-size: 200% 100%; animation: shimmer 2.4s linear infinite; background-image: linear-gradient(100deg, #9B7BFF 0%, #59DDEB 25%, #F2FFFF 40%, #59DDEB 55%, #9B7BFF 80%, #59DDEB 100%); }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.streak-best { font-size: 10.5px; letter-spacing: 0.12em; padding: 2px 7px; border-radius: 999px; color: #EDE6FF; border: 1px solid rgba(155,123,255,0.7); background: rgba(155,123,255,0.16); }
+
+/* Out of misses with a streak on the line: the bar grows a "watch a video to keep it" offer. */
+#failed:has(.streak-save:not([hidden])) { flex-direction: column; align-items: stretch; gap: 10px; border-color: rgba(155,123,255,0.5); background: linear-gradient(180deg, rgba(40,12,18,0.94), rgba(22,18,44,0.94)); }
+.endbar-row { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+.streak-save { display: flex; flex-direction: column; gap: 8px; }
+.streak-save-text { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--text); }
+.streak-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(155,123,255,0.6); background: rgba(30,30,58,0.9); }
+.streak-chip b { font-size: 15px; background: var(--streak); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.btn-streak { white-space: nowrap;
+  min-height: 48px; font-size: 14px; letter-spacing: 0.1em; color: #fff;
+  background: linear-gradient(100deg, #2EB3C2 0%, #5B8CF0 50%, #8162F0 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 4px 0 #3D2E86, 0 10px 26px rgba(129,98,240,0.3);
+}
+.btn-streak .play { font-size: 12px; margin-right: 4px; }
+#failed:has(.streak-save:not([hidden])) .endbar-btn { min-height: 42px; background: linear-gradient(180deg, #2B3D4D, #1C2A38); color: var(--text); box-shadow: inset 0 1px 0 rgba(169,196,212,0.25), 0 3px 0 #0A1118; border: 1px solid var(--line); font-size: 14px; }
+@media (max-height: 700px) { .btn-streak { min-height: 44px; } .streak-save-text { font-size: 13px; } }

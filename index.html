@@ -13,8 +13,14 @@
   <div id="app">
     <header class="hud-top">
       <canvas id="wordmark" class="wordmark" role="img" aria-label="Crystalien"></canvas>
-      <div class="pill misses" id="misses" aria-live="polite">Misses <b>0</b>/3</div>
+      <div class="hud-pills">
+        <div class="pill streak" id="streakPill" hidden><svg class="shard" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0.8 14.6 7.2 8 19.2 1.4 7.2Z" fill="url(#shardFill)"/><path d="M1.4 7.2h13.2M8 0.8 5.2 7.2 8 19.2 10.8 7.2Z" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.8"/></svg><b id="streakCount">0</b></div>
+        <div class="pill misses" id="misses" aria-live="polite">Misses <b>0</b>/3</div>
+      </div>
     </header>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <linearGradient id="shardFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C6FFFF"/><stop offset="0.45" stop-color="#59DDEB"/><stop offset="1" stop-color="#9B7BFF"/></linearGradient>
+    </defs></svg>
 
     <div class="swatches" id="swatches" role="group" aria-label="Crystal colors. Tap one to outline it on the board."></div>
     <span class="sr-only" id="foundLive" aria-live="polite"></span>
@@ -66,11 +72,17 @@
     </nav>
 
     <div class="endbar" id="failed" role="alert" hidden>
-      <div class="endbar-text">
-        <span class="finish-kicker miss">Out of misses</span>
-        <span class="endbar-stats" id="failStats"></span>
+      <div class="endbar-row">
+        <div class="endbar-text">
+          <span class="finish-kicker miss">Out of misses</span>
+          <span class="endbar-stats" id="failStats"></span>
+        </div>
+        <button class="btn btn-primary endbar-btn" id="btnRetry">RETRY</button>
       </div>
-      <button class="btn btn-primary endbar-btn" id="btnRetry">RETRY</button>
+      <div class="streak-save" id="streakSave" hidden>
+        <p class="streak-save-text"><span class="streak-chip"><svg class="shard" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0.8 14.6 7.2 8 19.2 1.4 7.2Z" fill="url(#shardFill)"/><path d="M1.4 7.2h13.2M8 0.8 5.2 7.2 8 19.2 10.8 7.2Z" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.8"/></svg><b id="saveCount">0</b></span><span id="saveText">Keep your streak and keep playing</span></p>
+        <button class="btn btn-streak" id="btnContinue"><span class="play" aria-hidden="true">▶</span> KEEP MY STREAK</button>
+      </div>
     </div>
 
     <div class="finish" id="finish" hidden>
@@ -78,6 +90,10 @@
         <p class="finish-kicker" id="finishKicker">All found</p>
         <h2 id="finishTitle">Board cleared</h2>
         <p class="finish-stats" id="finishStats"></p>
+        <div class="streak-row" id="finishStreak" hidden>
+          <span class="streak-gems" id="streakGems" aria-hidden="true"></span>
+          <span class="streak-label"><span id="streakText">Streak 2</span><span class="streak-best" id="streakBest" hidden>New best</span></span>
+        </div>
         <p class="finish-next" id="finishNext" hidden>★ Next up: a boss level, a little harder than the rest.</p>
         <button class="btn btn-primary" id="btnNext">NEXT PUZZLE</button>
         <button class="btn btn-secondary" id="btnReplay">REPLAY</button>

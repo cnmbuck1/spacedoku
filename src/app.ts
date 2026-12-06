@@ -6,7 +6,8 @@ import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playt
 import { alienHint, eliminateHint, trickyMarks, type HintKind } from './game/hints';
 import { PraisePolicy } from './game/praise';
 import { lessonStep } from './game/lesson';
-import { HINTS_PER_AD, HintWallet, StubRewardedAds } from './game/wallet';
+import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement } from './game/wallet';
+import { Streak, isMilestone } from './game/streak';
 import { MAX_MISSES, PuzzleState, type Group } from './game/state';
 import { haptic } from './platform/haptics';
 import { CAMPAIGN as LEVELS } from './puzzle/campaign';
@@ -54,8 +55,12 @@ export class App {
   private step = 0;
   private warnKey = '';
   private idleTimer = 0;
-  /** Hint inventory. Rewarded ads are stubbed: swap StubRewardedAds for a real SDK adapter. */
-  readonly wallet = new HintWallet(new StubRewardedAds((kind) => this.playAdPlaceholder(kind)));
+  /** The one rewarded-ad hook (hints and continues). Stubbed: swap StubRewardedAds for a real SDK adapter. */
+  readonly ads = new StubRewardedAds((placement) => this.playAdPlaceholder(placement));
+  /** Hint inventory, earned through the same ads. */
+  readonly wallet = new HintWallet(this.ads);
+  /** Levels cleared in a row. */
+  readonly streak = new Streak();
   /** X's the player placed in the drag under way (judged for an affirmation when it ends). */
   private strokeMarks: number[] = [];
   private readonly praise = new PraisePolicy();
@@ -92,11 +97,16 @@ export class App {
       this.syncHud(); this.wake();
     });
     $('btnRestart').addEventListener('click', () => {
-      logEvent({ type: 'restart', board: this.state.board.id, found: this.state.foundCount });
+      const st = this.state;
+      // A restart after a miss counts as a loss (so it can't dodge one); before any miss it's free.
+      const lost = st.missCount > 0 && !st.complete && this.streak.count > 0 ? this.streak.count : 0;
+      logEvent({ type: 'restart', board: st.board.id, found: st.foundCount, streakLost: lost });
+      if (st.missCount > 0 && !st.complete) { this.streak.lose(); this.streak.settle(); }
       this.load(this.index);
+      if (lost) this.toast(`Streak of ${lost} ended`);
     });
     $('btnRetry').addEventListener('click', () => {
-      logEvent({ type: 'retry', board: this.state.board.id });
+      logEvent({ type: 'retry', board: this.state.board.id, streakLost: this.streak.atRisk });
       this.load(this.index);
     });
     $('btnNext').addEventListener('click', () => {
@@ -108,6 +118,7 @@ export class App {
       this.load(this.index);
     });
     $('tipCard').addEventListener('click', () => this.hideTip());
+    $('btnContinue').addEventListener('click', () => this.continueWithAd());
     $('btnEliminate').addEventListener('click', () => this.hint('eliminate'));
     $('btnAlien').addEventListener('click', () => this.hint('alien'));
     this.paintAlienIcon();
@@ -145,6 +156,7 @@ export class App {
   load(i: number) {
     window.clearTimeout(this.endTimer);
     this.gestures.reset();
+    this.streak.settle();
     this.index = i;
     this.state = new PuzzleState(LEVELS[i]);
     this.undos = 0;
@@ -191,6 +203,7 @@ export class App {
       logEvent({ type: 'miss', board: st.board.id, cell, at: m.at, gap: m.gap, found: m.found, misses: st.missCount });
       if (st.failed) {
         logEvent({ type: 'fail', board: st.board.id, ms: m.at, found: st.foundCount });
+        this.streak.lose();
         // Let the final miss flash and settle into its red X before the Retry card covers the lower board.
         this.endTimer = window.setTimeout(() => this.fail(), MISS_MS + 450);
       }
@@ -218,7 +231,8 @@ export class App {
     haptic('levelup');
     this.wake();
     const ms = Math.round((st.finishedAt ?? performance.now()) - st.startedAt);
-    logEvent({ type: 'finish', board: st.board.id, ms, misses: st.missCount, undos: this.undos, hints: st.hintsUsed });
+    const won = this.streak.win();
+    logEvent({ type: 'finish', board: st.board.id, ms, misses: st.missCount, undos: this.undos, hints: st.hintsUsed, streak: won.count, continues: st.continues });
     this.endTimer = window.setTimeout(() => {
       const secs = Math.round(ms / 1000);
       const time = secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`;
@@ -229,6 +243,8 @@ export class App {
       const next = LEVELS[this.index + 1];
       $('btnNext').textContent = !next ? 'BACK TO LEVEL 1' : next.boss ? 'NEXT: BOSS LEVEL' : 'NEXT PUZZLE';
       $('finishNext').hidden = !next?.boss;
+      this.showStreak(won.count, won.newBest);
+      this.syncHud();
       $('finish').hidden = false;
       this.finishShownAt = performance.now();
     }, FINISH_MS - 250);
@@ -238,8 +254,54 @@ export class App {
     const st = this.state;
     // The board stays fully visible (with every red X); the Retry bar takes the controls' place.
     $('failStats').textContent = `${st.board.name} · found ${st.foundCount} of ${st.n}`;
+    // A streak on the line (and no continue used yet this attempt): offer a video to keep it and play on.
+    const risk = this.streak.atRisk;
+    const offer = risk > 0 && st.continues === 0 && this.ads.ready();
+    $('streakSave').hidden = !offer;
+    if (offer) {
+      $('saveCount').textContent = String(risk);
+      $('saveText').textContent = `Watch a video to keep your ${risk}-level streak and play on with 1 more miss`;
+      $('failStats').textContent = `Retry ends your streak`;
+      logEvent({ type: 'streak-offer', board: st.board.id, streak: risk });
+    }
     $('controls').hidden = true;
     $('failed').hidden = false;
+  }
+
+  /** Out of misses with a streak on the line: play a rewarded video, then restore the streak and continue this attempt. */
+  private async continueWithAd() {
+    const st = this.state;
+    if (!st.failed || this.streak.atRisk <= 0) return;
+    const risk = this.streak.atRisk;
+    const earned = await this.playAd('continue', { kicker: `${risk}-level streak`, note: 'Your streak is saved when the video ends.' });
+    logEvent({ type: 'streak-ad', board: st.board.id, streak: risk, earned });
+    if (!earned || this.state !== st || !st.continueAfterFail()) return;
+    this.streak.restore();
+    $('failed').hidden = true;
+    $('controls').hidden = false;
+    this.syncHud();
+    this.wake();
+    this.toast(`Streak saved: ${risk}`);
+  }
+
+  /** The finish card's streak line: one crystal per level in the streak (up to 10), the newest one glowing. */
+  private showStreak(count: number, newBest: boolean) {
+    const row = $('finishStreak');
+    row.hidden = count < 2;
+    if (count < 2) return;
+    const shown = Math.min(count, 10);
+    const gems = $('streakGems');
+    gems.replaceChildren(...Array.from({ length: shown }, (_, i) => {
+      const g = document.createElement('i');
+      g.style.animationDelay = `${150 + i * 70}ms`;
+      if (i === shown - 1) { g.className = 'new'; g.style.animationDelay = `${150 + i * 70}ms, ${550 + i * 70}ms`; }
+      return g;
+    }));
+    const big = isMilestone(count);
+    row.classList.toggle('milestone', big);
+    $('streakText').textContent = big ? `${count} in a row!` : `Streak ${count}`;
+    $('streakBest').hidden = !newBest;
+    if (big) haptic('levelup');
   }
 
   private syncHud() {
@@ -247,6 +309,17 @@ export class App {
     const m = $('misses');
     m.innerHTML = `Misses <b>${st.missCount}</b>/${MAX_MISSES}`;
     m.classList.toggle('has', st.missCount > 0);
+    if (st.maxMisses !== MAX_MISSES) m.innerHTML = `Misses <b>${st.missCount}</b>/${st.maxMisses}`;
+    const pill = $('streakPill');
+    const shown = this.streak.count >= 2 ? this.streak.count : 0;
+    if (String(shown) !== pill.dataset.n) {
+      const up = shown > Number(pill.dataset.n || 0) && pill.dataset.n !== undefined;
+      pill.dataset.n = String(shown);
+      pill.hidden = shown === 0;
+      $('streakCount').textContent = String(shown);
+      pill.setAttribute('aria-label', `Win streak: ${shown} levels in a row`);
+      if (up) { pill.classList.remove('up'); void pill.offsetWidth; pill.classList.add('up'); }
+    }
     this.swatches.update(st.foundColors, this.selected);
     $('foundLive').textContent = `Found ${st.foundCount} of ${st.n}`;
 
@@ -400,8 +473,17 @@ export class App {
     });
   }
 
+  /** Plays a rewarded video straight away (the player already chose to watch). Resolves true once it's earned. */
+  private playAd(placement: AdPlacement, text: { kicker: string; note: string }): Promise<boolean> {
+    $('adKicker').textContent = text.kicker;
+    $('adNote').textContent = text.note;
+    $('adSheet').hidden = false;
+    const done = (v: boolean) => { $('adSheet').hidden = true; return v; };
+    return this.ads.show(placement).then(done, () => done(false));
+  }
+
   /** Stub "ad": a two-second placeholder with a progress bar, standing in for a rewarded video. */
-  private playAdPlaceholder(_kind: HintKind): Promise<boolean> {
+  private playAdPlaceholder(_placement: AdPlacement): Promise<boolean> {
     $('adWatch').hidden = true; $('adCancel').hidden = true;
     $('adPlay').hidden = false;
     $('adTitle').textContent = 'Video playing';
