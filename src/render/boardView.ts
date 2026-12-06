@@ -19,6 +19,8 @@ const MARK_MS = 130;
 export const HINT_MS = 1600;
 const POINT_MS = 3600;
 const HINT_GLOW = '#5CF2FF';
+/** Outline on the group a hint's reasoning is about: warm white marching ants, apart from the cyan glow on the X's. */
+const REASON = '#FFF3C4';
 export const FINISH_MS = 1500;
 /** The highlight color for a selected swatch (BLOQ cyan, apart from every crystal and from the white X). */
 const HILITE = '#5CF2FF';
@@ -150,7 +152,12 @@ export class BoardView {
   /** Drops any hint glow on a tile (it was just revealed). */
   clearGlow(cell: number) { this.fx = this.fx.filter((f) => !(f.cell === cell && (f.kind === 'hint' || f.kind === 'point'))); }
   playFinish(now = performance.now()) { this.finishStart = now; }
-  resetFx() { this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; }
+  resetFx() { this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; }
+
+  /** Rows, columns or colors a hint's reasoning is about (outlined in cyan until the hint card closes). */
+  reason: Group[] = [];
+  private reasonStart = 0;
+  setReason(groups: Group[], now = performance.now()) { this.reason = groups; this.reasonStart = now; }
 
   /** Sets the empty-group cue; a newly flagged group fades in. */
   setWarn(groups: Group[], now = performance.now()) {
@@ -161,7 +168,7 @@ export class BoardView {
 
   /** True while something is moving (the caller keeps drawing frames). */
   busy(now: number) {
-    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400);
+    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || (this.reason.length > 0 && now - this.reasonStart < 4000);
   }
 
   draw(state: PuzzleState, now: number) {
@@ -263,6 +270,21 @@ export class BoardView {
     }
 
     for (const fn of late) fn();
+
+    // A hint's reasoning: the rows, columns or colors it talks about get a cyan outline.
+    if (this.reason.length) {
+      const a = clamp01((now - this.reasonStart) / 350);
+      g.save();
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      for (const grp of this.reason) {
+        const inSet = (k: number) => grp.type === 'row' ? rowOf(k, n) === grp.index : grp.type === 'col' ? colOf(k, n) === grp.index : colors[k] === grp.index;
+        const path = this.outline(inSet, p * 0.03);
+        g.strokeStyle = `rgba(2,4,8,${0.85 * a})`; g.lineWidth = Math.max(6, p * 0.17); g.stroke(path);
+        g.strokeStyle = rgba(REASON, a); g.lineWidth = Math.max(2.6, p * 0.075);
+        g.setLineDash([p * 0.2, p * 0.11]); g.lineDashOffset = -Math.min(now - this.reasonStart, 4000) / 40; g.stroke(path); g.setLineDash([]);
+      }
+      g.restore();
+    }
 
     // Hint glow: a cyan ring that swells and fades on each tile a hint changed; a slow pulse on a tile it points at.
     for (const f of this.fx) {

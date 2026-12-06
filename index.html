@@ -22,6 +22,10 @@
     <div class="board-title">
       <span class="board-name"><span id="boardName">1 · First Light</span> <span class="board-size" id="boardSize">6×6</span> <span class="board-tag" id="boardTag" hidden>BOSS · HARDER</span></span>
       <span class="board-hint" id="boardHint"></span>
+      <div class="tip-card" id="tipCard" role="status" aria-live="polite" hidden>
+        <span class="tip-kicker" id="tipKicker">Hint</span>
+        <p class="tip-text" id="tipText"></p>
+      </div>
     </div>
 
     <div class="board-wrap" id="boardWrap">
@@ -49,14 +53,14 @@
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 3v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Restart</span>
       </button>
-      <button class="btn-side btn-hint" id="btnEliminate" aria-label="Eliminate hint: cross out tiles with no alien">
+      <button class="btn-side btn-hint" id="btnEliminate" aria-label="Hint: cross out tiles with no alien and explain why">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55"/><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
-        <span>Eliminate</span>
+        <span>Hint</span>
         <b class="hint-count" id="cntEliminate">3</b>
       </button>
-      <button class="btn-side btn-hint" id="btnAlien" aria-label="Alien hint: reveal one alien">
+      <button class="btn-side btn-hint" id="btnAlien" aria-label="Reveal: show one alien">
         <canvas class="hint-alien" id="icoAlien" width="40" height="40" aria-hidden="true"></canvas>
-        <span>Alien</span>
+        <span>Reveal</span>
         <b class="hint-count" id="cntAlien">1</b>
       </button>
     </nav>

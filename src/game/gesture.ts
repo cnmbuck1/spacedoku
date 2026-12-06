@@ -41,6 +41,8 @@ export class BoardGestures {
   constructor(private state: () => PuzzleState, private ev: GestureEvents) {}
 
   get hasPending() { return this.pending !== null; }
+  /** A drag is under way (its marks arrive one by one, then strokeEnd). */
+  get dragging() { return !!this.press?.moved; }
   get pendingCell() { return this.pending?.cell ?? -1; }
 
   /** Finger down on `cell` (-1 off the board). */
