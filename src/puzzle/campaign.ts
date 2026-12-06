@@ -1,5 +1,7 @@
 // The full level list: the hand-made opening pack (levels 1–10), then the 160 validated sample puzzles as levels
-// 11–170. The order is worked out here, deterministically, so the same build always plays the same sequence.
+// 11–170, then the expansion as levels 171–200 (8×8, 9×9 and the first 10×10 boards). The order is worked out here,
+// deterministically, so the same build always plays the same sequence. Each catalog is ordered on its own, so adding
+// the expansion never moves a level a player has already reached.
 //
 // After the pack, levels come in blocks of ten. Every block mixes easy, medium and hard boards, rising and dipping
 // so a hard level is never followed by a run of harder ones. The 10th level of every block is the block's hardest:
@@ -12,6 +14,7 @@ import type { Grade, PuzzleRecord } from './catalog';
 import { rng } from './generate';
 import { parseColorArt } from './rules';
 import sample from './catalog/sample.json';
+import expansion from './catalog/expansion.json';
 
 export const BLOCK = 10;
 
@@ -30,7 +33,7 @@ const EARLY_BLOCKS = 2;
  * every block holds the full range from easy to hard, and BAND_AT puts them in a rise-and-dip order with the
  * hardest band last. Inside a band, earlier blocks take the easier records, so the game still gets harder overall.
  */
-export function orderRecords(records: readonly PuzzleRecord[], seed = 1): PuzzleRecord[] {
+export function orderRecords(records: readonly PuzzleRecord[], seed = 1, earlyBlocks = EARLY_BLOCKS): PuzzleRecord[] {
   const rand = rng(seed);
   const sorted = [...records].sort((a, b) => playDifficulty(a) - playDifficulty(b) || (a.id < b.id ? -1 : 1));
   const bands = BAND_AT.map(() => [] as PuzzleRecord[]);
@@ -42,7 +45,7 @@ export function orderRecords(records: readonly PuzzleRecord[], seed = 1): Puzzle
       const band = bands[BAND_AT[j]];
       if (!band.length) continue;
       let want: number;
-      if (b < EARLY_BLOCKS) want = EARLY_SIZES[j];
+      if (b < earlyBlocks) want = EARLY_SIZES[j];
       else {
         // A random size, weighted by what this band has left, never three of one size in a row.
         const prev = out.slice(-2).map((r) => r.n);
@@ -110,9 +113,15 @@ function toLevel(r: PuzzleRecord, number: number, name: string, boss: boolean, b
   };
 }
 
-/** The whole campaign: pack levels first (never bosses), then the ordered sample. */
-export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[]): CampaignLevel[] {
-  const ordered = orderRecords(records);
+/**
+ * Shuffle seed for the expansion's sizes, picked so the first 10×10 (level 173) is an easy one, the first expansion
+ * boss is a 10×10, and no size shows up four times in a row.
+ */
+const EXPANSION_SEED = 1004;
+
+/** The whole campaign: pack levels first (never bosses), then the ordered sample, then the ordered expansion. */
+export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], extra: readonly PuzzleRecord[] = []): CampaignLevel[] {
+  const ordered = [...orderRecords(records), ...orderRecords(extra, EXPANSION_SEED, 0)];
   // Unique names from the word lists, in a fixed shuffled order.
   const rand = rng(77);
   const names: string[] = [];
@@ -127,4 +136,6 @@ export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRe
   return out;
 }
 
-export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, (sample as { puzzles: PuzzleRecord[] }).puzzles);
+export const SAMPLE = (sample as { puzzles: PuzzleRecord[] }).puzzles;
+export const EXPANSION = (expansion as { puzzles: PuzzleRecord[] }).puzzles;
+export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, EXPANSION);

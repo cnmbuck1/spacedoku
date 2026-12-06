@@ -14,6 +14,7 @@ They are path-traced in Blender Cycles by BLOQ's `tools/render/crystal_scene.py`
 | Violet | amethyst.webp |
 | Pink | pink.webp (pink sapphire) |
 | White | diamond.webp |
+| Onyx (10×10 only) | diamond.webp, darkened to a smoky steel at load by `src/render/gems.ts` (no new file) |
 | board cell | compartment.webp (one recessed cell, tiled) |
 
 Loaded by `src/render/gems.ts` (inlined into the bundle with Vite `?inline`).

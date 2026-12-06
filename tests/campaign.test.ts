@@ -1,25 +1,42 @@
-// The full level list: the pack first, then all 160 sample puzzles in blocks of ten that mix easy and hard, each
-// ending on its hardest "boss" level, followed by an easier one.
+// The full level list: the pack first, then all 160 sample puzzles and the 30-board expansion (levels 171–200, with
+// the first 10×10 boards), in blocks of ten that mix easy and hard, each ending on its hardest "boss" level, followed
+// by an easier one.
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/puzzle/boards';
 import { canonicalKey, validateRecord } from '../src/puzzle/catalog';
 import { BLOCK, CAMPAIGN, buildCampaign, playDifficulty } from '../src/puzzle/campaign';
 import sample from '../src/puzzle/catalog/sample.json';
+import expansion from '../src/puzzle/catalog/expansion.json';
 import type { PuzzleRecord } from '../src/puzzle/catalog';
 
-const recs = (sample as { puzzles: PuzzleRecord[] }).puzzles;
+const sampleRecs = (sample as { puzzles: PuzzleRecord[] }).puzzles;
+const extraRecs = (expansion as { puzzles: PuzzleRecord[] }).puzzles;
+const recs = [...sampleRecs, ...extraRecs];
 const byId = new Map(recs.map((r) => [r.id, r]));
 const diff = (id: string) => playDifficulty(byId.get(id)!);
 const rest = CAMPAIGN.slice(LEVELS.length);
 
 describe('campaign', () => {
-  it('is the pack followed by every sample puzzle once, numbered in order, with unique names', () => {
+  it('is the pack followed by every sample and expansion puzzle once, numbered in order, with unique names', () => {
     expect(CAMPAIGN).toHaveLength(LEVELS.length + recs.length);
     expect(CAMPAIGN.slice(0, LEVELS.length).map((l) => l.id)).toEqual(LEVELS.map((l) => l.id));
     expect(new Set(rest.map((l) => l.id))).toEqual(new Set(recs.map((r) => r.id)));
     CAMPAIGN.forEach((l, i) => expect(l.number).toBe(i + 1));
     expect(new Set(CAMPAIGN.map((l) => l.name)).size).toBe(CAMPAIGN.length);
     expect(new Set(CAMPAIGN.map((l) => canonicalKey(l.colors))).size).toBe(CAMPAIGN.length);
+  });
+
+  it('runs to level 200, keeps levels 1–170 where they were, and brings in 10×10 only in the expansion', () => {
+    expect(CAMPAIGN).toHaveLength(200);
+    expect(CAMPAIGN.slice(0, 170).map((l) => l.id)).toEqual(buildCampaign(LEVELS, sampleRecs).map((l) => l.id));
+    expect(new Set(CAMPAIGN.slice(170).map((l) => l.id))).toEqual(new Set(extraRecs.map((r) => r.id)));
+    expect(CAMPAIGN.slice(0, 170).some((l) => l.n === 10)).toBe(false);
+    const tens = CAMPAIGN.slice(170).filter((l) => l.n === 10);
+    expect(tens.length).toBeGreaterThanOrEqual(10);
+    // The first 10×10 is a gentle one, and it comes early in the first expansion block.
+    expect(tens[0].grade).toBe(2);
+    expect(tens[0].number).toBeLessThanOrEqual(175);
+    for (const l of CAMPAIGN.slice(170)) expect(l.grade).toBeGreaterThanOrEqual(2);
   });
 
   it('keeps each puzzle exactly as validated', () => {
@@ -58,11 +75,14 @@ describe('campaign', () => {
       const sizes = rest.slice(b * BLOCK, (b + 1) * BLOCK).map((l) => l.n);
       expect(sizes).toEqual([...sizes].sort((a, c) => a - c));
     }
-    const later = rest.slice(2 * BLOCK).map((l) => l.n);
+    const later = rest.slice(2 * BLOCK, sampleRecs.length).map((l) => l.n);
     expect(later.some((n, i) => i > 0 && n < later[i - 1])).toBe(true);
     // Three of one size in a row only happens when a band has nothing else left, near the end.
     const triples = later.filter((n, i) => i > 1 && n === later[i - 1] && n === later[i - 2]).length;
     expect(triples).toBeLessThanOrEqual(2);
+    // The expansion is small (three records per band), so allow triples there but never four of a size in a row.
+    const extra = rest.slice(sampleRecs.length).map((l) => l.n);
+    expect(extra.some((n, i) => i > 2 && n === extra[i - 1] && n === extra[i - 2] && n === extra[i - 3])).toBe(false);
   });
 
   it('gives each boss a heads-up line before the first find', () => {
@@ -73,6 +93,6 @@ describe('campaign', () => {
   });
 
   it('is deterministic', () => {
-    expect(buildCampaign(LEVELS, recs).map((l) => l.id)).toEqual(CAMPAIGN.map((l) => l.id));
+    expect(buildCampaign(LEVELS, sampleRecs, extraRecs).map((l) => l.id)).toEqual(CAMPAIGN.map((l) => l.id));
   });
 });

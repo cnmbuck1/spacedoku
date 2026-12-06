@@ -1,7 +1,7 @@
 // BLOQ's pre-rendered gemstones and board compartment, loaded for Spacedoku.
 // Source: cnmbuck1/bloq Build 8 (branch build-5), src/render/gems.ts and src/assets/gems/. The images are copied
 // unchanged (see src/assets/gems/SOURCE.md); the loader below is BLOQ's, with the material mapping replaced by
-// Spacedoku's nine crystal colors.
+// Spacedoku's ten crystal colors (Onyx is the diamond render darkened at load).
 
 import ruby from '../assets/gems/ruby.webp?inline';
 import amber from '../assets/gems/amber.webp?inline';
@@ -15,7 +15,7 @@ import diamond from '../assets/gems/diamond.webp?inline';
 import compartment from '../assets/gems/compartment.webp?inline';
 
 /** Gem for each color index, in the order of COLORS in puzzle/rules.ts. */
-const GEM_SRC = [ruby, amber, topaz, emerald, aqua, sapphire, amethyst, pink, diamond];
+const GEM_SRC = [ruby, amber, topaz, emerald, aqua, sapphire, amethyst, pink, diamond, diamond];
 
 /** The crystal's width as a fraction of its render (BLOQ: 0.88 units through a 1.3-unit orthographic camera). */
 export const GEM_SPAN = 0.682;
@@ -36,14 +36,22 @@ function load(src: string) {
 }
 
 /**
- * Two colour separations for a phone screen, applied once at load to a copy (the shipped render files are untouched):
+ * Colour adjustments for a phone screen, applied once at load to a copy (the shipped render files are untouched):
  *  - Yellow (golden topaz, hue ~37°) is pushed towards lemon (~53°) so it no longer reads as amber orange (~22°).
  *  - Pink (pink sapphire) is lifted lighter and cooler so it separates from ruby by brightness as well as hue.
+ *  - Onyx (10×10 only) is the diamond render pressed dark with a cool steel cast, keeping its facet highlights so it
+ *    still reads as a crystal on the dark board, and stays far from White by brightness.
  * Average hue/lightness of the stones after this: ruby 357°/0.44, amber 22°/0.42, yellow 53°/0.44, pink 315°/0.51.
  */
 const TUNE: Record<number, (r: number, g: number, b: number) => [number, number, number]> = {
   2: (r, g, b) => [r * 1.06 + 8, g * 1.38 + 14, b],
   7: (r, g, b) => [r, g * 1.08 + 26, b * 1.1 + 18],
+  9: (r, g, b) => {
+    const l = (r * 0.3 + g * 0.55 + b * 0.15) / 255;
+    // Midtones fall to charcoal; only the brightest facet glints stay light.
+    const v = 14 + 150 * Math.pow(l, 2.4);
+    return [v * 0.86, v * 0.94, v * 1.12 + 6];
+  },
 };
 
 function tune(im: HTMLImageElement, f: (r: number, g: number, b: number) => [number, number, number]): CanvasImageSource {

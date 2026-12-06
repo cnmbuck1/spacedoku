@@ -1,6 +1,6 @@
 // Spacedoku rules, shared by the solver, the deducer, the generator, the game state and the tests.
 //
-// An N×N board (N = 6 to 9) of crystal tiles in exactly N colors. N aliens hide under the tiles:
+// An N×N board (N = 6 to 10) of crystal tiles in exactly N colors. N aliens hide under the tiles:
 //   1. exactly one alien in every row,
 //   2. exactly one alien in every column,
 //   3. exactly one alien in every color group,
@@ -9,8 +9,8 @@
 // A board is a flat row-major array of color indices into COLORS; its size is sqrt(length).
 
 export const MIN_N = 6;
-export const MAX_N = 9;
-export const SIZES = [6, 7, 8, 9] as const;
+export const MAX_N = 10;
+export const SIZES = [6, 7, 8, 9, 10] as const;
 
 export const rowOf = (cell: number, n: number) => Math.floor(cell / n);
 export const colOf = (cell: number, n: number) => cell % n;
@@ -31,7 +31,7 @@ export function neighbours8(cell: number, n: number): number[] {
   return out;
 }
 
-/** The nine crystal colors, in the fixed order the swatches use. `key` is the letter used in board art. */
+/** The ten crystal colors, in the fixed order the swatches use. `key` is the letter used in board art. */
 export interface CrystalColor { key: string; name: string }
 export const COLORS: readonly CrystalColor[] = [
   { key: 'R', name: 'Red' },
@@ -43,17 +43,20 @@ export const COLORS: readonly CrystalColor[] = [
   { key: 'V', name: 'Violet' },
   { key: 'P', name: 'Magenta' },
   { key: 'W', name: 'White' },
+  { key: 'K', name: 'Onyx' },
 ];
 
 /**
  * The crystal colors each board size uses, in swatch order. Smaller boards drop the colors that are easiest to
  * confuse on a phone: Violet first (between Blue and Magenta), then Orange (between Red and Yellow), then Teal.
+ * Only 10×10 adds Onyx, a dark smoky stone that differs from the others by brightness rather than hue.
  */
 export const PALETTES: Record<number, readonly number[]> = {
   6: [0, 2, 3, 5, 7, 8], // Red Yellow Green Blue Magenta White
   7: [0, 2, 3, 4, 5, 7, 8], // + Teal
   8: [0, 1, 2, 3, 4, 5, 7, 8], // + Orange
   9: [0, 1, 2, 3, 4, 5, 6, 7, 8], // + Violet
+  10: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], // + Onyx
 };
 
 /** Color index of every cell, row by row. */

@@ -92,6 +92,7 @@ function anneal(rand: () => number, grid: number[], n: number, sol: number[], fr
 /** How easily two crystal colors are confused on a phone (indices as in COLORS). */
 const CONFUSE: Record<string, number> = {
   '0-7': 4, '0-1': 3, '1-2': 3, '5-6': 3, '6-7': 3, '3-4': 2, '4-5': 2, '0-6': 1, '1-7': 1, '2-8': 1, '4-8': 1, '2-3': 1,
+  '8-9': 1, '5-9': 1, '6-9': 1,
 };
 const confuse = (a: number, b: number) => CONFUSE[a < b ? `${a}-${b}` : `${b}-${a}`] ?? 0;
 
