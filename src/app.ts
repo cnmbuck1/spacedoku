@@ -376,19 +376,11 @@ export class App {
     this.toast(`Streak saved: ${risk}`);
   }
 
-  /** The finish card's streak line: one crystal per level in the streak (up to 10), the newest one glowing. */
+  /** The finish card's streak line: the number, shimmering at milestones, with New best when it's a record. */
   private showStreak(count: number, newBest: boolean) {
     const row = $('finishStreak');
     row.hidden = count < 2;
     if (count < 2) return;
-    const shown = Math.min(count, 10);
-    const gems = $('streakGems');
-    gems.replaceChildren(...Array.from({ length: shown }, (_, i) => {
-      const g = document.createElement('i');
-      g.style.animationDelay = `${150 + i * 70}ms`;
-      if (i === shown - 1) { g.className = 'new'; g.style.animationDelay = `${150 + i * 70}ms, ${550 + i * 70}ms`; }
-      return g;
-    }));
     const big = isMilestone(count);
     row.classList.toggle('milestone', big);
     $('streakText').textContent = big ? `${count} in a row!` : `Streak ${count}`;
