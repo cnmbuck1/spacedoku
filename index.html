@@ -16,7 +16,7 @@
       <div class="hud-pills">
         <button class="pill daily-btn" id="dailyBtn" aria-label="Daily puzzle"><svg class="cal-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><b id="dailyCount" hidden>0</b><i class="daily-dot" id="dailyDot" hidden></i></button>
         <div class="pill streak" id="streakPill" hidden><svg class="shard" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0.8 14.6 7.2 8 19.2 1.4 7.2Z" fill="url(#shardFill)"/><path d="M1.4 7.2h13.2M8 0.8 5.2 7.2 8 19.2 10.8 7.2Z" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.8"/></svg><b id="streakCount">0</b></div>
-        <div class="pill misses" id="misses" aria-live="polite">Misses <b>0</b>/3</div>
+        <div class="pill misses" id="misses" role="img" aria-live="polite" aria-label="Misses: 0 of 3"></div>
       </div>
     </header>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -92,7 +92,6 @@
         <h2 id="finishTitle">Board cleared</h2>
         <p class="finish-stats" id="finishStats"></p>
         <div class="streak-row" id="finishStreak" hidden>
-          <span class="streak-gems" id="streakGems" aria-hidden="true"></span>
           <span class="streak-label"><span id="streakText">Streak 2</span><span class="streak-best" id="streakBest" hidden>New best</span></span>
         </div>
         <p class="finish-next" id="finishNext" hidden>★ Next up: a boss level, a little harder than the rest.</p>
