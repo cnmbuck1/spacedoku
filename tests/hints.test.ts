@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alienHint, cleanupCells, eliminateHint } from '../src/game/hints';
+import { alienHint, cleanupCells, eliminateHint, trickyMarks } from '../src/game/hints';
 import { PuzzleState } from '../src/game/state';
 import { HintWallet, STARTING_HINTS, type RewardedAds } from '../src/game/wallet';
 import { CAMPAIGN } from '../src/puzzle/campaign';
@@ -99,5 +99,43 @@ describe('HintWallet', () => {
     const w2 = new HintWallet(ads(true), mem());
     expect(await w2.earn('eliminate')).toBe(true);
     expect(w2.count('eliminate')).toBe(before + 1);
+  });
+});
+
+describe('affirmations (trickyMarks)', () => {
+  it('praises an X that the deducer reaches with a real technique, and nothing else', () => {
+    let praised = 0, silentCleanup = 0;
+    for (let i = 0; i < 60; i++) {
+      const st = new PuzzleState(CAMPAIGN[i], () => 0);
+      const aliens = new Set(st.board.creatures);
+      // An X on an alien is never praised.
+      expect(trickyMarks(st, [st.board.creatures[0]])).toBeNull();
+      const h = eliminateHint(st);
+      if (h && h.kind !== 'single' && h.kind !== 'cleanup') {
+        for (const c of h.cells) st.marks[c] = true;
+        expect(trickyMarks(st, h.cells), st.board.id).toBe(h.kind);
+        praised++;
+      }
+      // Cleanup around a found alien is never praised.
+      const st2 = new PuzzleState(CAMPAIGN[i], () => 0);
+      st2.reveal(st2.board.creatures[0]);
+      const clean = cleanupCells(st2);
+      for (const c of clean) st2.marks[c] = true;
+      expect(trickyMarks(st2, clean)).toBeNull();
+      silentCleanup++;
+      expect(aliens.size).toBe(st.n);
+    }
+    expect(praised).toBeGreaterThan(0);
+    expect(silentCleanup).toBe(60);
+  });
+
+  it('does not praise a lucky guess far from the logic', () => {
+    // On a fresh 9×9 board, a random empty tile that no early step rules out gets no praise.
+    const b = CAMPAIGN.find((l) => l.n === 9)!;
+    const st = new PuzzleState(b, () => 0);
+    const early = new Set(deduce(b.colors, { maxSteps: 4 }).steps.flatMap((s) => s.eliminate));
+    const guess = b.colors.map((_, c) => c).find((c) => !b.creatures.includes(c) && !early.has(c))!;
+    st.marks[guess] = true;
+    expect(trickyMarks(st, [guess])).toBeNull();
   });
 });

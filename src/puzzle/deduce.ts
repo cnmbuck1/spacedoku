@@ -26,6 +26,8 @@ export interface Step {
   eliminate: number[];
   /** Size of the set for `lock` (1) and `set` (2+). */
   k?: number;
+  /** The rows, columns or colors the reasoning is about (for outlining them in a hint). */
+  why?: { type: 'row' | 'col' | 'color'; index: number }[];
 }
 
 export interface DeduceOptions {
@@ -55,6 +57,7 @@ export interface DeduceResult {
 type UnitType = 'row' | 'col' | 'reg';
 interface Unit { type: UnitType; index: number; cells: number[] }
 
+const whyOf = (u: Unit) => ({ type: u.type === 'reg' ? 'color' as const : u.type, index: u.index });
 const unitName = (u: Unit) => (u.type === 'row' ? `row ${u.index + 1}` : u.type === 'col' ? `column ${u.index + 1}` : COLORS[u.index].name);
 const plural = (t: UnitType) => (t === 'row' ? 'rows' : t === 'col' ? 'columns' : 'colors');
 const listNames = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
@@ -113,7 +116,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
           : `${unitName(u)[0].toUpperCase()}${unitName(u).slice(1)} has only one open tile left`;
         const rest = listNames([...unitsOf(cell).map((x) => (x.type === 'reg' ? `the other ${unitName(x)} tiles` : unitName(x))), 'the tiles touching it']);
         return {
-          kind: 'single', place: cell, eliminate: crossed,
+          kind: 'single', place: cell, eliminate: crossed, why: [whyOf(u)],
           text: `${why}, at ${name(cell)}. Reveal it, then cross out the rest of ${rest}.`,
         };
       }
@@ -150,7 +153,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
             const yLabel = ty === 'reg' ? `${listNames(yn)}` : `${plural(ty)} ${listNames(ysList.map((u) => String(u.index + 1)))}`;
             text = `All ${xLabel} fit inside ${yLabel}. Those ${k} aliens use up ${yLabel}, so cross out every other open tile there.`;
           }
-          return { kind: k === 1 ? 'lock' : 'set', k, eliminate: elim, text };
+          return { kind: k === 1 ? 'lock' : 'set', k, eliminate: elim, text, why: group.map(whyOf) };
         }
       }
     }
@@ -167,7 +170,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
         if (cands(u).every((c) => killed.has(c))) {
           open[cell] = false;
           return {
-            kind: 'contradiction', eliminate: [cell],
+            kind: 'contradiction', eliminate: [cell], why: [whyOf(u)],
             text: `An alien at ${name(cell)} would cross out every open tile of ${unitName(u)}, which needs an alien too. Cross it out.`,
           };
         }
@@ -187,7 +190,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
           open[cell] = false;
           const what = u.type === 'reg' ? `open ${unitName(u)} tile` : `open tile in ${unitName(u)}`;
           return {
-            kind: 'touch', eliminate: [cell],
+            kind: 'touch', eliminate: [cell], why: [whyOf(u)],
             text: `Every ${what} touches ${name(cell)}. An alien there would leave ${unitName(u)} with nowhere to go, so cross it out.`,
           };
         }

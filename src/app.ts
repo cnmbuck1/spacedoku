@@ -3,7 +3,7 @@
 import { drawName, nameWidth } from './ui/title';
 import { BoardGestures } from './game/gesture';
 import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playtest';
-import { alienHint, eliminateHint, type HintKind } from './game/hints';
+import { alienHint, eliminateHint, trickyMarks, type HintKind, type MarkSkill } from './game/hints';
 import { lessonStep } from './game/lesson';
 import { HINTS_PER_AD, HintWallet, StubRewardedAds } from './game/wallet';
 import { MAX_MISSES, PuzzleState, type Group } from './game/state';
@@ -15,6 +15,14 @@ import { drawAlien } from './render/crystal';
 import { preloadGems } from './render/gems';
 import { BoardInput } from './ui/input';
 import { Swatches } from './ui/swatches';
+
+/** Affirmations for a tricky X, by the technique it took. Short, and never the same twice in a row. */
+const PRAISE: Record<MarkSkill, string[]> = {
+  lock: ['Sharp eye!', 'Nice read!', 'Clean logic!', 'Spot on!'],
+  touch: ['Smart! They\'d touch', 'Nice squeeze!', 'Good spacing logic!'],
+  set: ['Brilliant!', 'Big-brain move!', 'Master logic!'],
+  contradiction: ['Genius!', 'Deep thinking!', 'Galaxy brain!'],
+};
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -47,22 +55,28 @@ export class App {
   private idleTimer = 0;
   /** Hint inventory. Rewarded ads are stubbed: swap StubRewardedAds for a real SDK adapter. */
   readonly wallet = new HintWallet(new StubRewardedAds((kind) => this.playAdPlaceholder(kind)));
-  /** A hint explanation is on show in the lesson line (until the lesson moves on or the board changes). */
-  private tipShown = false;
+  /** X's the player placed in the drag under way (judged for an affirmation when it ends). */
+  private strokeMarks: number[] = [];
+  private lastPraise = '';
+  private praiseAt = -Infinity;
 
   constructor() {
     this.view = new BoardView($<HTMLCanvasElement>('board'));
     this.state = new PuzzleState(LEVELS[0]);
     this.swatches = new Swatches($('swatches'), (color) => this.tapSwatch(color));
     this.gestures = new BoardGestures(() => this.state, {
-      mark: (cell, on) => { this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); this.syncHud(); this.wake(); },
+      mark: (cell, on) => {
+        this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); this.hideTip();
+        if (on) { if (this.gestures.dragging) this.strokeMarks.push(cell); else this.affirm([cell]); }
+        this.syncHud(); this.wake();
+      },
       doubleClear: (cell) => {
         this.view.play('unmark', cell); haptic('select');
         logEvent({ type: 'clear-by-double-tap', board: this.state.board.id, cell });
         this.syncHud(); this.wake();
       },
       reveal: (cell, result) => this.onReveal(cell, result),
-      strokeEnd: () => { this.syncHud(); },
+      strokeEnd: () => { this.affirm(this.strokeMarks); this.strokeMarks = []; this.syncHud(); },
       pending: (cell) => { this.view.pendingCell = cell; this.wake(); },
       schedule: (fn, ms) => window.setTimeout(fn, ms),
       cancel: (h) => window.clearTimeout(h as number),
@@ -73,6 +87,7 @@ export class App {
     $('btnUndo').addEventListener('click', () => {
       this.gestures.flush();
       const changed = this.state.undo();
+      if (changed.length) this.hideTip();
       if (changed.length) { this.undos++; for (const c of changed) this.view.play(this.state.marks[c] ? 'mark' : 'unmark', c); haptic('select'); }
       this.syncHud(); this.wake();
     });
@@ -92,6 +107,7 @@ export class App {
       logEvent({ type: 'replay', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
       this.load(this.index);
     });
+    $('tipCard').addEventListener('click', () => this.hideTip());
     $('btnEliminate').addEventListener('click', () => this.hint('eliminate'));
     $('btnAlien').addEventListener('click', () => this.hint('alien'));
     this.paintAlienIcon();
@@ -136,8 +152,8 @@ export class App {
     this.step = 0;
     this.warnKey = '';
     $('boardHint').textContent = '';
-    $('boardHint').classList.remove('tip');
-    this.tipShown = false;
+    this.hideTip();
+    this.strokeMarks = [];
     this.view.resetFx();
     this.view.setSize(LEVELS[i].n);
     this.swatches.setColors(colorsOf(LEVELS[i].colors));
@@ -156,6 +172,7 @@ export class App {
 
   private onReveal(cell: number, result: 'found' | 'empty' | 'ignored') {
     const st = this.state;
+    if (result !== 'ignored') this.hideTip();
     if (result === 'found') {
       this.view.clearGlow(cell);
       this.view.play('found', cell);
@@ -233,13 +250,12 @@ export class App {
     const next = lessonStep(st.board, st, this.selected, this.step);
     const hint = $('boardHint');
     if (next !== this.step || !hint.textContent) {
-      hint.classList.remove('tip'); this.tipShown = false;
       if (next !== this.step) logEvent({ type: 'lesson', board: st.board.id, step: next, found: st.foundCount, misses: st.missCount });
       this.step = next;
       hint.textContent = lesson[next].text;
       hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash');
     }
-    hint.classList.toggle('after', !this.tipShown && !lesson[this.step].until && st.foundCount > 0);
+    hint.classList.toggle('after', !lesson[this.step].until && st.foundCount > 0);
     hint.classList.toggle('boss', LEVELS[this.index].boss && this.step === 0);
 
     // Gentle cue for a group with no possible alien left (from the visible board only).
@@ -256,13 +272,14 @@ export class App {
     $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo;
     for (const kind of ['eliminate', 'alien'] as const) {
       const id = kind === 'eliminate' ? 'Eliminate' : 'Alien';
+      const label = kind === 'eliminate' ? 'Hint' : 'Reveal';
       const n = this.wallet.count(kind);
       const badge = $(`cnt${id}`);
       badge.textContent = n > 0 ? String(n) : 'AD';
       badge.classList.toggle('ad', n <= 0);
       const btn = $<HTMLButtonElement>(`btn${id}`);
       btn.disabled = st.over;
-      btn.setAttribute('aria-label', `${id} hint, ${n > 0 ? `${n} left` : 'watch a video to earn one'}`);
+      btn.setAttribute('aria-label', `${label}, ${n > 0 ? `${n} left` : 'watch a video to earn one'}`);
     }
   }
 
@@ -300,7 +317,8 @@ export class App {
     changed.forEach((c, i) => { this.view.play('mark', c, now); this.view.play('hint', c, now + i * 35); });
     if (h.focus !== undefined) { this.view.play('point', h.focus, now); if (!changed.length) st.hintPointed(); }
     haptic('select');
-    this.showTip(h.text);
+    this.view.setReason(h.why);
+    this.showTip('Hint · why these are empty', h.text);
   }
 
   private useAlien() {
@@ -312,26 +330,44 @@ export class App {
     this.view.play('hint', cell);
     haptic('record');
     logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
-    this.showTip('An alien was hiding here. Cross out its row, column, color and the tiles touching it.');
+    this.showTip('Reveal', 'An alien was hiding here. Its row, column and color can\'t hold another alien, and neither can the tiles touching it. Tap Hint to cross them out.');
     if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
   }
 
-  /** Shows a hint's explanation in the lesson line. */
-  private showTip(text: string) {
-    const el = $('boardHint');
-    el.textContent = text;
-    el.classList.remove('after', 'boss', 'flash'); void el.offsetWidth;
-    el.classList.add('tip', 'flash');
-    this.tipShown = true;
+  /** Shows a hint's explanation in the card over the how-to lines, until the player's next move or a tap on it. */
+  private showTip(kicker: string, text: string) {
+    $('tipKicker').textContent = kicker;
+    $('tipText').textContent = text;
+    const card = $('tipCard');
+    card.hidden = true; void card.offsetWidth; card.hidden = false;
+  }
+
+  private hideTip() {
+    $('tipCard').hidden = true;
+    if (this.view.reason.length) { this.view.setReason([]); this.wake(); }
+  }
+
+  /** A short cheer when the player's own X's needed real logic. Never for cleanup or lucky guesses. */
+  private affirm(cells: number[]) {
+    const skill = trickyMarks(this.state, cells);
+    if (!skill) return;
+    const now = performance.now();
+    if (now - this.praiseAt < 1800) return;
+    const pool = PRAISE[skill].filter((t) => t !== this.lastPraise);
+    const text = pool[Math.floor(Math.random() * pool.length)];
+    this.lastPraise = text; this.praiseAt = now;
+    this.float(cells[cells.length - 1], text, 'praise');
+    haptic('record');
+    logEvent({ type: 'praise', board: this.state.board.id, skill, cells: cells.length });
   }
 
   /** Asks whether to watch a rewarded video for this hint type. Resolves true once the reward is earned. */
   private offerAd(kind: HintKind): Promise<boolean> {
-    const name = kind === 'eliminate' ? 'Eliminate' : 'Alien';
-    $('adKicker').textContent = `Out of ${name} hints`;
+    const name = kind === 'eliminate' ? 'Hint' : 'Reveal';
+    $('adKicker').textContent = `Out of ${name}s`;
     $('adTitle').textContent = 'Watch a short video?';
     const got = HINTS_PER_AD[kind];
-    $('adNote').textContent = `Watch to earn ${got} ${name} hint${got === 1 ? '' : 's'}. It's used right away.`;
+    $('adNote').textContent = `Watch to earn ${got} ${name}${got === 1 ? '' : 's'}. It's used right away.`;
     $('adPlay').hidden = true;
     $('adWatch').hidden = false; $('adCancel').hidden = false;
     $('adSheet').hidden = false;
@@ -371,7 +407,7 @@ export class App {
     return `No candidates left ${where}${more}. Check your marks.`;
   }
 
-  private float(cell: number, text: string, kind: 'miss' | 'hint') {
+  private float(cell: number, text: string, kind: 'miss' | 'hint' | 'praise') {
     const p = this.view.cellCenter(cell);
     const el = document.createElement('div');
     el.className = `float ${kind}`;
@@ -381,7 +417,7 @@ export class App {
     el.style.left = `${Math.min(w - 80, Math.max(80, p.x))}px`;
     el.style.top = `${p.y - this.view.geom.pitch * 0.75}px`;
     layer.append(el);
-    window.setTimeout(() => el.remove(), 950);
+    window.setTimeout(() => el.remove(), kind === 'praise' ? 1550 : 950);
   }
 
   private toastTimer = 0;
