@@ -4,7 +4,7 @@ import { drawName, nameWidth } from './ui/title';
 import { BoardGestures } from './game/gesture';
 import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playtest';
 import { alienHint, eliminateHint, trickyMarks, type HintKind } from './game/hints';
-import { PraisePolicy } from './game/praise';
+import { PraisePolicy, idleNudgeMs } from './game/praise';
 import { lessonStep } from './game/lesson';
 import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
@@ -64,6 +64,10 @@ export class App {
   /** X's the player placed in the drag under way (judged for an affirmation when it ends). */
   private strokeMarks: number[] = [];
   private readonly praise = new PraisePolicy();
+  /** Idle nudge toward Hint: timer, and whether the player has moved this attempt. */
+  private idleNudgeTimer = 0;
+  private nudgeHideTimer = 0;
+  private movedThisAttempt = false;
 
   constructor() {
     this.view = new BoardView($<HTMLCanvasElement>('board'));
@@ -71,7 +75,7 @@ export class App {
     this.swatches = new Swatches($('swatches'), (color) => this.tapSwatch(color));
     this.gestures = new BoardGestures(() => this.state, {
       mark: (cell, on) => {
-        this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); this.hideTip();
+        this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); this.hideTip(); this.movedThisAttempt = true;
         if (on) { if (this.gestures.dragging) this.strokeMarks.push(cell); else this.affirm([cell]); }
         this.syncHud(); this.wake();
       },
@@ -122,6 +126,10 @@ export class App {
     $('btnEliminate').addEventListener('click', () => this.hint('eliminate'));
     $('btnAlien').addEventListener('click', () => this.hint('alien'));
     this.paintAlienIcon();
+    // Any touch anywhere is activity: it hides the nudge and restarts the idle clock.
+    $('app').addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest?.('#nudge')) this.activity(); }, { capture: true });
+    $('nudge').addEventListener('click', () => { this.hideNudge(); this.hint('eliminate'); });
+    document.addEventListener('visibilitychange', () => this.activity());
     $('wordmark').addEventListener('click', () => this.wordmarkTap());
     $('ptClose').addEventListener('click', () => { $('playtest').hidden = true; });
     $('ptCopy').addEventListener('click', () => {
@@ -167,6 +175,8 @@ export class App {
     this.hideTip();
     this.strokeMarks = [];
     this.praise.reset();
+    this.movedThisAttempt = false;
+    this.activity();
     this.view.resetFx();
     this.view.setSize(LEVELS[i].n);
     this.swatches.setColors(colorsOf(LEVELS[i].colors));
@@ -187,7 +197,7 @@ export class App {
 
   private onReveal(cell: number, result: 'found' | 'empty' | 'ignored') {
     const st = this.state;
-    if (result !== 'ignored') this.hideTip();
+    if (result !== 'ignored') { this.hideTip(); this.movedThisAttempt = true; }
     if (result === 'found') {
       this.view.clearGlow(cell);
       this.view.play('found', cell);
@@ -456,6 +466,48 @@ export class App {
     }
   }
 
+  // ---- idle nudge ----
+
+  /** The player did something: hide any nudge and start the idle clock again. */
+  private activity() {
+    this.hideNudge();
+    window.clearTimeout(this.idleNudgeTimer);
+    this.idleNudgeTimer = window.setTimeout(() => this.nudge(), idleNudgeMs(this.state.n));
+  }
+
+  /**
+   * After a stretch with no touches, a small alien above the Hint button suggests it. Once per idle stretch, and
+   * never before the first move of an attempt, while a hint card, sheet or end card is up, or in the background.
+   */
+  private nudge() {
+    const st = this.state;
+    const blocked = st.over || !this.movedThisAttempt || document.hidden || !$('tipCard').hidden
+      || !$('adSheet').hidden || !$('playtest').hidden || !$('finish').hidden || $('controls').hidden
+      || eliminateHint(st) === null;
+    if (blocked) return;
+    const has = this.wallet.count('eliminate') > 0;
+    $('nudgeText').textContent = has ? 'Stuck? Tap Hint for the next step.' : 'Stuck? Watch a short video for a Hint.';
+    const btn = $('btnEliminate').getBoundingClientRect(), app = $('app').getBoundingClientRect();
+    const el = $('nudge');
+    el.hidden = false;
+    const w = el.offsetWidth;
+    const cx = btn.left + btn.width / 2 - app.left;
+    const left = Math.max(8, Math.min(app.width - w - 8, cx - w / 2));
+    el.style.left = `${left}px`;
+    el.style.top = `${btn.top - app.top - el.offsetHeight - 12}px`;
+    el.style.setProperty('--tail', `${cx - left}px`);
+    $('btnEliminate').classList.add('nudged');
+    logEvent({ type: 'hint-nudge', board: st.board.id, found: st.foundCount });
+    window.clearTimeout(this.nudgeHideTimer);
+    this.nudgeHideTimer = window.setTimeout(() => this.hideNudge(), 8000);
+  }
+
+  private hideNudge() {
+    window.clearTimeout(this.nudgeHideTimer);
+    $('nudge').hidden = true;
+    $('btnEliminate').classList.remove('nudged');
+  }
+
   /** Asks whether to watch a rewarded video for this hint type. Resolves true once the reward is earned. */
   private offerAd(kind: HintKind): Promise<boolean> {
     const name = kind === 'eliminate' ? 'Hint' : 'Reveal';
@@ -495,6 +547,11 @@ export class App {
   }
 
   private paintAlienIcon() {
+    const n = $<HTMLCanvasElement>('nudgeAlien');
+    { const dpr = Math.min(3, window.devicePixelRatio || 1), size = 28;
+      n.width = size * dpr; n.height = size * dpr;
+      const g = n.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawAlien(g, size / 2, size * 0.95, size * 0.8, 1, 0, { smile: 1 }); }
     const c = $<HTMLCanvasElement>('icoAlien');
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const size = 26;

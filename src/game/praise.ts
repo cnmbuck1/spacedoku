@@ -1,19 +1,19 @@
-// When a player's own X earns an affirmation, and what it says. Kept rare so it stays special: only the harder
-// techniques, a long gap between two, and a small cap per attempt. Plain locks (the bread-and-butter step) and
-// cleanup never earn one.
+// When a player's own X earns an affirmation, and what it says. A middle ground (Chris, build 4): every real
+// technique counts, locks included, with a gap between two and a cap per attempt so it never chatters.
+// Cleanup around a found alien and lucky guesses never earn one.
 
 import type { MarkSkill } from './hints';
 
 /** Shortest gap between two affirmations, ms. */
-export const PRAISE_GAP_MS = 30_000;
+export const PRAISE_GAP_MS = 12_000;
 /** Most affirmations in one attempt. */
-export const PRAISE_PER_BOARD = 3;
+export const PRAISE_PER_BOARD = 5;
 /** Techniques that earn an affirmation. */
-export const PRAISE_SKILLS: readonly MarkSkill[] = ['touch', 'set', 'contradiction'];
+export const PRAISE_SKILLS: readonly MarkSkill[] = ['lock', 'touch', 'set', 'contradiction'];
 
 /** Short and varied, by technique; never the same line twice in a row. */
 export const PRAISE: Record<MarkSkill, string[]> = {
-  lock: ['Sharp eye'],
+  lock: ['Sharp eye', 'Nice read', 'Clean logic', 'Spot on'],
   touch: ['Smart, they\'d touch', 'Nice spacing logic', 'Clever squeeze'],
   set: ['Brilliant', 'Master logic', 'Big-brain move'],
   contradiction: ['Genius', 'Deep thinking', 'Stellar logic'],
@@ -36,4 +36,9 @@ export class PraisePolicy {
     this.last = now; this.count++; this.lastText = text;
     return text;
   }
+}
+
+/** No-touch time before the alien suggests Hint: 20 s on 6×6 up to 30 s on 10×10 (a logic puzzle needs thinking time). */
+export function idleNudgeMs(n: number): number {
+  return (20 + Math.max(0, Math.min(4, n - 6)) * 2.5) * 1000;
 }
