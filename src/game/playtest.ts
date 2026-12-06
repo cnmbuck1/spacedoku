@@ -9,7 +9,10 @@ export type PlaytestEvent =
   | { type: 'fail'; board: string; ms: number; found: number }
   | { type: 'retry'; board: string }
   | { type: 'restart'; board: string; found: number }
-  | { type: 'finish'; board: string; ms: number; misses: number; undos: number }
+  | { type: 'finish'; board: string; ms: number; misses: number; undos: number; hints?: number }
+  | { type: 'hint'; board: string; kind: 'eliminate' | 'alien'; found: number; left: number }
+  | { type: 'hint-ad-offer'; board: string; kind: 'eliminate' | 'alien' }
+  | { type: 'hint-ad'; board: string; kind: 'eliminate' | 'alien'; earned: boolean }
   | { type: 'next'; board: string; afterMs: number }
   | { type: 'replay'; board: string; afterMs: number }
   | { type: 'lesson'; board: string; step: number; found: number; misses: number }
@@ -44,6 +47,7 @@ export function summarize(): string {
     `Boards finished: ${finishes}. After finishing: Next ${nexts}, Replay ${replays}.`,
     `Misses: ${misses.length}. Attempts ended by a third miss: ${fails}.`,
     `Empty-group warnings: ${all.filter((e) => e.type === 'empty-group').length}.`,
+    `Hints used: Eliminate ${all.filter((e) => e.type === 'hint' && e.kind === 'eliminate').length}, Alien ${all.filter((e) => e.type === 'hint' && e.kind === 'alien').length}. Videos watched: ${all.filter((e) => e.type === 'hint-ad' && e.earned).length}.`,
     '',
     ...all.slice(-60).map((e) => `${e.t.slice(11, 19)} ${JSON.stringify({ ...e, t: undefined })}`),
   ];

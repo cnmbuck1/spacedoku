@@ -15,13 +15,18 @@ export const FOUND_MS = 1450;
 const IDLE_MS = 700;
 export const MISS_MS = 650;
 const MARK_MS = 130;
+/** The cyan glow on tiles a hint changed, and the longer pulse on a tile a hint points at. */
+export const HINT_MS = 1600;
+const POINT_MS = 3600;
+const HINT_GLOW = '#5CF2FF';
 export const FINISH_MS = 1500;
 /** The highlight color for a selected swatch (BLOQ cyan, apart from every crystal and from the white X). */
 const HILITE = '#5CF2FF';
 /** The empty-group cue: a soft amber, so it reads as "check this" rather than as a miss. */
 const WARN = '#FFB547';
 
-interface Fx { kind: 'found' | 'miss' | 'mark' | 'unmark'; cell: number; start: number }
+interface Fx { kind: 'found' | 'miss' | 'mark' | 'unmark' | 'hint' | 'point'; cell: number; start: number }
+const FX_MS: Record<Fx['kind'], number> = { found: FOUND_MS, miss: MISS_MS, mark: MARK_MS, unmark: MARK_MS, hint: HINT_MS, point: POINT_MS };
 
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
@@ -134,9 +139,12 @@ export class BoardView {
 
   /** Starts a short effect on a tile. */
   play(kind: Fx['kind'], cell: number, now = performance.now()) {
-    this.fx = this.fx.filter((f) => !(f.cell === cell && (f.kind === 'mark' || f.kind === 'unmark')));
+    const glow = kind === 'hint' || kind === 'point';
+    this.fx = this.fx.filter((f) => !(f.cell === cell && (glow ? f.kind === kind : f.kind === 'mark' || f.kind === 'unmark')));
     this.fx.push({ kind, cell, start: now });
   }
+  /** Drops any hint glow on a tile (it was just revealed). */
+  clearGlow(cell: number) { this.fx = this.fx.filter((f) => !(f.cell === cell && (f.kind === 'hint' || f.kind === 'point'))); }
   playFinish(now = performance.now()) { this.finishStart = now; }
   resetFx() { this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; }
 
@@ -160,8 +168,8 @@ export class BoardView {
     const colors = state.board.colors;
     if (!this.bg || this.bgKey !== colors) this.paintBackground(colors);
     g.drawImage(this.bg!, 0, 0, this.w, this.h);
-    this.fx = this.fx.filter((f) => now - f.start < (f.kind === 'found' ? FOUND_MS : f.kind === 'miss' ? MISS_MS : MARK_MS));
-    const fxOf = (cell: number) => this.fx.find((f) => f.cell === cell);
+    this.fx = this.fx.filter((f) => now - f.start < FX_MS[f.kind]);
+    const fxOf = (cell: number) => this.fx.find((f) => f.cell === cell && f.kind !== 'hint' && f.kind !== 'point');
     const { x: gx, y: gy, pitch: p, n } = this.geom;
     const useGems = gemsReady();
     const rect = gemRect(p);
@@ -251,6 +259,23 @@ export class BoardView {
     }
 
     for (const fn of late) fn();
+
+    // Hint glow: a cyan ring that swells and fades on each tile a hint changed; a slow pulse on a tile it points at.
+    for (const f of this.fx) {
+      if (f.kind !== 'hint' && f.kind !== 'point') continue;
+      const t = now - f.start;
+      if (t < 0) continue;
+      const x = gx + colOf(f.cell, n) * p, y = gy + rowOf(f.cell, n) * p;
+      let a: number, grow: number;
+      if (f.kind === 'hint') { const k = t / HINT_MS; a = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85; grow = 0.05 * Math.sin(k * Math.PI); }
+      else { const k = t / POINT_MS; a = (0.55 + 0.45 * Math.sin(t / 180)) * (k > 0.85 ? (1 - k) / 0.15 : 1); grow = 0.03 * Math.sin(t / 180); }
+      g.save();
+      g.shadowColor = rgba(HINT_GLOW, 0.9 * a); g.shadowBlur = p * 0.3;
+      g.strokeStyle = rgba(HINT_GLOW, a); g.lineWidth = Math.max(2.4, p * 0.08);
+      const inset = p * (0.05 - grow);
+      roundRect(g, x + inset, y + inset, p - inset * 2, p - inset * 2, p * 0.14); g.stroke();
+      g.restore();
+    }
 
     // Swatch highlight: every tile of that color is ringed, marked, missed and revealed tiles included.
     if (sel >= 0) {

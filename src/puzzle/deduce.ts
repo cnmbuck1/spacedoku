@@ -35,6 +35,13 @@ export interface DeduceOptions {
   touch?: boolean;
   /** Allow the one-step contradiction technique. Default true. */
   contradiction?: boolean;
+  /**
+   * What the player already knows, for hints: aliens already found and tiles known to be empty. Found aliens are
+   * placed (with their usual cross-outs) before the first step; neither adds a step.
+   */
+  start?: { creatures?: readonly number[]; out?: readonly number[] };
+  /** Stop after this many steps (1 = just the next step, for a hint). Default: run to the end. */
+  maxSteps?: number;
 }
 
 export interface DeduceResult {
@@ -189,9 +196,13 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
     return null;
   };
 
+  for (const c of opts.start?.out ?? []) if (!creature[c]) open[c] = false;
+  for (const c of opts.start?.creatures ?? []) if (!creature[c]) { open[c] = true; place(c); }
+  const maxSteps = opts.maxSteps ?? Infinity;
+
   try {
     for (;;) {
-      if (units.slice(0, N).every(done)) break;
+      if (units.slice(0, N).every(done) || steps.length >= maxSteps) break;
       let step = findSingle();
       if (!step && maxSet >= 1) step = findSet(1);
       if (!step && allowTouch) step = findTouch();

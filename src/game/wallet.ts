@@ -1,0 +1,72 @@
+// The hint wallet: how many Eliminate and Alien hints the player holds, saved on the device. Hints are earned
+// by watching a rewarded ad. Ads are not integrated yet, so the ad provider is a stub; a real SDK (AdMob,
+// AppLovin MAX, ...) plugs in by implementing RewardedAds and passing it to the wallet. Nothing else changes.
+
+import type { HintKind } from './hints';
+
+export type HintCounts = Record<HintKind, number>;
+
+/** Free hints a new player starts with. */
+export const STARTING_HINTS: HintCounts = { eliminate: 3, alien: 1 };
+/** Hints granted for one fully watched rewarded ad. */
+export const HINTS_PER_AD: HintCounts = { eliminate: 1, alien: 1 };
+
+/**
+ * A rewarded video ad. `show` resolves true only when the player watched it to the end and earned the reward,
+ * false if they closed it early, it failed to load, or no ad was available.
+ */
+export interface RewardedAds {
+  /** An ad is loaded and can be shown now. */
+  ready(): boolean;
+  show(placement: HintKind): Promise<boolean>;
+}
+
+/** Stand-in until an ad SDK is added: "plays" through a callback (the app shows a short placeholder) and always rewards. */
+export class StubRewardedAds implements RewardedAds {
+  constructor(private play: (placement: HintKind) => Promise<boolean>) {}
+  ready() { return true; }
+  show(placement: HintKind) { return this.play(placement); }
+}
+
+const KEY = 'crystalien.hints.v1';
+
+interface Storage { getItem(k: string): string | null; setItem(k: string, v: string): void }
+
+export class HintWallet {
+  private counts: HintCounts;
+
+  constructor(private ads: RewardedAds, private store: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null) {
+    this.counts = { ...STARTING_HINTS };
+    try {
+      const saved = JSON.parse(this.store?.getItem(KEY) ?? 'null');
+      if (saved && typeof saved.eliminate === 'number' && typeof saved.alien === 'number') this.counts = { eliminate: saved.eliminate, alien: saved.alien };
+    } catch { /* corrupt or blocked storage: keep the starting hints */ }
+  }
+
+  count(kind: HintKind) { return this.counts[kind]; }
+
+  /** Spends one hint. Returns false (and spends nothing) when the player has none. */
+  spend(kind: HintKind): boolean {
+    if (this.counts[kind] <= 0) return false;
+    this.counts[kind]--;
+    this.save();
+    return true;
+  }
+
+  /** Gives one back (the hint turned out to have nothing to do). */
+  refund(kind: HintKind) { this.counts[kind]++; this.save(); }
+
+  adReady() { return this.ads.ready(); }
+
+  /** Plays a rewarded ad for this hint type. On a full watch, adds the reward and returns true. */
+  async earn(kind: HintKind): Promise<boolean> {
+    if (!this.ads.ready()) return false;
+    const ok = await this.ads.show(kind);
+    if (ok) { this.counts[kind] += HINTS_PER_AD[kind]; this.save(); }
+    return ok;
+  }
+
+  private save() {
+    try { this.store?.setItem(KEY, JSON.stringify(this.counts)); } catch { /* private mode */ }
+  }
+}

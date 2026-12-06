@@ -3,12 +3,15 @@
 import { drawName, nameWidth } from './ui/title';
 import { BoardGestures } from './game/gesture';
 import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playtest';
+import { alienHint, eliminateHint, type HintKind } from './game/hints';
 import { lessonStep } from './game/lesson';
+import { HINTS_PER_AD, HintWallet, StubRewardedAds } from './game/wallet';
 import { MAX_MISSES, PuzzleState, type Group } from './game/state';
 import { haptic } from './platform/haptics';
 import { CAMPAIGN as LEVELS } from './puzzle/campaign';
 import { COLORS, colorsOf } from './puzzle/rules';
 import { BoardView, FINISH_MS, FOUND_MS, MISS_MS } from './render/boardView';
+import { drawAlien } from './render/crystal';
 import { preloadGems } from './render/gems';
 import { BoardInput } from './ui/input';
 import { Swatches } from './ui/swatches';
@@ -42,6 +45,10 @@ export class App {
   private step = 0;
   private warnKey = '';
   private idleTimer = 0;
+  /** Hint inventory. Rewarded ads are stubbed: swap StubRewardedAds for a real SDK adapter. */
+  readonly wallet = new HintWallet(new StubRewardedAds((kind) => this.playAdPlaceholder(kind)));
+  /** A hint explanation is on show in the lesson line (until the lesson moves on or the board changes). */
+  private tipShown = false;
 
   constructor() {
     this.view = new BoardView($<HTMLCanvasElement>('board'));
@@ -85,6 +92,9 @@ export class App {
       logEvent({ type: 'replay', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
       this.load(this.index);
     });
+    $('btnEliminate').addEventListener('click', () => this.hint('eliminate'));
+    $('btnAlien').addEventListener('click', () => this.hint('alien'));
+    this.paintAlienIcon();
     $('wordmark').addEventListener('click', () => this.wordmarkTap());
     $('ptClose').addEventListener('click', () => { $('playtest').hidden = true; });
     $('ptCopy').addEventListener('click', () => {
@@ -126,6 +136,8 @@ export class App {
     this.step = 0;
     this.warnKey = '';
     $('boardHint').textContent = '';
+    $('boardHint').classList.remove('tip');
+    this.tipShown = false;
     this.view.resetFx();
     this.view.setSize(LEVELS[i].n);
     this.swatches.setColors(colorsOf(LEVELS[i].colors));
@@ -145,6 +157,7 @@ export class App {
   private onReveal(cell: number, result: 'found' | 'empty' | 'ignored') {
     const st = this.state;
     if (result === 'found') {
+      this.view.clearGlow(cell);
       this.view.play('found', cell);
       haptic('record');
       logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
@@ -185,12 +198,13 @@ export class App {
     haptic('levelup');
     this.wake();
     const ms = Math.round((st.finishedAt ?? performance.now()) - st.startedAt);
-    logEvent({ type: 'finish', board: st.board.id, ms, misses: st.missCount, undos: this.undos });
+    logEvent({ type: 'finish', board: st.board.id, ms, misses: st.missCount, undos: this.undos, hints: st.hintsUsed });
     this.endTimer = window.setTimeout(() => {
       const secs = Math.round(ms / 1000);
       const time = secs >= 60 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${secs}s`;
       const miss = st.missCount === 0 ? 'no misses' : st.missCount === 1 ? '1 miss' : `${st.missCount} misses`;
-      $('finishStats').textContent = `${st.board.name} · ${time} · ${miss}`;
+      const hints = st.hintsUsed === 0 ? '' : st.hintsUsed === 1 ? ' · 1 hint' : ` · ${st.hintsUsed} hints`;
+      $('finishStats').textContent = `${st.board.name} · ${time} · ${miss}${hints}`;
       $('finishKicker').textContent = `All ${st.n} found`;
       $('btnNext').textContent = this.index === LEVELS.length - 1 ? 'BACK TO LEVEL 1' : 'NEXT PUZZLE';
       $('finish').hidden = false;
@@ -219,12 +233,13 @@ export class App {
     const next = lessonStep(st.board, st, this.selected, this.step);
     const hint = $('boardHint');
     if (next !== this.step || !hint.textContent) {
+      hint.classList.remove('tip'); this.tipShown = false;
       if (next !== this.step) logEvent({ type: 'lesson', board: st.board.id, step: next, found: st.foundCount, misses: st.missCount });
       this.step = next;
       hint.textContent = lesson[next].text;
       hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash');
     }
-    hint.classList.toggle('after', !lesson[this.step].until && st.foundCount > 0);
+    hint.classList.toggle('after', !this.tipShown && !lesson[this.step].until && st.foundCount > 0);
     hint.classList.toggle('boss', LEVELS[this.index].boss && this.step === 0);
 
     // Gentle cue for a group with no possible alien left (from the visible board only).
@@ -239,6 +254,114 @@ export class App {
       if (groups.length) logEvent({ type: 'empty-group', board: st.board.id, groups: key });
     }
     $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo;
+    for (const kind of ['eliminate', 'alien'] as const) {
+      const id = kind === 'eliminate' ? 'Eliminate' : 'Alien';
+      const n = this.wallet.count(kind);
+      const badge = $(`cnt${id}`);
+      badge.textContent = n > 0 ? String(n) : 'AD';
+      badge.classList.toggle('ad', n <= 0);
+      const btn = $<HTMLButtonElement>(`btn${id}`);
+      btn.disabled = st.over;
+      btn.setAttribute('aria-label', `${id} hint, ${n > 0 ? `${n} left` : 'watch a video to earn one'}`);
+    }
+  }
+
+  // ---- hints ----
+
+  /** A hint button: use one if the player has it, otherwise offer a rewarded video, then use the hint it earned. */
+  private async hint(kind: HintKind) {
+    this.gestures.flush();
+    const st = this.state;
+    if (st.over) return;
+    if (!this.hasWork(kind)) { this.toast(kind === 'eliminate' ? 'Nothing left to cross out. Reveal an alien!' : 'Every alien is found.'); return; }
+    if (this.wallet.count(kind) <= 0) {
+      logEvent({ type: 'hint-ad-offer', board: st.board.id, kind });
+      const earned = await this.offerAd(kind);
+      logEvent({ type: 'hint-ad', board: st.board.id, kind, earned });
+      if (!earned || this.state !== st || st.over) { this.syncHud(); return; }
+    }
+    if (!this.wallet.spend(kind)) return;
+    if (kind === 'eliminate') this.useEliminate(); else this.useAlien();
+    logEvent({ type: 'hint', board: st.board.id, kind, found: st.foundCount, left: this.wallet.count(kind) });
+    this.syncHud(); this.wake();
+  }
+
+  /** The hint would do something on this board right now (so the player never pays for nothing). */
+  private hasWork(kind: HintKind) {
+    return kind === 'eliminate' ? eliminateHint(this.state) !== null : alienHint(this.state) !== null;
+  }
+
+  private useEliminate() {
+    const st = this.state;
+    const h = eliminateHint(st);
+    if (!h) { this.wallet.refund('eliminate'); return; }
+    const changed = st.hintMarks(h.cells);
+    const now = performance.now();
+    changed.forEach((c, i) => { this.view.play('mark', c, now); this.view.play('hint', c, now + i * 35); });
+    if (h.focus !== undefined) { this.view.play('point', h.focus, now); if (!changed.length) st.hintPointed(); }
+    haptic('select');
+    this.showTip(h.text);
+  }
+
+  private useAlien() {
+    const st = this.state;
+    const cell = alienHint(st);
+    if (cell === null || !st.hintReveal(cell)) { this.wallet.refund('alien'); return; }
+    this.view.clearGlow(cell);
+    this.view.play('found', cell);
+    this.view.play('hint', cell);
+    haptic('record');
+    logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
+    this.showTip('An alien was hiding here. Cross out its row, column, color and the tiles touching it.');
+    if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
+  }
+
+  /** Shows a hint's explanation in the lesson line. */
+  private showTip(text: string) {
+    const el = $('boardHint');
+    el.textContent = text;
+    el.classList.remove('after', 'boss', 'flash'); void el.offsetWidth;
+    el.classList.add('tip', 'flash');
+    this.tipShown = true;
+  }
+
+  /** Asks whether to watch a rewarded video for this hint type. Resolves true once the reward is earned. */
+  private offerAd(kind: HintKind): Promise<boolean> {
+    const name = kind === 'eliminate' ? 'Eliminate' : 'Alien';
+    $('adKicker').textContent = `Out of ${name} hints`;
+    $('adTitle').textContent = 'Watch a short video?';
+    const got = HINTS_PER_AD[kind];
+    $('adNote').textContent = `Watch to earn ${got} ${name} hint${got === 1 ? '' : 's'}. It's used right away.`;
+    $('adPlay').hidden = true;
+    $('adWatch').hidden = false; $('adCancel').hidden = false;
+    $('adSheet').hidden = false;
+    return new Promise((resolve) => {
+      const done = (v: boolean) => { $('adWatch').onclick = null; $('adCancel').onclick = null; $('adSheet').hidden = true; resolve(v); };
+      $('adCancel').onclick = () => done(false);
+      $('adWatch').onclick = () => { this.wallet.earn(kind).then(done, () => done(false)); };
+    });
+  }
+
+  /** Stub "ad": a two-second placeholder with a progress bar, standing in for a rewarded video. */
+  private playAdPlaceholder(_kind: HintKind): Promise<boolean> {
+    $('adWatch').hidden = true; $('adCancel').hidden = true;
+    $('adPlay').hidden = false;
+    $('adTitle').textContent = 'Video playing';
+    const bar = $('adBar');
+    bar.style.transition = 'none'; bar.style.width = '0';
+    void bar.offsetWidth;
+    bar.style.transition = 'width 2000ms linear'; bar.style.width = '100%';
+    return new Promise((resolve) => window.setTimeout(() => resolve(true), 2050));
+  }
+
+  private paintAlienIcon() {
+    const c = $<HTMLCanvasElement>('icoAlien');
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const size = 26;
+    c.width = size * dpr; c.height = size * dpr;
+    const g = c.getContext('2d')!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawAlien(g, size / 2, size * 0.92, size * 0.78, 1);
   }
 
   private warnText(groups: Group[]) {
