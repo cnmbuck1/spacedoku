@@ -3,7 +3,8 @@
 import { drawName, nameWidth } from './ui/title';
 import { BoardGestures } from './game/gesture';
 import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playtest';
-import { alienHint, eliminateHint, trickyMarks, type HintKind, type MarkSkill } from './game/hints';
+import { alienHint, eliminateHint, trickyMarks, type HintKind } from './game/hints';
+import { PraisePolicy } from './game/praise';
 import { lessonStep } from './game/lesson';
 import { HINTS_PER_AD, HintWallet, StubRewardedAds } from './game/wallet';
 import { MAX_MISSES, PuzzleState, type Group } from './game/state';
@@ -16,13 +17,9 @@ import { preloadGems } from './render/gems';
 import { BoardInput } from './ui/input';
 import { Swatches } from './ui/swatches';
 
-/** Affirmations for a tricky X, by the technique it took. Short, and never the same twice in a row. */
-const PRAISE: Record<MarkSkill, string[]> = {
-  lock: ['Sharp eye!', 'Nice read!', 'Clean logic!', 'Spot on!'],
-  touch: ['Smart! They\'d touch', 'Nice squeeze!', 'Good spacing logic!'],
-  set: ['Brilliant!', 'Big-brain move!', 'Master logic!'],
-  contradiction: ['Genius!', 'Deep thinking!', 'Galaxy brain!'],
-};
+type PraiseStyle = 'glass' | 'spark' | 'alien';
+/** The look of an affirmation (see showPraise). */
+const PRAISE_STYLE: PraiseStyle = 'alien';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -61,8 +58,7 @@ export class App {
   readonly wallet = new HintWallet(new StubRewardedAds((kind) => this.playAdPlaceholder(kind)));
   /** X's the player placed in the drag under way (judged for an affirmation when it ends). */
   private strokeMarks: number[] = [];
-  private lastPraise = '';
-  private praiseAt = -Infinity;
+  private readonly praise = new PraisePolicy();
 
   constructor() {
     this.view = new BoardView($<HTMLCanvasElement>('board'));
@@ -158,6 +154,7 @@ export class App {
     $('boardHint').textContent = '';
     this.hideTip();
     this.strokeMarks = [];
+    this.praise.reset();
     this.view.resetFx();
     this.view.setSize(LEVELS[i].n);
     this.swatches.setColors(colorsOf(LEVELS[i].colors));
@@ -358,15 +355,32 @@ export class App {
   /** A short cheer when the player's own X's needed real logic. Never for cleanup or lucky guesses. */
   private affirm(cells: number[]) {
     const skill = trickyMarks(this.state, cells);
-    if (!skill) return;
-    const now = performance.now();
-    if (now - this.praiseAt < 1800) return;
-    const pool = PRAISE[skill].filter((t) => t !== this.lastPraise);
-    const text = pool[Math.floor(Math.random() * pool.length)];
-    this.lastPraise = text; this.praiseAt = now;
-    this.float(cells[cells.length - 1], text, 'praise');
-    haptic('record');
+    const text = this.praise.pick(skill, performance.now());
+    if (!text || !skill) return;
+    this.showPraise(cells[cells.length - 1], text);
+    haptic('select');
     logEvent({ type: 'praise', board: this.state.board.id, skill, cells: cells.length });
+  }
+
+  /**
+   * Shows an affirmation in one of three looks (PRAISE_STYLE, or 'crystalien.praiseStyle' in localStorage for
+   * comparing): 'glass' a dark glass chip with an ice-blue rim, 'spark' sparkles from the tile with glowing text,
+   * 'alien' a tiny alien in a speech bubble.
+   */
+  private showPraise(cell: number, text: string) {
+    let style: PraiseStyle = PRAISE_STYLE;
+    try { const s = localStorage.getItem('crystalien.praiseStyle'); if (s === 'glass' || s === 'spark' || s === 'alien') style = s; } catch { /* default */ }
+    const el = this.float(cell, text, 'praise', style);
+    if (style === 'spark') { this.view.play('sparkle', cell); this.wake(); }
+    if (style === 'alien') {
+      const c = document.createElement('canvas');
+      const dpr = Math.min(3, window.devicePixelRatio || 1), size = 24;
+      c.width = size * dpr; c.height = size * dpr; c.className = 'praise-alien';
+      const g = c.getContext('2d')!;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawAlien(g, size / 2, size * 0.95, size * 0.8, 1, 0, { smile: 1 });
+      el.prepend(c);
+    }
   }
 
   /** Asks whether to watch a rewarded video for this hint type. Resolves true once the reward is earned. */
@@ -415,17 +429,18 @@ export class App {
     return `No candidates left ${where}${more}. Check your marks.`;
   }
 
-  private float(cell: number, text: string, kind: 'miss' | 'hint' | 'praise') {
+  private float(cell: number, text: string, kind: 'miss' | 'hint' | 'praise', variant = ''): HTMLElement {
     const p = this.view.cellCenter(cell);
     const el = document.createElement('div');
-    el.className = `float ${kind}`;
-    el.textContent = text;
+    el.className = `float ${kind} ${variant}`.trim();
+    const span = document.createElement('span'); span.textContent = text; el.append(span);
     const layer = $('floatLayer');
     const w = layer.clientWidth;
     el.style.left = `${Math.min(w - 80, Math.max(80, p.x))}px`;
     el.style.top = `${p.y - this.view.geom.pitch * 0.75}px`;
     layer.append(el);
-    window.setTimeout(() => el.remove(), kind === 'praise' ? 1550 : 950);
+    window.setTimeout(() => el.remove(), kind === 'praise' ? 1750 : 950);
+    return el;
   }
 
   /** The "Boss level" banner over the board as a boss opens. It fades by itself and never blocks a tap. */

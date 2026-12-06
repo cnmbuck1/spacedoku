@@ -27,8 +27,8 @@ const HILITE = '#5CF2FF';
 /** The empty-group cue: a soft amber, so it reads as "check this" rather than as a miss. */
 const WARN = '#FFB547';
 
-interface Fx { kind: 'found' | 'miss' | 'mark' | 'unmark' | 'hint' | 'point'; cell: number; start: number }
-const FX_MS: Record<Fx['kind'], number> = { found: FOUND_MS, miss: MISS_MS, mark: MARK_MS, unmark: MARK_MS, hint: HINT_MS, point: POINT_MS };
+interface Fx { kind: 'found' | 'miss' | 'mark' | 'unmark' | 'hint' | 'point' | 'sparkle'; cell: number; start: number }
+const FX_MS: Record<Fx['kind'], number> = { found: FOUND_MS, miss: MISS_MS, mark: MARK_MS, unmark: MARK_MS, hint: HINT_MS, point: POINT_MS, sparkle: 900 };
 
 const ease = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
@@ -180,7 +180,7 @@ export class BoardView {
     if (!this.bg || this.bgKey !== colors) this.paintBackground(colors);
     g.drawImage(this.bg!, 0, 0, this.w, this.h);
     this.fx = this.fx.filter((f) => now - f.start < FX_MS[f.kind]);
-    const fxOf = (cell: number) => this.fx.find((f) => f.cell === cell && f.kind !== 'hint' && f.kind !== 'point');
+    const fxOf = (cell: number) => this.fx.find((f) => f.cell === cell && f.kind !== 'hint' && f.kind !== 'point' && f.kind !== 'sparkle');
     const { x: gx, y: gy, pitch: p, n } = this.geom;
     const useGems = gemsReady();
     const rect = gemRect(p);
@@ -288,6 +288,18 @@ export class BoardView {
 
     // Hint glow: a cyan ring that swells and fades on each tile a hint changed; a slow pulse on a tile it points at.
     for (const f of this.fx) {
+      if (f.kind === 'sparkle') {
+        // An affirmation: a soft ring and a burst of ice-blue sparkles from the tile.
+        const k = clamp01((now - f.start) / 900);
+        const cx = gx + (colOf(f.cell, n) + 0.5) * p, cy = gy + (rowOf(f.cell, n) + 0.5) * p;
+        g.save();
+        g.strokeStyle = rgba(HINT_GLOW, 0.7 * (1 - k)); g.lineWidth = Math.max(1.5, p * 0.05);
+        g.shadowColor = rgba(HINT_GLOW, 0.8); g.shadowBlur = p * 0.25;
+        g.beginPath(); g.arc(cx, cy, p * (0.3 + 0.55 * ease(k)), 0, Math.PI * 2); g.stroke();
+        g.restore();
+        this.sparkles(g, cx, cy, p * 1.25, k, '#BDF7FF', f.cell);
+        continue;
+      }
       if (f.kind !== 'hint' && f.kind !== 'point') continue;
       const t = now - f.start;
       if (t < 0) continue;
