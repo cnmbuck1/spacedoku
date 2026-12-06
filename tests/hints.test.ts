@@ -139,3 +139,20 @@ describe('affirmations (trickyMarks)', () => {
     expect(trickyMarks(st, [guess])).toBeNull();
   });
 });
+
+describe('short hint lines', () => {
+  it('are about ten words and never name row or column numbers, across the whole campaign', () => {
+    let longest = 0;
+    for (let i = 0; i < CAMPAIGN.length; i++) {
+      const st = new PuzzleState(CAMPAIGN[i], () => 0);
+      for (let guard = 0; guard < 400 && !st.complete; guard++) {
+        const h = eliminateHint(st)!;
+        expect(h.text, `${st.board.id}: ${h.text}`).not.toMatch(/\d{2,}|(row|column) \d/);
+        longest = Math.max(longest, h.text.split(/\s+/).length);
+        st.hintMarks(h.cells);
+        if (h.focus !== undefined) st.reveal(h.focus);
+      }
+    }
+    expect(longest).toBeLessThanOrEqual(13);
+  });
+});

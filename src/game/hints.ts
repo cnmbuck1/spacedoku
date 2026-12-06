@@ -11,7 +11,7 @@
 // player went wrong. A hint never costs a miss and never touches the undo stack.
 
 import { deduce, type Step } from '../puzzle/deduce';
-import { cellName, colOf, neighbours8, rowOf } from '../puzzle/rules';
+import { COLORS, colOf, neighbours8, rowOf } from '../puzzle/rules';
 import type { Group, PuzzleState } from './state';
 
 export type HintKind = 'eliminate' | 'alien';
@@ -23,8 +23,10 @@ export interface EliminateHint {
   focus?: number;
   /** Player-facing explanation of why these tiles can't hide an alien. */
   text: string;
-  /** Rows, columns or colors the reasoning is about, to outline on the board. */
+  /** Rows, columns or colors the reasoning is about (they pulse on the board). */
   why: Group[];
+  /** Rows, columns or colors being cleared (outlined), when that differs from `why`. */
+  where?: Group[];
   /** The deducer technique used, or 'cleanup' / 'fallback'. */
   kind: Step['kind'] | 'cleanup' | 'fallback';
 }
@@ -58,9 +60,7 @@ export function eliminateHint(st: PuzzleState): EliminateHint | null {
   if (clean.length) {
     return {
       kind: 'cleanup', cells: clean, why: [],
-      text: clean.length === 1
-        ? 'This tile shares a row, column or color with a found alien, or touches one. That group already has its alien, and aliens never touch, so it is empty.'
-        : 'Each of these shares a row, column or color with a found alien, or touches one. Those groups already have their alien, and aliens never touch, so these are all empty.',
+      text: 'A found alien rules out its row, column, color and neighbors.',
     };
   }
   const { n } = st;
@@ -71,16 +71,9 @@ export function eliminateHint(st: PuzzleState): EliminateHint | null {
     const cells = step.eliminate.filter(unmarked).sort((a, b) => a - b);
     if (step.kind === 'single' && step.place !== undefined) {
       // A forced alien: cross out what it rules out, and point at it so the player reveals it themselves.
-      const lead = step.text.split(', at ')[0];
-      const at = cellName(step.place, n);
-      return {
-        kind: 'single', cells, focus: step.place, why: step.why ?? [],
-        text: cells.length
-          ? `${lead}, at ${at}, so its alien must be there. That alien's row, column, color and touching tiles can't hold another one, so they're crossed out. Double-tap ${at} to reveal it.`
-          : `${lead}, at ${at}, so its alien must be there. Double-tap it to reveal it.`,
-      };
+      return { kind: 'single', cells, focus: step.place, why: step.why ?? [], text: shortText(step) };
     }
-    if (cells.length) return { kind: step.kind, cells, text: step.text, why: step.why ?? [] };
+    if (cells.length) return { kind: step.kind, cells, text: shortText(step), why: step.why ?? [], where: step.where };
   }
   // The deducer stalled (should not happen on a validated board): cross out a few safe tiles in the tightest group.
   const aliens = new Set(st.board.creatures);
@@ -90,6 +83,41 @@ export function eliminateHint(st: PuzzleState): EliminateHint | null {
   for (const c of safe) byRow.set(rowOf(c, n), [...(byRow.get(rowOf(c, n)) ?? []), c]);
   const pick = [...byRow.values()].sort((a, b) => a.length - b.length)[0].slice(0, 3);
   return { kind: 'fallback', cells: pick, why: [], text: `${pick.length === 1 ? 'This tile has' : 'These tiles have'} no alien under ${pick.length === 1 ? 'it' : 'them'}.` };
+}
+
+/** "Orange", "this row" or "this column", for the short hint lines (never row or column numbers). */
+function groupName(g: Group | undefined, the = 'this'): string {
+  if (!g) return 'this group';
+  return g.type === 'color' ? COLORS[g.index].name : `${the} ${g.type === 'row' ? 'row' : 'column'}`;
+}
+const plural = (g: Group | undefined) => (!g ? 'groups' : g.type === 'color' ? 'colors' : g.type === 'row' ? 'rows' : 'columns');
+
+/**
+ * About ten words, pointing at what's lit on the board rather than naming row or column numbers. The reason group
+ * pulses and the crossed-out tiles flash, so the line only has to say how they connect.
+ */
+export function shortText(step: Step): string {
+  const x = step.why?.[0], y = step.where?.[0];
+  switch (step.kind) {
+    case 'single':
+      return x?.type === 'color'
+        ? `Only one ${COLORS[x.index].name} tile left. Its alien is here!`
+        : `Only one open tile in ${groupName(x)}. Its alien is here!`;
+    case 'lock':
+      if (x?.type === 'color') return `Every open ${COLORS[x.index].name} tile is in ${groupName(y)}. The rest is empty.`;
+      if (y?.type === 'color') return `This ${x?.type === 'row' ? 'row' : 'column'}'s alien must be ${COLORS[y.index].name}. Other ${COLORS[y.index].name} tiles are empty.`;
+      return `This ${x?.type === 'row' ? 'row' : 'column'} fits inside ${groupName(y, 'that')}. The rest is empty.`;
+    case 'set': {
+      const k = step.k ?? 2;
+      return `These ${k} ${plural(x)} fill these ${k} ${plural(y)}. The rest is empty.`;
+    }
+    case 'touch':
+      return x?.type === 'color'
+        ? `An alien here would touch every open ${COLORS[x.index].name} tile.`
+        : `An alien here would touch every open tile in ${groupName(x)}.`;
+    case 'contradiction':
+      return `An alien here would leave ${groupName(x)} nowhere to go.`;
+  }
 }
 
 /** The alien the Alien hint reveals: the next one the deducer finds from the player's position. */
