@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.cnmbuckstudios.spacedoku',
-  appName: 'Spacedoku',
+  appId: 'com.cnmbuckstudios.crystalien',
+  appName: 'Crystalien',
   webDir: 'dist',
   backgroundColor: '#0A1019',
   ios: {
