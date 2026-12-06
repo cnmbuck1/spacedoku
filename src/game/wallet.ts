@@ -59,6 +59,12 @@ export class HintWallet {
   /** Gives one back (the hint turned out to have nothing to do). */
   refund(kind: HintKind) { this.counts[kind]++; this.save(); }
 
+  /** Adds free hints (the Daily Puzzle's gift). */
+  grant(gift: Partial<HintCounts>) {
+    for (const k of ['eliminate', 'alien'] as const) this.counts[k] += Math.max(0, gift[k] ?? 0);
+    this.save();
+  }
+
   adReady() { return this.ads.ready(); }
 
   /** Plays a rewarded ad for this hint type. On a full watch, adds the reward and returns true. */

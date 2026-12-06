@@ -17,12 +17,14 @@
     "ios:sync": "npm run build && npx cap sync ios",
     "ios:open": "npx cap open ios",
     "catalog": "rolldown tools/catalog.ts -f esm -p node -o node_modules/.cache/spacedoku/catalog.mjs --logLevel silent && node node_modules/.cache/spacedoku/catalog.mjs",
-    "search": "rolldown tools/search.ts -f esm -p node -o node_modules/.cache/spacedoku/search.mjs --logLevel silent && node node_modules/.cache/spacedoku/search.mjs"
+    "search": "rolldown tools/search.ts -f esm -p node -o node_modules/.cache/spacedoku/search.mjs --logLevel silent && node node_modules/.cache/spacedoku/search.mjs",
+    "daily": "rolldown tools/daily.ts -f esm -p node -o node_modules/.cache/spacedoku/daily.mjs --logLevel silent && node node_modules/.cache/spacedoku/daily.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.0",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/ios": "^8.6.0",
+    "@capacitor/share": "^8.0.3",
     "three": "^0.187.0"
   },
   "devDependencies": {

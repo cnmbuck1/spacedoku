@@ -10,7 +10,12 @@ import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement } from './g
 import { Streak, isMilestone } from './game/streak';
 import { MAX_MISSES, PuzzleState, type Group } from './game/state';
 import { haptic } from './platform/haptics';
-import { CAMPAIGN as LEVELS } from './puzzle/campaign';
+import { CAMPAIGN as LEVELS, type CampaignLevel } from './puzzle/campaign';
+import { DAILY_EPOCH, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
+import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
+import { formatTime, shareResult } from './game/dailyShare';
+import { shareText } from './platform/share';
+import type { HintCounts } from './game/wallet';
 import { COLORS, colorsOf } from './puzzle/rules';
 import { BoardView, FINISH_MS, FOUND_MS, MISS_MS } from './render/boardView';
 import { drawAlien } from './render/crystal';
@@ -36,6 +41,27 @@ function savedLevel(): number {
     const num = Number(localStorage.getItem(SAVE_NUM_KEY));
     return num >= 1 && num <= LEVELS.length ? num - 1 : 0;
   } catch { return 0; }
+}
+
+/** "+1 Hint", "+1 Reveal and 2 Hints". */
+function giftText(g: HintCounts) {
+  const parts: string[] = [];
+  if (g.alien) parts.push(`${g.alien} Reveal${g.alien > 1 ? 's' : ''}`);
+  if (g.eliminate) parts.push(`${g.eliminate} Hint${g.eliminate > 1 ? 's' : ''}`);
+  return parts.length === 2 ? `${parts[0]} and ${parts[1]}` : `a free ${parts[0].replace(/^1 /, '')}`;
+}
+
+/** Gift chips: "+1 Hint", "+1 Reveal" in the crystal style. */
+function giftChips(g: HintCounts, big = false): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  for (const [k, name] of [['alien', 'Reveal'], ['eliminate', 'Hint']] as const) {
+    if (!g[k]) continue;
+    const c = document.createElement('span');
+    c.className = `gift-chip ${k}${big ? ' big' : ''}`;
+    c.textContent = `+${g[k]} ${name}${g[k] > 1 ? 's' : ''}`;
+    out.push(c);
+  }
+  return out;
 }
 
 export class App {
@@ -64,6 +90,17 @@ export class App {
   /** X's the player placed in the drag under way (judged for an affirmation when it ends). */
   private strokeMarks: number[] = [];
   private readonly praise = new PraisePolicy();
+  /** Daily Puzzle results, streak and gifts. */
+  readonly daily = new DailyProgress();
+  /** The Daily being played, or null in the campaign (this.index stays on the campaign level meanwhile). */
+  private dailyLvl: DailyLevel | null = null;
+  /** This attempt, in order, for the Daily's share line: f found, x miss, h Hint, r Reveal. */
+  private tl = '';
+  /** Month on show in the Daily calendar. */
+  private calMonth = { y: 0, m: 0 };
+
+  /** The board on screen: the Daily, or the campaign level. */
+  get level(): CampaignLevel | DailyLevel { return this.dailyLvl ?? LEVELS[this.index]; }
   /** Idle nudge toward Hint: timer, and whether the player has moved this attempt. */
   private idleNudgeTimer = 0;
   private nudgeHideTimer = 0;
@@ -102,6 +139,13 @@ export class App {
     });
     $('btnRestart').addEventListener('click', () => {
       const st = this.state;
+      if (this.dailyLvl) {
+        // A restart after a miss counts as a try on the Daily's result.
+        if (st.missCount > 0 && !st.complete) this.daily.addTry(this.dailyLvl.daily.day);
+        logEvent({ type: 'restart', board: st.board.id, found: st.foundCount });
+        this.reload();
+        return;
+      }
       // A restart after a miss counts as a loss (so it can't dodge one); before any miss it's free.
       const lost = st.missCount > 0 && !st.complete && this.streak.count > 0 ? this.streak.count : 0;
       logEvent({ type: 'restart', board: st.board.id, found: st.foundCount, streakLost: lost });
@@ -111,17 +155,29 @@ export class App {
     });
     $('btnRetry').addEventListener('click', () => {
       logEvent({ type: 'retry', board: this.state.board.id, streakLost: this.streak.atRisk });
-      this.load(this.index);
+      this.reload();
     });
     $('btnNext').addEventListener('click', () => {
       logEvent({ type: 'next', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
-      this.load((this.index + 1) % LEVELS.length);
+      // After the Daily, back to the campaign level the player was on.
+      this.load(this.dailyLvl ? this.index : (this.index + 1) % LEVELS.length);
     });
     $('btnReplay').addEventListener('click', () => {
       logEvent({ type: 'replay', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
-      this.load(this.index);
+      this.reload();
     });
     $('tipCard').addEventListener('click', () => this.hideTip());
+    $('dailyBtn').addEventListener('click', () => this.openDaily());
+    $('dailyClose').addEventListener('click', () => { $('dailySheet').hidden = true; });
+    $('dailySheet').addEventListener('click', (e) => { if (e.target === $('dailySheet')) $('dailySheet').hidden = true; });
+    $('dailyPlay').addEventListener('click', () => this.playDaily());
+    $('dailyAgain').addEventListener('click', () => this.playDaily());
+    $('calPrev').addEventListener('click', () => this.shiftMonth(-1));
+    $('calNext').addEventListener('click', () => this.shiftMonth(1));
+    $('btnShare').addEventListener('click', () => this.shareDaily());
+    this.paintAlien($<HTMLCanvasElement>('dailyAlien'), 30, { smile: 1 });
+    // A new day while the app sat in the background: refresh the Daily button.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.syncDailyBtn(); });
     $('btnContinue').addEventListener('click', () => this.continueWithAd());
     $('btnEliminate').addEventListener('click', () => this.hint('eliminate'));
     $('btnAlien').addEventListener('click', () => this.hint('alien'));
@@ -158,15 +214,31 @@ export class App {
     preloadGems().then(() => { this.layout(); this.swatches.paint(); });
     this.load(savedLevel());
     this.layout();
+    this.syncDailyBtn();
+    this.promptDaily();
   }
 
-  /** Starts a fresh attempt on board i: board, marks and both counters reset. */
+  /** Starts a fresh attempt on campaign board i: board, marks and both counters reset. */
   load(i: number) {
+    this.dailyLvl = null;
+    this.index = i;
+    this.start();
+    const b = LEVELS[i];
+    try { localStorage.setItem(SAVE_KEY, b.id); localStorage.setItem(SAVE_NUM_KEY, String(b.number)); } catch { /* private mode: start from level 1 next time */ }
+  }
+
+  /** A fresh attempt on the board on screen (campaign level or Daily). */
+  private reload() {
+    if (this.dailyLvl) this.start(); else this.load(this.index);
+  }
+
+  private start() {
+    const b = this.level;
     window.clearTimeout(this.endTimer);
     this.gestures.reset();
     this.streak.settle();
-    this.index = i;
-    this.state = new PuzzleState(LEVELS[i]);
+    this.tl = '';
+    this.state = new PuzzleState(b);
     this.undos = 0;
     this.selected = -1;
     this.step = 0;
@@ -178,18 +250,20 @@ export class App {
     this.movedThisAttempt = false;
     this.activity();
     this.view.resetFx();
-    this.view.setSize(LEVELS[i].n);
-    this.swatches.setColors(colorsOf(LEVELS[i].colors));
+    this.view.setSize(b.n);
+    this.swatches.setColors(colorsOf(b.colors));
     $('finish').hidden = true;
     $('failed').hidden = true;
     $('controls').hidden = false;
-    const b = LEVELS[i];
-    $('boardName').textContent = `${b.number} · ${b.name}`;
+    const daily = this.dailyLvl?.daily;
+    $('boardName').textContent = daily ? `${b.name} · ${shortDate(daily.day)}` : `${b.number} · ${b.name}`;
     $('boardSize').textContent = `${b.n}×${b.n}`;
-    $('boardTag').hidden = !b.boss;
+    const tag = $('boardTag');
+    tag.hidden = !b.boss && !daily;
+    tag.textContent = daily ? `DAILY · ${daily.label.toUpperCase()}` : 'BOSS · HARDER';
+    tag.classList.toggle('daily', !!daily);
     this.view.setBoss(b.boss);
     this.showBossIntro(b.boss);
-    try { localStorage.setItem(SAVE_KEY, b.id); localStorage.setItem(SAVE_NUM_KEY, String(b.number)); } catch { /* private mode: start from level 1 next time */ }
     logEvent({ type: 'start', board: b.id });
     this.syncHud();
     this.wake();
@@ -199,12 +273,14 @@ export class App {
     const st = this.state;
     if (result !== 'ignored') { this.hideTip(); this.movedThisAttempt = true; }
     if (result === 'found') {
+      this.tl += 'f';
       this.view.clearGlow(cell);
       this.view.play('found', cell);
       haptic('record');
       logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
       if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
     } else if (result === 'empty') {
+      this.tl += 'x';
       this.view.play('miss', cell);
       this.float(cell, st.failed ? 'Empty · out of misses' : 'Empty', 'miss');
       haptic('invalid');
@@ -213,7 +289,7 @@ export class App {
       logEvent({ type: 'miss', board: st.board.id, cell, at: m.at, gap: m.gap, found: m.found, misses: st.missCount });
       if (st.failed) {
         logEvent({ type: 'fail', board: st.board.id, ms: m.at, found: st.foundCount });
-        this.streak.lose();
+        if (this.dailyLvl) this.daily.addTry(this.dailyLvl.daily.day); else this.streak.lose();
         // Let the final miss flash and settle into its red X before the Retry card covers the lower board.
         this.endTimer = window.setTimeout(() => this.fail(), MISS_MS + 450);
       }
@@ -241,6 +317,10 @@ export class App {
     haptic('levelup');
     this.wake();
     const ms = Math.round((st.finishedAt ?? performance.now()) - st.startedAt);
+    if (this.dailyLvl) { this.finishDaily(ms); return; }
+    $('finishGift').hidden = true; $('finishDailyNote').hidden = true; $('btnShare').hidden = true;
+    $('btnNext').className = 'btn btn-primary'; $('btnReplay').hidden = false;
+    $('finishTitle').textContent = 'Board cleared';
     const won = this.streak.win();
     logEvent({ type: 'finish', board: st.board.id, ms, misses: st.missCount, undos: this.undos, hints: st.hintsUsed, streak: won.count, continues: st.continues });
     this.endTimer = window.setTimeout(() => {
@@ -265,7 +345,7 @@ export class App {
     // The board stays fully visible (with every red X); the Retry bar takes the controls' place.
     $('failStats').textContent = `${st.board.name} · found ${st.foundCount} of ${st.n}`;
     // A streak on the line (and no continue used yet this attempt): offer a video to keep it and play on.
-    const risk = this.streak.atRisk;
+    const risk = this.dailyLvl ? 0 : this.streak.atRisk;
     const offer = risk > 0 && st.continues === 0 && this.ads.ready();
     $('streakSave').hidden = !offer;
     if (offer) {
@@ -344,7 +424,7 @@ export class App {
       hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash');
     }
     hint.classList.toggle('after', !lesson[this.step].until && st.foundCount > 0);
-    hint.classList.toggle('boss', LEVELS[this.index].boss && this.step === 0);
+    hint.classList.toggle('boss', this.level.boss && this.step === 0);
 
     // Gentle cue for a group with no possible alien left (from the visible board only).
     const groups = st.over ? [] : st.emptyGroups();
@@ -401,6 +481,7 @@ export class App {
     const h = eliminateHint(st);
     if (!h) { this.wallet.refund('eliminate'); return; }
     const changed = st.hintMarks(h.cells);
+    this.tl += 'h';
     const now = performance.now();
     // The reason lights up first; then the X's land one by one, each with a tap of haptics.
     const lead = h.why.length ? 500 : 150, step = Math.max(60, Math.min(130, 900 / Math.max(1, changed.length)));
@@ -420,6 +501,7 @@ export class App {
     const st = this.state;
     const cell = alienHint(st);
     if (cell === null || !st.hintReveal(cell)) { this.wallet.refund('alien'); return; }
+    this.tl += 'r';
     this.view.clearGlow(cell);
     this.view.play('found', cell);
     this.view.play('hint', cell);
@@ -489,7 +571,7 @@ export class App {
   private nudge() {
     const st = this.state;
     const blocked = st.over || !this.movedThisAttempt || document.hidden || !$('tipCard').hidden
-      || !$('adSheet').hidden || !$('playtest').hidden || !$('finish').hidden || $('controls').hidden
+      || !$('adSheet').hidden || !$('dailySheet').hidden || !$('playtest').hidden || !$('finish').hidden || $('controls').hidden
       || eliminateHint(st) === null;
     if (blocked) return;
     const has = this.wallet.count('eliminate') > 0;
@@ -554,18 +636,207 @@ export class App {
   }
 
   private paintAlienIcon() {
-    const n = $<HTMLCanvasElement>('nudgeAlien');
-    { const dpr = Math.min(3, window.devicePixelRatio || 1), size = 28;
-      n.width = size * dpr; n.height = size * dpr;
-      const g = n.getContext('2d')!; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawAlien(g, size / 2, size * 0.95, size * 0.8, 1, 0, { smile: 1 }); }
-    const c = $<HTMLCanvasElement>('icoAlien');
+    this.paintAlien($<HTMLCanvasElement>('nudgeAlien'), 28, { smile: 1 }, 0.95, 0.8);
+    this.paintAlien($<HTMLCanvasElement>('icoAlien'), 26);
+  }
+
+  private paintAlien(c: HTMLCanvasElement, size: number, mood?: { smile: number }, base = 0.92, scale = 0.78) {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
-    const size = 26;
     c.width = size * dpr; c.height = size * dpr;
     const g = c.getContext('2d')!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawAlien(g, size / 2, size * 0.92, size * 0.78, 1);
+    drawAlien(g, size / 2, size * base, size * scale, 1, 0, mood);
+  }
+
+  // ---- Daily Puzzle ----
+
+  private today() { return dayNumber(new Date()); }
+
+  /** The header button: a dot while today's Daily is unsolved, and the daily streak once it is 1 or more. */
+  private syncDailyBtn() {
+    const today = this.today();
+    this.daily.check(today);
+    const n = this.daily.streak(today);
+    const done = this.daily.solved(today);
+    $('dailyCount').hidden = n === 0;
+    $('dailyCount').textContent = String(n);
+    $('dailyDot').hidden = done;
+    $('dailyBtn').setAttribute('aria-label', `Daily puzzle${done ? ', solved today' : ', ready'}${n ? `. ${n}-day streak` : ''}`);
+  }
+
+  /** Once a day, on launch, past the first lessons: open the Daily sheet if today's puzzle is waiting. */
+  private promptDaily() {
+    const today = this.today();
+    let last = NaN;
+    try { last = Number(localStorage.getItem('crystalien.dailyPrompt')); } catch { /* ignore */ }
+    if (last === today || this.daily.solved(today) || this.index < 3) return;
+    try { localStorage.setItem('crystalien.dailyPrompt', String(today)); } catch { /* ignore */ }
+    this.openDaily();
+  }
+
+  private openDaily() {
+    this.gestures.flush();
+    const today = this.today();
+    const t = dayDate(today);
+    this.calMonth = { y: t.y, m: t.m };
+    this.renderDaily();
+    $('dailySheet').hidden = false;
+    logEvent({ type: 'daily-open', day: today, solved: this.daily.solved(today) });
+  }
+
+  private renderDaily() {
+    const today = this.today();
+    const clockOk = this.daily.check(today);
+    const lvl = dailyLevel(today);
+    const res = this.daily.result(today);
+    const streak = this.daily.streak(today);
+    $('dailyTitle').textContent = `Daily #${lvl.number}`;
+    $('dailySub').textContent = `${weekdayName(today)}, ${shortDate(today)} · ${lvl.n}×${lvl.n} ${lvl.daily.label}`;
+    $('dailyResult').hidden = !res;
+    $('dailyAgain').hidden = !res;
+    const play = $<HTMLButtonElement>('dailyPlay');
+    if (res) {
+      $('dailyTl').textContent = [...res.tl].map((c) => ({ f: '👽', x: '❌', h: '💡', r: '🔮' } as Record<string, string>)[c] ?? '').join('');
+      $('dailyStats').textContent = `Solved in ${formatTime(res.ms)} · ${res.misses ? `${res.misses} miss${res.misses > 1 ? 'es' : ''}` : 'no misses'}`;
+      play.textContent = 'SHARE RESULT';
+      play.onclick = () => this.shareDaily(today);
+    } else {
+      play.textContent = this.dailyLvl?.daily.day === today && !this.state.over ? 'BACK TO TODAY\'S PUZZLE' : 'PLAY TODAY\'S PUZZLE';
+      play.onclick = null;
+    }
+    const nextGift = giftFor(streak + 1);
+    const now = new Date();
+    const mins = Math.max(1, Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime()) / 60000));
+    const left = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`;
+    $('dailySay').textContent = !clockOk
+      ? 'Your device date looks earlier than your last visit, so today won\'t count toward your streak.'
+      : res ? `Nice solve! A new puzzle lands in ${left}. Come back to keep your streak.`
+      : streak ? `Keep your ${streak}-day streak going! Solve today's puzzle for ${giftText(nextGift)}.`
+      : `A new puzzle every day, the same for every player. Solve it for ${giftText(nextGift)}.`;
+    $('dailyStreakNum').textContent = String(streak);
+    $('dailyBest').textContent = `Best ${Math.max(this.daily.best, streak)}`;
+    $('dailyStreakNum').parentElement!.classList.toggle('on', streak > 0);
+    this.renderCalendar(today);
+    this.renderGifts(streak, !!res);
+  }
+
+  private shiftMonth(d: number) {
+    let { y, m } = this.calMonth;
+    m += d; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; }
+    const t = dayDate(this.today());
+    if (y * 12 + m > t.y * 12 + t.m || y * 12 + m < DAILY_EPOCH.y * 12 + DAILY_EPOCH.m) return;
+    this.calMonth = { y, m };
+    this.renderCalendar(this.today());
+  }
+
+  /** A month of days: solved days hold a crystal, today has a ring, days before Daily #1 and future days are faint. */
+  private renderCalendar(today: number) {
+    const { y, m } = this.calMonth;
+    $('calMonth').textContent = `${monthName(m)} ${y}`;
+    const first = dayOf(y, m, 1);
+    const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const lead = dayDate(first).weekday;
+    const cells: HTMLElement[] = [];
+    for (let i = 0; i < lead; i++) cells.push(document.createElement('span'));
+    for (let d = 1; d <= days; d++) {
+      const day = first + d - 1;
+      const el = document.createElement('span');
+      el.className = 'cal-day';
+      el.textContent = String(d);
+      const solved = this.daily.solved(day);
+      if (solved) el.classList.add('solved');
+      if (day === today) el.classList.add('today');
+      if (day > today || day < 0) el.classList.add('off');
+      else if (!solved && day < today) el.classList.add('missed');
+      // Streak links: a solved day next to another solved day.
+      if (solved && this.daily.solved(day - 1) && dayDate(day).weekday !== 0) el.classList.add('link');
+      el.setAttribute('aria-label', `${shortDate(day)}${solved ? ', solved' : ''}${day === today ? ', today' : ''}`);
+      cells.push(el);
+    }
+    $('calDays').replaceChildren(...cells);
+    const t = dayDate(today);
+    $<HTMLButtonElement>('calNext').disabled = y * 12 + m >= t.y * 12 + t.m;
+    $<HTMLButtonElement>('calPrev').disabled = y * 12 + m <= DAILY_EPOCH.y * 12 + DAILY_EPOCH.m;
+  }
+
+  /** The gift ladder: today's gift, then the next two bigger ones, with how many solves away each is. */
+  private renderGifts(streak: number, solvedToday: boolean) {
+    // The streak day today's solve makes (or made), then the next two days with a bigger gift.
+    const todayDay = solvedToday ? streak : streak + 1;
+    const big1 = nextBigGift(todayDay);
+    const big2 = nextBigGift(big1);
+    const away = (d: number) => { const n = d - todayDay; return n === 1 ? 'Tomorrow' : `In ${n} days`; };
+    const rows: [string, HintCounts, string, boolean][] = [
+      ['Today', giftFor(todayDay), solvedToday ? 'Collected' : 'Solve to collect', solvedToday],
+      [`Day ${big1}`, giftFor(big1), away(big1), false],
+      [`Day ${big2}`, giftFor(big2), away(big2), false],
+    ];
+    $('giftLadder').replaceChildren(...rows.map(([when, g, note, got]) => {
+      const el = document.createElement('div');
+      el.className = `gift${got ? ' got' : ''}${g.alien ? ' big' : ''}`;
+      el.innerHTML = '<span class="gift-when"></span><span class="gift-what"></span><small></small>';
+      el.children[0].textContent = when;
+      el.children[1].replaceChildren(...giftChips(g));
+      el.children[2].textContent = note;
+      return el;
+    }));
+  }
+
+  private playDaily() {
+    const today = this.today();
+    $('dailySheet').hidden = true;
+    // Already on today's Daily and still playing it: just close the sheet.
+    if (this.dailyLvl?.daily.day === today && !this.state.over && !this.state.complete) return;
+    this.dailyLvl = dailyLevel(today);
+    this.start();
+    logEvent({ type: 'daily-start', day: today, board: this.dailyLvl.id });
+  }
+
+  private finishDaily(ms: number) {
+    const st = this.state;
+    const lvl = this.dailyLvl!;
+    const day = lvl.daily.day;
+    const fresh = this.daily.solve(day, {
+      ms, misses: st.missCount, tl: this.tl,
+      hints: [...this.tl].filter((c) => c === 'h').length, reveals: [...this.tl].filter((c) => c === 'r').length,
+    });
+    if (fresh) this.wallet.grant(fresh.gift);
+    const res = this.daily.result(day);
+    logEvent({ type: 'daily-solve', day, ms, misses: st.missCount, counted: !!fresh, streak: res?.streak ?? 0 });
+    this.endTimer = window.setTimeout(() => {
+      $('finishKicker').textContent = `Daily #${lvl.number} · all ${st.n} found`;
+      $('finishTitle').textContent = 'Daily solved!';
+      const miss = st.missCount === 0 ? 'no misses' : st.missCount === 1 ? '1 miss' : `${st.missCount} misses`;
+      $('finishStats').textContent = `${st.n}×${st.n} ${lvl.daily.label} · ${formatTime(ms)} · ${miss}`;
+      $('finishStreak').hidden = true;
+      $('finishNext').hidden = true;
+      $('finishGift').hidden = !fresh;
+      $('finishDailyNote').hidden = !!fresh;
+      if (fresh) {
+        $('finishDailyStreak').textContent = fresh.streak > 1 ? `${fresh.streak}-day streak!` : 'Day 1 of your streak';
+        $('finishGiftChips').replaceChildren(...giftChips(fresh.gift, true));
+        if (fresh.gift.alien) haptic('levelup');
+      } else {
+        $('finishDailyNote').textContent = res ? 'Already solved today. Your first solve is the one that counts.' : 'Your device date looks changed, so this solve doesn\'t count.';
+      }
+      $('btnShare').hidden = !res;
+      $('btnNext').textContent = `BACK TO LEVEL ${LEVELS[this.index].number}`;
+      $('btnNext').className = 'btn btn-secondary';
+      $('btnReplay').hidden = true;
+      this.syncHud();
+      this.syncDailyBtn();
+      $('finish').hidden = false;
+      this.finishShownAt = performance.now();
+    }, FINISH_MS - 250);
+  }
+
+  private async shareDaily(day = this.dailyLvl?.daily.day ?? this.today()) {
+    const res = this.daily.result(day);
+    if (!res) return;
+    const lvl = dailyLevel(day);
+    const how = await shareText(shareResult(lvl.number, lvl.n, lvl.daily.label, res));
+    logEvent({ type: 'daily-share', day, how });
+    if (how === 'copied') this.toast('Result copied. Paste it anywhere!');
   }
 
   private warnText(groups: Group[]) {

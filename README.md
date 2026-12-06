@@ -41,6 +41,17 @@ A wrong reveal leaves a red X. The third miss ends the attempt and offers Retry.
 color's alien is found. If a row, column or color has no possible alien left, it gets a soft amber outline and
 the line under the board says so.
 
+## Daily Puzzle
+
+The calendar button in the header opens the Daily: one board a day, the same for every player, picked from the
+device's local date with no server (`src/puzzle/daily.ts`). Each weekday has a slot, from 7×7 Easy on Monday to
+9×9 Hard on Sunday, filled from a pool of 371 validated boards (`src/puzzle/catalog/daily.json`, built by
+`npm run daily`; a year before any board repeats, none of them a campaign level). Solving it extends the daily
+streak shown on the calendar and gives a gift: +1 Hint every day, +1 Reveal and 2 Hints every 7th day, 3 Reveals
+and 3 Hints every 30th. Share Result opens the share sheet with a Wordle-style emoji line (👽 found, ❌ miss,
+💡 Hint, 🔮 Reveal). A device date set back more than a day records nothing (`src/game/dailyProgress.ts`). The
+Daily never touches the level win streak or the saved campaign level.
+
 Tap the wordmark five times to open the Playtest sheet (level picker, miss and lesson log, copy as JSON).
 
 ## Run it
