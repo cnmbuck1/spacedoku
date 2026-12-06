@@ -14,6 +14,7 @@
     <header class="hud-top">
       <canvas id="wordmark" class="wordmark" role="img" aria-label="Crystalien"></canvas>
       <div class="hud-pills">
+        <button class="pill daily-btn" id="dailyBtn" aria-label="Daily puzzle"><svg class="cal-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><b id="dailyCount" hidden>0</b><i class="daily-dot" id="dailyDot" hidden></i></button>
         <div class="pill streak" id="streakPill" hidden><svg class="shard" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0.8 14.6 7.2 8 19.2 1.4 7.2Z" fill="url(#shardFill)"/><path d="M1.4 7.2h13.2M8 0.8 5.2 7.2 8 19.2 10.8 7.2Z" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.8"/></svg><b id="streakCount">0</b></div>
         <div class="pill misses" id="misses" aria-live="polite">Misses <b>0</b>/3</div>
       </div>
@@ -95,6 +96,12 @@
           <span class="streak-label"><span id="streakText">Streak 2</span><span class="streak-best" id="streakBest" hidden>New best</span></span>
         </div>
         <p class="finish-next" id="finishNext" hidden>★ Next up: a boss level, a little harder than the rest.</p>
+        <div class="daily-gift" id="finishGift" hidden>
+          <span class="daily-gift-streak" id="finishDailyStreak">Day 1</span>
+          <span class="gift-chips" id="finishGiftChips"></span>
+        </div>
+        <p class="sheet-note daily-off" id="finishDailyNote" hidden></p>
+        <button class="btn btn-primary" id="btnShare" hidden>SHARE RESULT</button>
         <button class="btn btn-primary" id="btnNext">NEXT PUZZLE</button>
         <button class="btn btn-secondary" id="btnReplay">REPLAY</button>
       </div>
@@ -109,6 +116,36 @@
         <button class="btn btn-secondary" id="ptCopy">COPY LOG</button>
         <button class="btn btn-ghost" id="ptClear">Clear log</button>
         <button class="btn btn-primary" id="ptClose">DONE</button>
+      </div>
+    </div>
+
+    <div class="sheet" id="dailySheet" hidden>
+      <div class="sheet-card daily-card" role="dialog" aria-labelledby="dailyTitle">
+        <button class="daily-close" id="dailyClose" aria-label="Close">×</button>
+        <p class="finish-kicker">Daily puzzle</p>
+        <div class="daily-top">
+          <div class="daily-top-text">
+            <h2 id="dailyTitle">Daily #1</h2>
+            <p class="sheet-note" id="dailySub"></p>
+          </div>
+          <div class="daily-streakbar">
+            <span class="daily-streak-num" id="dailyStreakNum">0</span>
+            <span class="daily-streak-label"><b id="dailyStreakLabel">day streak</b><small id="dailyBest">Best 0</small></span>
+          </div>
+        </div>
+        <div class="alien-say"><canvas class="alien-say-ico" id="dailyAlien" aria-hidden="true"></canvas><p class="alien-say-text" id="dailySay"></p></div>
+        <div class="daily-result" id="dailyResult" hidden>
+          <span class="daily-tl" id="dailyTl" aria-hidden="true"></span>
+          <span class="daily-stats" id="dailyStats"></span>
+        </div>
+        <button class="btn btn-primary" id="dailyPlay">PLAY TODAY'S PUZZLE</button>
+        <button class="btn btn-ghost" id="dailyAgain" hidden>Play again (just for fun)</button>
+        <div class="cal" id="cal">
+          <div class="cal-head"><button class="cal-nav" id="calPrev" aria-label="Previous month">‹</button><span id="calMonth">December 2026</span><button class="cal-nav" id="calNext" aria-label="Next month">›</button></div>
+          <div class="cal-grid cal-wd" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+          <div class="cal-grid" id="calDays"></div>
+        </div>
+        <div class="gift-ladder" id="giftLadder"></div>
       </div>
     </div>
 

@@ -19,7 +19,11 @@ export type PlaytestEvent =
   | { type: 'lesson'; board: string; step: number; found: number; misses: number }
   | { type: 'empty-group'; board: string; groups: string }
   | { type: 'streak-offer'; board: string; streak: number }
-  | { type: 'streak-ad'; board: string; streak: number; earned: boolean };
+  | { type: 'streak-ad'; board: string; streak: number; earned: boolean }
+  | { type: 'daily-open'; day: number; solved: boolean }
+  | { type: 'daily-start'; day: number; board: string }
+  | { type: 'daily-solve'; day: number; ms: number; misses: number; counted: boolean; streak: number }
+  | { type: 'daily-share'; day: number; how: string };
 
 const KEY = 'spacedoku.playtest.v1';
 const MAX = 2000;
