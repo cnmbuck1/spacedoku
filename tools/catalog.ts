@@ -3,6 +3,9 @@
 //   npm run catalog -- generate --per-size 40 --out src/puzzle/catalog/sample.json
 //   npm run catalog -- validate src/puzzle/catalog/sample.json
 //   npm run catalog -- generate --sizes 9 --per-size 1000 --out /tmp/big.json     (throughput run)
+//   npm run catalog -- generate --counts 8:8,9:10,10:12 --seed 1000 --min-grade 2 --exclude src/puzzle/catalog/sample.json \
+//     --out src/puzzle/catalog/expansion.json                                     (levels 171–200)
+//   npm run catalog -- validate src/puzzle/catalog/expansion.json src/puzzle/catalog/sample.json
 //
 // Every admitted puzzle passed validateRecord (N colors, exhaustive uniqueness, a no-guess path at its grade, the
 // grade below fails) and is not a duplicate (recolor, rotation or mirror) of anything already admitted, including
@@ -11,23 +14,31 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { LEVELS } from '../src/puzzle/boards';
 import { canonicalKey, makeRecord, validateCatalog, validateRecord, type PuzzleRecord } from '../src/puzzle/catalog';
 import { generate } from '../src/puzzle/generate';
-import { SIZES } from '../src/puzzle/rules';
+import { SIZES, parseColorArt } from '../src/puzzle/rules';
 
 const args = process.argv.slice(2);
 const cmd = args[0];
 const opt = (name: string, def: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : def; };
 
 function generateCmd() {
-  const sizes = opt('sizes', SIZES.join(',')).split(',').map(Number);
-  const perSize = Number(opt('per-size', '40'));
+  // --counts 8:8,10:12 sets a count per size; otherwise --sizes with --per-size each.
+  const counts = new Map<number, number>(opt('counts', '')
+    ? opt('counts', '').split(',').map((x) => x.split(':').map(Number) as [number, number])
+    : opt('sizes', SIZES.join(',')).split(',').map((n) => [Number(n), Number(opt('per-size', '40'))]));
   const seedStart = Number(opt('seed', '1'));
   const out = opt('out', 'src/puzzle/catalog/sample.json');
   // Balance the grades: no grade takes more than its share until the others run dry.
   const share = Number(opt('grade-share', '0.4'));
+  // --min-grade 2 skips Intro boards (for late-game packs).
+  const minGrade = Number(opt('min-grade', '1'));
   const seen = new Set(LEVELS.map((l) => canonicalKey(l.colors)));
+  // --exclude other catalogs, so a new pack never repeats a board already in the game.
+  for (const f of opt('exclude', '').split(',').filter(Boolean)) {
+    for (const r of (JSON.parse(readFileSync(f, 'utf8')) as { puzzles: PuzzleRecord[] }).puzzles) seen.add(canonicalKey(parseColorArt(r.art)));
+  }
   const recs: PuzzleRecord[] = [];
   const report: string[] = [];
-  for (const n of sizes) {
+  for (const [n, perSize] of counts) {
     const t0 = Date.now();
     const mine: PuzzleRecord[] = [];
     let tried = 0, unique = 0, dup = 0, rejected = 0, overShare = 0;
@@ -38,6 +49,7 @@ function generateCmd() {
       unique++;
       const rec = makeRecord(grid, seed);
       if (!rec || validateRecord(rec).length) { rejected++; continue; }
+      if (rec.grade < minGrade) { rejected++; continue; }
       const key = canonicalKey(grid);
       if (seen.has(key)) { dup++; continue; }
       const sameGrade = mine.filter((m) => m.grade === rec.grade).length;
@@ -56,8 +68,10 @@ function generateCmd() {
 }
 
 function validateCmd() {
-  const file = args[1] ?? 'src/puzzle/catalog/sample.json';
-  const data = JSON.parse(readFileSync(file, 'utf8')) as { puzzles: PuzzleRecord[] };
+  // Every file named is checked, and duplicates are checked across all of them and the opening pack.
+  const files = args.length > 1 ? args.slice(1) : ['src/puzzle/catalog/sample.json'];
+  const puzzles = files.flatMap((f) => (JSON.parse(readFileSync(f, 'utf8')) as { puzzles: PuzzleRecord[] }).puzzles);
+  const data = { puzzles };
   const pack = LEVELS.map((l) => makeRecord(l.colors, null)!);
   const t0 = Date.now();
   const { errors, bySize } = validateCatalog([...pack, ...data.puzzles]);

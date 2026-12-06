@@ -8,6 +8,7 @@ import { generate } from '../src/puzzle/generate';
 import { colorArt, parseColorArt } from '../src/puzzle/rules';
 
 const sample = JSON.parse(readFileSync('src/puzzle/catalog/sample.json', 'utf8')) as { puzzles: PuzzleRecord[] };
+const expansion = JSON.parse(readFileSync('src/puzzle/catalog/expansion.json', 'utf8')) as { puzzles: PuzzleRecord[] };
 
 describe('duplicates', () => {
   const grid = LEVELS[0].colors;
@@ -62,6 +63,8 @@ describe('generator', () => {
       const seed = sample.puzzles.find((p) => p.n === n)!.seed!;
       expect(colorArt(generate(n, seed)!)).toEqual(sample.puzzles.find((p) => p.n === n && p.seed === seed)!.art);
     }
+    const ten = expansion.puzzles.find((p) => p.n === 10)!;
+    expect(colorArt(generate(10, ten.seed!)!)).toEqual(ten.art);
   });
 });
 
@@ -72,4 +75,14 @@ describe('sample catalog', () => {
     expect(errors).toEqual([]);
     for (const n of [6, 7, 8, 9]) expect(bySize[n].count).toBeGreaterThanOrEqual(20);
   }, 120000);
+});
+
+describe('expansion catalog (levels 171–200)', () => {
+  it('passes every check, uses the 10-color palette on 10×10, and repeats nothing already in the game', () => {
+    const pack = LEVELS.map((l) => makeRecord(l.colors, null)!);
+    const { errors, bySize } = validateCatalog([...pack, ...sample.puzzles, ...expansion.puzzles]);
+    expect(errors).toEqual([]);
+    expect(expansion.puzzles).toHaveLength(30);
+    expect(bySize[10].count).toBeGreaterThanOrEqual(10);
+  }, 240000);
 });

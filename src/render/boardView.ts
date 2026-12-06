@@ -1,6 +1,6 @@
 // Draws the board: BLOQ's Build 8 frame and compartments, BLOQ's gem renders, region boundaries, white marks,
 // red misses, aliens, the swatch highlight, the empty-group cue and the short effects. Works for any N from 6
-// to 9. Reads PuzzleState; never changes it.
+// to 10. Reads PuzzleState; never changes it.
 
 import type { Group, PuzzleState } from '../game/state';
 import { colOf, rowOf } from '../puzzle/rules';
