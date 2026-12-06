@@ -9,21 +9,22 @@ import { solutionCells, solve } from './solver';
  * Difficulty is set by the reasoning a board needs, not by its size. Each grade allows the techniques of the
  * grades below it plus one more. A board's grade is the lowest grade whose techniques finish it with no guessing.
  */
-export type Grade = 1 | 2 | 3 | 4;
-export interface GradeInfo { name: string; maxSet: number; touch: boolean; contradiction: boolean; teaches: string }
+export type Grade = 1 | 2 | 3 | 4 | 5;
+export interface GradeInfo { name: string; maxSet: number; touch: boolean; contradiction: boolean; chain: boolean; teaches: string }
 export const GRADES: Record<Grade, GradeInfo> = {
-  1: { name: 'Intro', maxSet: 0, touch: false, contradiction: false, teaches: 'last open tile of a row, column or color (after crossing out a found alien\'s row, column, color and neighbours)' },
-  2: { name: 'Easy', maxSet: 1, touch: true, contradiction: false, teaches: '+ a color inside one row or column (and the reverse), and a tile that touches every open tile of a group' },
-  3: { name: 'Medium', maxSet: 2, touch: true, contradiction: false, teaches: '+ two colors sharing two rows or columns' },
-  4: { name: 'Hard', maxSet: 3, touch: true, contradiction: true, teaches: '+ three-way sets and "an alien here would empty a group"' },
+  1: { chain: false, name: 'Intro', maxSet: 0, touch: false, contradiction: false, teaches: 'last open tile of a row, column or color (after crossing out a found alien\'s row, column, color and neighbours)' },
+  2: { chain: false, name: 'Easy', maxSet: 1, touch: true, contradiction: false, teaches: '+ a color inside one row or column (and the reverse), and a tile that touches every open tile of a group' },
+  3: { chain: false, name: 'Medium', maxSet: 2, touch: true, contradiction: false, teaches: '+ two colors sharing two rows or columns' },
+  4: { chain: false, name: 'Hard', maxSet: 3, touch: true, contradiction: true, teaches: '+ three-way sets and "an alien here would empty a group"' },
+  5: { chain: true, name: 'Expert', maxSet: 3, touch: true, contradiction: true, teaches: '+ chains: an alien here would force other aliens until a group runs out of tiles' },
 };
 
 export const deduceAt = (grid: ColorGrid, grade: Grade): DeduceResult =>
-  deduce(grid, { maxSet: GRADES[grade].maxSet, touch: GRADES[grade].touch, contradiction: GRADES[grade].contradiction });
+  deduce(grid, { maxSet: GRADES[grade].maxSet, touch: GRADES[grade].touch, contradiction: GRADES[grade].contradiction, chain: GRADES[grade].chain });
 
 /** Lowest grade that solves the board without guessing, or null if even Hard cannot. */
 export function gradeOf(grid: ColorGrid): { grade: Grade; result: DeduceResult } | null {
-  for (const g of [1, 2, 3, 4] as Grade[]) {
+  for (const g of [1, 2, 3, 4, 5] as Grade[]) {
     const result = deduceAt(grid, g);
     if (result.solved) return { grade: g, result };
   }
@@ -35,7 +36,7 @@ export function gradeOf(grid: ColorGrid): { grade: Grade; result: DeduceResult }
  * higher. Used to order puzzles inside a pack. Size adds only a little.
  */
 export function difficultyScore(grade: Grade, r: DeduceResult, n: number): number {
-  const hard = grade === 1 ? 0 : grade === 2 ? r.uses.lock + r.uses.touch : grade === 3 ? r.uses.set : r.uses.contradiction + r.uses.set;
+  const hard = grade === 1 ? 0 : grade === 2 ? r.uses.lock + r.uses.touch : grade === 3 ? r.uses.set : grade === 4 ? r.uses.contradiction + r.uses.set : r.uses.chain * 2 + r.uses.contradiction;
   return grade * 1000 + hard * 40 + r.steps.length * 10 + n;
 }
 

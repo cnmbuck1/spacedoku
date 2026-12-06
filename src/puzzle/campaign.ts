@@ -1,13 +1,15 @@
-// The full level list: the hand-made opening pack (levels 1–10), then the 160 validated sample puzzles as levels
-// 11–170, then the expansion as levels 171–200 (8×8, 9×9 and the first 10×10 boards). The order is worked out here,
-// deterministically, so the same build always plays the same sequence. Each catalog is ordered on its own, so adding
-// the expansion never moves a level a player has already reached.
+// The full level list, worked out here deterministically so the same build always plays the same sequence.
 //
-// After the pack, levels come in blocks of ten. The first nine of a block mix Easy and Medium boards (grades 1–3),
-// rising and dipping. The 10th is the boss: the only Hard (grade 4) board in its block, so it is always a step up
-// from the rest, with a BOSS tag and a "harder level" heads-up. The level after it is the easiest of the next
-// block. Bosses get harder from block to block. Board sizes go 6×6 → 8×8 inside each of the first two blocks, then
-// mix. Each catalog holds exactly one Hard board per block of ten.
+// Levels 1–100 ("the climb"): the hand-made opening pack (1–10), then the first 90 of the ordered sample. In each
+// block of ten the first nine mix Easy and Medium boards (grades 1–3), rising and dipping, and the 10th is the
+// boss: the only Hard (grade 4) board in its block, with a BOSS tag and a "harder level" heads-up. Board sizes go
+// 6×6 → 8×8 inside each of the first two blocks, then mix. These levels are frozen (tests/fixtures).
+//
+// Levels 101–200 ("the deep end", Chris 2026-12-06: past 100 should be harder and bosses harder): blocks lean on
+// Medium and Hard boards, no Intro boards and no 6×6, and every boss is Expert (grade 5), a full grade above
+// anything else in the game, needing chains. 101–150 blocks hold 2 Easy, 4 Medium, 3 Hard; 151–200 blocks hold
+// 1 Easy, 3 Medium, 5 Hard and only 8×8 and up. The pool is the rest of the sample, the expansion and the hard
+// catalog; the hardest boards of each grade are picked, and handed out easiest first so the climb continues.
 
 import type { Level, LessonStep } from './boards';
 import { LEVELS } from './boards';
@@ -16,6 +18,7 @@ import { rng } from './generate';
 import { parseColorArt } from './rules';
 import sample from './catalog/sample.json';
 import expansion from './catalog/expansion.json';
+import hard from './catalog/hard.json';
 
 export const BLOCK = 10;
 
@@ -107,6 +110,7 @@ const TIPS: Record<Grade, string[]> = {
   2: ['A color boxed into one row or column claims that line.', 'A crystal that touches every open crystal of a group can\'t hold an alien.'],
   3: ['Two colors that fit inside the same two rows use both rows up.', 'Look for a pair of colors squeezed into the same two lines.'],
   4: ['If an alien here would leave a color nowhere to go, it isn\'t here.', 'Look for three colors sharing three lines, and test tiles that would empty a group.'],
+  5: ['Try an alien here and follow what it forces. If a group runs dry, it isn\'t here.', 'Expert board: follow the chain. One alien forces the next.'],
 };
 
 export interface CampaignLevel extends Level {
@@ -126,15 +130,95 @@ function toLevel(r: PuzzleRecord, number: number, name: string, boss: boolean, b
   };
 }
 
-/**
- * Shuffle seed for the expansion's sizes, picked so the first 10×10 (level 173) is an easy one, the first expansion
- * boss is a 10×10, and no size shows up three times in a row.
- */
-const EXPANSION_SEED = 1;
+/** Levels 1–100 stay as they were; the deep end starts at 101. */
+export const CLIMB_LEVELS = 100;
+export const EXPERT_GRADE: Grade = 5;
 
-/** The whole campaign: pack levels first (never bosses), then the ordered sample, then the ordered expansion. */
-export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], extra: readonly PuzzleRecord[] = []): CampaignLevel[] {
-  const ordered = [...orderRecords(records), ...orderRecords(extra, EXPANSION_SEED, 0)];
+/** Grades of positions 1–9 in a deep-end block, rising and dipping, never two Hard boards side by side. */
+const DEEP_PATTERNS: { from: number; grades: Grade[]; minN: number }[] = [
+  { from: 101, grades: [3, 4, 2, 3, 4, 3, 2, 3, 4], minN: 7 },
+  { from: 151, grades: [4, 3, 4, 2, 4, 3, 4, 3, 4], minN: 8 },
+];
+
+/**
+ * The deep end (levels 101–200, see the file comment): `blocks` blocks of ten from the pool. Pure and
+ * deterministic. Throws if the pool can't fill a block, so a catalog change can't quietly soften the game.
+ */
+export function orderDeep(pool: readonly PuzzleRecord[], blocks: number, firstLevel = CLIMB_LEVELS + 1): PuzzleRecord[] {
+  const byDiff = (a: PuzzleRecord, b: PuzzleRecord) => playDifficulty(a) - playDifficulty(b) || (a.id < b.id ? -1 : 1);
+  // Inside a grade, how hard a board reasons (chain length, hard steps), not how big it is.
+  const byScore = (a: PuzzleRecord, b: PuzzleRecord) => a.score - b.score || a.n - b.n || (a.id < b.id ? -1 : 1);
+  const plan = Array.from({ length: blocks }, (_, b) => [...DEEP_PATTERNS].reverse().find((p) => firstLevel + b * BLOCK >= p.from)!);
+  const need = (b: number, g: Grade) => (g === EXPERT_GRADE ? 1 : plan[b].grades.filter((x) => x === g).length);
+  const out: PuzzleRecord[][] = plan.map(() => []);
+  const used = new Set<string>();
+  for (const grade of [EXPERT_GRADE, 4, 3, 2] as Grade[]) {
+    // Choose the boards: the hardest of each size in turn (largest size first), so sizes stay mixed.
+    const want = plan.reduce((s, _, b) => s + need(b, grade), 0);
+    const bySize = new Map<number, PuzzleRecord[]>();
+    for (const r of pool.filter((x) => x.grade === grade && x.n >= 7 && !used.has(x.id)).sort(byScore)) {
+      bySize.set(r.n, [...(bySize.get(r.n) ?? []), r]);
+    }
+    const sizes = [...bySize.keys()].sort((a, b) => b - a);
+    const chosen: PuzzleRecord[] = [];
+    // Enough boards of 8×8 and up for the blocks that require them.
+    const big = plan.reduce((s, p, b) => s + (p.minN >= 8 ? need(b, grade) : 0), 0);
+    for (let i = 0; chosen.length < want && sizes.some((n) => bySize.get(n)!.length); i++) {
+      const n = sizes[i % sizes.length];
+      const bigSoFar = chosen.filter((r) => r.n >= 8).length;
+      if (n < 8 && bigSoFar < big && sizes.some((m) => m >= 8 && bySize.get(m)!.length)) continue;
+      const r = bySize.get(n)!.pop();
+      if (r) chosen.push(r);
+    }
+    if (chosen.length < want) throw new Error(`deep end: needs ${want} grade ${grade} boards, has ${chosen.length}`);
+    for (const r of chosen) used.add(r.id);
+    // Deal them out: the hardest reasoning goes to the last block, respecting each block's size floor.
+    chosen.sort(byScore);
+    for (let b = blocks - 1; b >= 0; b--) {
+      for (let j = 0; j < need(b, grade); j++) {
+        let k = chosen.length - 1;
+        while (k >= 0 && chosen[k].n < plan[b].minN) k--;
+        if (k < 0) throw new Error(`deep end block ${b + 1}: no grade ${grade} board of ${plan[b].minN}×${plan[b].minN}+ left`);
+        out[b].push(chosen.splice(k, 1)[0]);
+      }
+    }
+  }
+  // Lay out each block: the pattern's grades, boss last, sizes ordered so as few as possible repeat three in a row.
+  const result: PuzzleRecord[] = [];
+  out.forEach((blk, b) => {
+    const boss = blk.find((r) => r.grade === EXPERT_GRADE)!;
+    const pattern = plan[b].grades;
+    const groups = ([2, 3, 4] as Grade[]).map((g) => blk.filter((r) => r.grade === g).sort(byDiff));
+    let best: PuzzleRecord[] = [];
+    let bestCost = Infinity;
+    const perms = (xs: PuzzleRecord[]): PuzzleRecord[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])));
+    const [p2, p3, p4] = groups.map(perms);
+    for (const a of p2) for (const c of p3) for (const d of p4) {
+      const take = { 2: [...a], 3: [...c], 4: [...d] } as Record<number, PuzzleRecord[]>;
+      const seq = [...result.slice(-2), ...pattern.map((g) => take[g].shift()!), boss].map((r) => r.n);
+      let cost = 0;
+      for (let i = 2; i < seq.length; i++) if (seq[i] === seq[i - 1] && seq[i] === seq[i - 2]) cost += i > 2 && seq[i] === seq[i - 3] ? 3 : 1;
+      if (cost < bestCost) {
+        bestCost = cost;
+        const t = { 2: [...a], 3: [...c], 4: [...d] } as Record<number, PuzzleRecord[]>;
+        best = pattern.map((g) => t[g].shift()!);
+        if (cost === 0) break;
+      }
+    }
+    result.push(...best, boss);
+  });
+  return result;
+}
+
+/**
+ * The whole campaign: pack levels first (never bosses), then the ordered sample up to level 100, then the deep
+ * end built from what's left of the sample plus the other catalogs.
+ */
+export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], deepPool: readonly PuzzleRecord[] = [], total = 200): CampaignLevel[] {
+  const climb = orderRecords(records).slice(0, CLIMB_LEVELS - pack.length);
+  const rest = orderRecords(records).slice(CLIMB_LEVELS - pack.length);
+  const deepBlocks = Math.floor((total - CLIMB_LEVELS) / BLOCK);
+  const ordered = [...climb, ...(deepBlocks > 0 ? orderDeep([...rest, ...deepPool], deepBlocks) : [])];
   // Unique names from the word lists, in a fixed shuffled order.
   const rand = rng(77);
   const names: string[] = [];
@@ -151,4 +235,6 @@ export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRe
 
 export const SAMPLE = (sample as { puzzles: PuzzleRecord[] }).puzzles;
 export const EXPANSION = (expansion as { puzzles: PuzzleRecord[] }).puzzles;
-export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, EXPANSION);
+/** Hard and Expert boards authored for the deep end (levels 101–200). */
+export const HARD = (hard as { puzzles: PuzzleRecord[] }).puzzles;
+export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD]);

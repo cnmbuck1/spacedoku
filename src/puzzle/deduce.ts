@@ -8,13 +8,15 @@
 //   set           the same idea for k units at once (two colors whose open tiles sit in the same two rows)
 //   touch         every open tile of some group touches this tile, so an alien here would leave that group empty
 //   contradiction an alien on this tile would cross out every open tile of some row, column or color
+//   chain         an alien on this tile would force other aliens one after another (each the last open tile of
+//                 its row, column or color), until some row, column or color has no open tile left (Expert)
 //
 // After every found alien the deducer crosses out its row, column, color and the eight tiles touching it (aliens
 // never touch), as the player would.
 
 import { COLORS, cellName, colOf, colorsOf, neighbours8, rowOf, sizeOf, type ColorGrid } from './rules';
 
-export type StepKind = 'single' | 'lock' | 'touch' | 'set' | 'contradiction';
+export type StepKind = 'single' | 'lock' | 'touch' | 'set' | 'contradiction' | 'chain';
 
 export interface Step {
   kind: StepKind;
@@ -39,6 +41,11 @@ export interface DeduceOptions {
   touch?: boolean;
   /** Allow the one-step contradiction technique. Default true. */
   contradiction?: boolean;
+  /**
+   * Allow chains: follow the forced aliens an alien here would cause, until a group runs out of tiles. Default
+   * true (hints must finish every board); the grades turn it off below Expert.
+   */
+  chain?: boolean;
   /**
    * What the player already knows, for hints: aliens already found and tiles known to be empty. Found aliens are
    * placed (with their usual cross-outs) before the first step; neither adds a step.
@@ -74,6 +81,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
   const maxSet = opts.maxSet ?? 3;
   const allowContradiction = opts.contradiction ?? true;
   const allowTouch = opts.touch ?? true;
+  const allowChain = opts.chain ?? true;
   const N = sizeOf(grid);
   const CELLS = N * N;
   const name = (cell: number) => cellName(cell, N);
@@ -84,7 +92,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
   for (let i = 0; i < N; i++) units.push({ type: 'col', index: i, cells: Array.from({ length: N }, (_, r) => r * N + i) });
   const regUnit = new Map<number, Unit>();
   for (const color of colorsOf(grid)) { const u: Unit = { type: 'reg', index: color, cells: [] }; units.push(u); regUnit.set(color, u); }
-  if (regUnit.size !== N) return { solved: false, steps: [], creatures: [], uses: { single: 0, lock: 0, touch: 0, set: 0, contradiction: 0 } };
+  if (regUnit.size !== N) return { solved: false, steps: [], creatures: [], uses: { single: 0, lock: 0, touch: 0, set: 0, contradiction: 0, chain: 0 } };
   grid.forEach((reg, cell) => regUnit.get(reg)!.cells.push(cell));
   const unitsOf = (cell: number) => [units[rowOf(cell, N)], units[N + colOf(cell, N)], regUnit.get(grid[cell])!];
   const unitOfType = (cell: number, t: UnitType) => (t === 'row' ? units[rowOf(cell, N)] : t === 'col' ? units[N + colOf(cell, N)] : regUnit.get(grid[cell])!);
@@ -92,7 +100,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
   const done = (u: Unit) => u.cells.some((c) => creature[c]);
 
   const steps: Step[] = [];
-  const uses: Record<StepKind, number> = { single: 0, lock: 0, touch: 0, set: 0, contradiction: 0 };
+  const uses: Record<StepKind, number> = { single: 0, lock: 0, touch: 0, set: 0, contradiction: 0, chain: 0 };
 
   const place = (cell: number): number[] => {
     creature[cell] = true;
@@ -181,6 +189,48 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
     return null;
   };
 
+  /**
+   * Chains: suppose an alien at a tile, then keep placing every alien that becomes forced (the last open tile of a
+   * row, column or color), with the usual cross-outs, until some row, column or color is left with nothing. The
+   * shortest such chain over all tiles is used, so the explanation stays easy to follow.
+   */
+  const MAX_CHAIN = 4;
+  const findChain = (): Step | null => {
+    let best: { cell: number; forced: number[]; dead: Unit } | null = null;
+    for (let cell = 0; cell < CELLS; cell++) {
+      if (!open[cell] || creature[cell]) continue;
+      const o = open.slice(), cr = creature.slice();
+      const put = (c: number) => {
+        cr[c] = true;
+        for (const u of unitsOf(c)) for (const x of u.cells) if (x !== c && !cr[x]) o[x] = false;
+        for (const x of neighbours8(c, N)) if (!cr[x]) o[x] = false;
+      };
+      const cs = (u: Unit) => u.cells.filter((x) => o[x] && !cr[x]);
+      const fin = (u: Unit) => u.cells.some((x) => cr[x]);
+      put(cell);
+      const forced: number[] = [];
+      let dead: Unit | null = null;
+      for (let depth = 0; depth <= MAX_CHAIN && !dead; depth++) {
+        dead = units.find((u) => !fin(u) && cs(u).length === 0) ?? null;
+        if (dead || depth === MAX_CHAIN || (best && forced.length >= best.forced.length)) break;
+        const u = units.find((x) => !fin(x) && cs(x).length === 1);
+        if (!u) break;
+        const c = cs(u)[0];
+        forced.push(c);
+        put(c);
+      }
+      if (dead && (!best || forced.length < best.forced.length)) best = { cell, forced, dead };
+    }
+    if (!best) return null;
+    open[best.cell] = false;
+    const via = best.forced.map(name);
+    const chainText = via.length === 1 ? `force an alien at ${via[0]}` : `force aliens at ${listNames(via)}`;
+    return {
+      kind: 'chain', eliminate: [best.cell], why: [whyOf(best.dead)],
+      text: `An alien at ${name(best.cell)} would ${chainText}, and then ${unitName(best.dead)} would have nowhere left. Cross it out.`,
+    };
+  };
+
   const findTouch = (): Step | null => {
     for (let cell = 0; cell < CELLS; cell++) {
       if (!open[cell] || creature[cell]) continue;
@@ -213,6 +263,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
       if (!step && allowTouch) step = findTouch();
       for (let k = 2; !step && k <= maxSet; k++) step = findSet(k);
       if (!step && allowContradiction) step = findContradiction();
+      if (!step && allowChain) step = findChain();
       if (!step) break;
       uses[step.kind]++;
       steps.push(step);

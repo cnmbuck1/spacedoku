@@ -117,6 +117,8 @@ export function shortText(step: Step): string {
         : `An alien here would touch every open tile in ${groupName(x)}.`;
     case 'contradiction':
       return `An alien here would leave ${groupName(x)} nowhere to go.`;
+    case 'chain':
+      return `An alien here starts a chain that leaves ${groupName(x)} empty.`;
   }
 }
 
@@ -130,7 +132,7 @@ export function alienHint(st: PuzzleState): number | null {
 }
 
 /** How clever a player's own X was: 'trivial' (cleanup or a forced alien's cross-outs), or the technique it took. */
-export type MarkSkill = 'lock' | 'set' | 'touch' | 'contradiction';
+export type MarkSkill = 'lock' | 'set' | 'touch' | 'contradiction' | 'chain';
 
 /** How far ahead (deducer steps) a player's X still counts as a deduction, not a lucky guess. */
 const LOOKAHEAD = 4;
@@ -149,7 +151,7 @@ export function trickyMarks(st: PuzzleState, cells: number[]): MarkSkill | null 
   const k = knowledge(st);
   k.out = k.out.filter((c) => !fresh.has(c));
   const res = deduce(st.board.colors, { start: k, maxSteps: LOOKAHEAD });
-  const rank: MarkSkill[] = ['lock', 'touch', 'set', 'contradiction'];
+  const rank: MarkSkill[] = ['lock', 'touch', 'set', 'contradiction', 'chain'];
   let best = -1;
   for (const step of res.steps) {
     if (step.kind === 'single') continue;

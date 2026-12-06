@@ -1,76 +1,79 @@
-// The full level list: the pack first, then all 160 sample puzzles and the 30-board expansion (levels 171–200, with
-// the first 10×10 boards), in blocks of ten that mix easy and hard, each ending on its hardest "boss" level, followed
-// by an easier one.
+// The full level list. Levels 1–100 (the climb) are frozen: the pack, then the first 90 of the ordered sample, in
+// blocks of ten whose boss is the only Hard board. Levels 101–200 (the deep end) lean on Medium and Hard boards and
+// every boss is Expert, a full grade above anything else in the game.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/puzzle/boards';
 import { canonicalKey, validateRecord } from '../src/puzzle/catalog';
-import { BLOCK, CAMPAIGN, buildCampaign, playDifficulty } from '../src/puzzle/campaign';
-import sample from '../src/puzzle/catalog/sample.json';
-import expansion from '../src/puzzle/catalog/expansion.json';
+import { BLOCK, CAMPAIGN, CLIMB_LEVELS, EXPANSION, HARD, SAMPLE, buildCampaign, playDifficulty } from '../src/puzzle/campaign';
 import type { PuzzleRecord } from '../src/puzzle/catalog';
 
-const sampleRecs = (sample as { puzzles: PuzzleRecord[] }).puzzles;
-const extraRecs = (expansion as { puzzles: PuzzleRecord[] }).puzzles;
-const recs = [...sampleRecs, ...extraRecs];
+const recs: PuzzleRecord[] = [...SAMPLE, ...EXPANSION, ...HARD];
 const byId = new Map(recs.map((r) => [r.id, r]));
 const diff = (id: string) => playDifficulty(byId.get(id)!);
 const rest = CAMPAIGN.slice(LEVELS.length);
+const climb = CAMPAIGN.slice(LEVELS.length, CLIMB_LEVELS);
+const deep = CAMPAIGN.slice(CLIMB_LEVELS);
+const frozen = JSON.parse(readFileSync('tests/fixtures/levels-1-100.json', 'utf8')) as string[];
+const blocksOf = <T>(xs: T[]) => Array.from({ length: Math.ceil(xs.length / BLOCK) }, (_, b) => xs.slice(b * BLOCK, (b + 1) * BLOCK));
 
 describe('campaign', () => {
-  it('is the pack followed by every sample and expansion puzzle once, numbered in order, with unique names', () => {
-    expect(CAMPAIGN).toHaveLength(LEVELS.length + recs.length);
+  it('runs to level 200, numbered in order, with unique boards and names, each puzzle as validated', () => {
+    expect(CAMPAIGN).toHaveLength(200);
     expect(CAMPAIGN.slice(0, LEVELS.length).map((l) => l.id)).toEqual(LEVELS.map((l) => l.id));
-    expect(new Set(rest.map((l) => l.id))).toEqual(new Set(recs.map((r) => r.id)));
     CAMPAIGN.forEach((l, i) => expect(l.number).toBe(i + 1));
     expect(new Set(CAMPAIGN.map((l) => l.name)).size).toBe(CAMPAIGN.length);
     expect(new Set(CAMPAIGN.map((l) => canonicalKey(l.colors))).size).toBe(CAMPAIGN.length);
-  });
-
-  it('runs to level 200, keeps levels 1–170 where they were, and brings in 10×10 only in the expansion', () => {
-    expect(CAMPAIGN).toHaveLength(200);
-    expect(CAMPAIGN.slice(0, 170).map((l) => l.id)).toEqual(buildCampaign(LEVELS, sampleRecs).map((l) => l.id));
-    expect(new Set(CAMPAIGN.slice(170).map((l) => l.id))).toEqual(new Set(extraRecs.map((r) => r.id)));
-    expect(CAMPAIGN.slice(0, 170).some((l) => l.n === 10)).toBe(false);
-    const tens = CAMPAIGN.slice(170).filter((l) => l.n === 10);
-    expect(tens.length).toBeGreaterThanOrEqual(10);
-    // The first 10×10 is a gentle one, and it comes early in the first expansion block.
-    expect(tens[0].grade).toBe(2);
-    expect(tens[0].number).toBeLessThanOrEqual(175);
-    for (const l of CAMPAIGN.slice(170)) expect(l.grade).toBeGreaterThanOrEqual(2);
-  });
-
-  it('keeps each puzzle exactly as validated', () => {
     for (const l of rest) {
       const r = byId.get(l.id)!;
-      expect(validateRecord(r)).toEqual([]);
+      expect(validateRecord(r), l.id).toEqual([]);
       expect([...l.creatures]).toEqual(r.solution);
       expect(l.grade).toBe(r.grade);
       expect(l.lesson.length).toBeGreaterThan(0);
     }
+  }, 240000);
+
+  it('keeps levels 1–100 exactly as they were', () => {
+    expect(CAMPAIGN.slice(0, CLIMB_LEVELS).map((l) => l.id)).toEqual(frozen);
   });
 
-  it('ends every block of ten on its hardest level, marked as a boss, then drops to an easier one', () => {
-    for (let b = 0; b * BLOCK < rest.length; b++) {
-      const block = rest.slice(b * BLOCK, (b + 1) * BLOCK);
+  it('ends every block on a boss that is a full grade above the rest of its block, then drops to an easier one', () => {
+    for (const block of blocksOf(rest)) {
       const boss = block[block.length - 1];
       expect(boss.boss).toBe(true);
       expect(block.filter((l) => l.boss)).toHaveLength(1);
-      for (const l of block.slice(0, -1)) expect(diff(l.id)).toBeLessThan(diff(boss.id));
-      // The boss is the only Hard board in its block, so it is a full grade above every other level there.
-      expect(boss.grade).toBe(4);
-      for (const l of block.slice(0, -1)) expect(l.grade).toBeLessThan(boss.grade);
-      const next = rest[(b + 1) * BLOCK];
-      if (next) expect(next.grade).toBeLessThan(boss.grade);
+      for (const l of block.slice(0, -1)) {
+        expect(l.grade).toBeLessThan(boss.grade);
+        expect(diff(l.id)).toBeLessThan(diff(boss.id));
+      }
     }
+    for (const block of blocksOf(climb)) expect(block[BLOCK - 1].grade).toBe(4);
+    for (const block of blocksOf(deep)) expect(block[BLOCK - 1].grade).toBe(5);
+    for (let i = BLOCK; i < rest.length; i += BLOCK) expect(rest[i].grade).toBeLessThan(rest[i - 1].grade);
     expect(CAMPAIGN.slice(0, LEVELS.length).some((l) => l.boss)).toBe(false);
   });
 
-  it('mixes easy and hard in every block and never puts two hard levels in a row', () => {
-    for (let b = 0; b * BLOCK < rest.length; b++) {
-      const grades = rest.slice(b * BLOCK, (b + 1) * BLOCK).map((l) => l.grade);
-      expect(Math.min(...grades)).toBeLessThanOrEqual(2);
+  it('is clearly harder past level 100: more Medium and Hard, no Intro, no 6×6, bosses get harder', () => {
+    const share = (ls: typeof rest, g: number) => ls.filter((l) => !l.boss && l.grade >= g).length / ls.filter((l) => !l.boss).length;
+    expect(share(deep, 3)).toBeGreaterThan(share(climb, 3) + 0.25);
+    expect(share(deep, 4)).toBeGreaterThan(0.35);
+    for (const l of deep) { expect(l.grade).toBeGreaterThanOrEqual(2); expect(l.n).toBeGreaterThanOrEqual(7); }
+    for (const l of CAMPAIGN.slice(150)) expect(l.n).toBeGreaterThanOrEqual(8);
+    // Each half of the deep end is harder on average than the one before.
+    const avg = (ls: typeof rest) => ls.reduce((s, l) => s + diff(l.id), 0) / ls.length;
+    expect(avg(CAMPAIGN.slice(150))).toBeGreaterThan(avg(CAMPAIGN.slice(100, 150)));
+    expect(avg(CAMPAIGN.slice(100, 150))).toBeGreaterThan(avg(climb));
+    // Expert bosses get harder to reason through as the levels climb.
+    const bosses = deep.filter((l) => l.boss).map((l) => byId.get(l.id)!.score);
+    expect(bosses).toEqual([...bosses].sort((a, b) => a - b));
+    expect(deep.filter((l) => l.n === 10).length).toBeGreaterThanOrEqual(12);
+  });
+
+  it('never puts two Hard boards side by side outside a boss', () => {
+    for (let i = 1; i < rest.length; i++) {
+      if (rest[i].boss || rest[i - 1].boss) continue;
+      expect(rest[i - 1].grade >= 4 && rest[i].grade >= 4, `level ${rest[i].number}`).toBe(false);
     }
-    for (let i = 1; i < rest.length; i++) expect(rest[i - 1].grade === 4 && rest[i].grade === 4).toBe(false);
   });
 
   it('grows the board through the first two blocks, then mixes sizes', () => {
@@ -78,13 +81,11 @@ describe('campaign', () => {
       const sizes = rest.slice(b * BLOCK, (b + 1) * BLOCK - 1).map((l) => l.n);
       expect(sizes).toEqual([...sizes].sort((a, c) => a - c));
     }
-    const later = rest.slice(2 * BLOCK, sampleRecs.length).map((l) => l.n);
+    const later = rest.slice(2 * BLOCK).map((l) => l.n);
     expect(later.some((n, i) => i > 0 && n < later[i - 1])).toBe(true);
-    // Three of one size in a row only happens when a band has nothing else left, near the end.
-    const triples = later.filter((n, i) => i > 1 && n === later[i - 1] && n === later[i - 2]).length;
-    expect(triples).toBeLessThanOrEqual(2);
-    const extra = rest.slice(sampleRecs.length).map((l) => l.n);
-    expect(extra.some((n, i) => i > 1 && n === extra[i - 1] && n === extra[i - 2])).toBe(false);
+    const deepSizes = deep.map((l) => l.n);
+    const triples = deepSizes.filter((n, i) => i > 1 && n === deepSizes[i - 1] && n === deepSizes[i - 2]).length;
+    expect(triples).toBeLessThanOrEqual(3);
   });
 
   it('gives each boss a heads-up line before the first find', () => {
@@ -95,6 +96,6 @@ describe('campaign', () => {
   });
 
   it('is deterministic', () => {
-    expect(buildCampaign(LEVELS, sampleRecs, extraRecs).map((l) => l.id)).toEqual(CAMPAIGN.map((l) => l.id));
+    expect(buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD]).map((l) => l.id)).toEqual(CAMPAIGN.map((l) => l.id));
   });
 });

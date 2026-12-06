@@ -34,12 +34,13 @@ const SAVE_KEY = 'spacedoku.level';
 const SAVE_NUM_KEY = 'spacedoku.levelNumber';
 function savedLevel(): number {
   try {
+    // The level number wins, so a level list update (new boards at 101–200) keeps the player at the same level.
+    const num = Number(localStorage.getItem(SAVE_NUM_KEY));
+    if (num >= 1 && num <= LEVELS.length) return num - 1;
+    // Older saves only kept the board id.
     const id = localStorage.getItem(SAVE_KEY);
     const i = id ? LEVELS.findIndex((l) => l.id === id) : -1;
-    if (i >= 0) return i;
-    // The saved board left the campaign (a level list update): stay on the same level number instead.
-    const num = Number(localStorage.getItem(SAVE_NUM_KEY));
-    return num >= 1 && num <= LEVELS.length ? num - 1 : 0;
+    return i >= 0 ? i : 0;
   } catch { return 0; }
 }
 
@@ -262,7 +263,11 @@ export class App {
     $('boardSize').textContent = `${b.n}×${b.n}`;
     const tag = $('boardTag');
     tag.hidden = !b.boss && !daily;
-    tag.textContent = daily ? `DAILY · ${daily.label.toUpperCase()}` : 'BOSS · HARDER';
+    const expert = b.grade >= 5;
+    tag.textContent = daily ? `DAILY · ${daily.label.toUpperCase()}` : expert ? 'BOSS · EXPERT' : 'BOSS · HARDER';
+    document.querySelector('#bossIntro .boss-intro-text')!.textContent = expert
+      ? 'Expert board: the toughest kind. Follow the chains.'
+      : 'A little harder than the rest of this set.';
     tag.classList.toggle('daily', !!daily);
     this.view.setBoss(b.boss);
     this.showBossIntro(b.boss);
