@@ -1,4 +1,6 @@
-# Spacedoku
+# Crystalien
+
+*A sudoku-style alien hunt.* (Repo and code still use the working name Spacedoku.)
 
 **Find the nine creatures hiding under the crystal tiles.** A Cnmbuck Studios logic puzzle for iPhone (portrait),
 built as a TypeScript web app wrapped with Capacitor, the same stack as BLOQ and Gravitor.
@@ -60,7 +62,7 @@ npm run assets         # re-render resources/icon-1024.png and splash-2732.png f
 
 ### iPhone
 
-The Xcode project is committed in `ios/` (portrait, iPhone only, version 1.0.0). The web build in
+The Xcode project is committed in `ios/` (Crystalien, bundle id `com.cnmbuckstudios.crystalien`, portrait, iPhone only, version 1.0.0). The web build in
 `ios/App/App/public` is generated, so run `npm run ios:sync` after any web change.
 
 ```sh

@@ -1,6 +1,6 @@
-// Spacedoku app shell: one screen, opens straight onto the first board.
+// Crystalien (repo: spacedoku) app shell: one screen, opens straight onto the first board.
 
-import { drawOrbWordmark } from './brand/orb-wordmark';
+import { drawOrbTitle, orbTitleWidth } from './ui/title';
 import { BoardGestures } from './game/gesture';
 import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playtest';
 import { lessonStep } from './game/lesson';
@@ -287,11 +287,10 @@ export class App {
     const g = c.getContext('2d')!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, r.width, r.height);
-    const fs = Math.min(r.height * 0.5, r.width / 8.6);
-    g.font = `800 ${fs}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-    const spacing = fs * 0.12;
-    const width = [...'SPACEDKU'].reduce((w, ch) => w + g.measureText(ch).width + spacing, 0) + fs * 1.2;
-    drawOrbWordmark(g, 'SPACED', 'KU', Math.min(r.width / 2, width / 2 + 4), r.height / 2, fs);
+    let fs = r.height * 0.5;
+    const w = orbTitleWidth(g, fs);
+    if (w > r.width - 8) fs *= (r.width - 8) / w;
+    drawOrbTitle(g, 4, r.height / 2, fs);
   }
 
   layout() {

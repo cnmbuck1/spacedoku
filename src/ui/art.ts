@@ -1,8 +1,9 @@
 // App icon and launch image, drawn from the game's own pieces: a 3×3 patch of crystal tiles with the
-// Cnmbuck orb in a lit capsule at the centre, and the SPACED(O)KU wordmark (brand kit helper) on the launch image.
+// Cnmbuck orb in a lit capsule at the centre, and the orb above the CRYSTALIEN name
+// and its sudoku subtitle on the launch image.
 
 import { drawOrbIcon } from '../brand/cnmbuck-orb';
-import { drawOrbWordmark } from '../brand/orb-wordmark';
+import { drawName, GAME_SUBTITLE } from './title';
 import { drawCrystal, roundRect, setRenderScale } from '../render/crystal';
 
 function canvas(w: number, h: number) {
@@ -47,10 +48,16 @@ export function renderAppIcon(size = 1024): HTMLCanvasElement {
 export function renderLaunch(size = 2732): HTMLCanvasElement {
   const { c, g } = canvas(size, size);
   backdrop(g, size, size);
-  drawOrbWordmark(g, 'SPACED', 'KU', size / 2, size / 2, size * 0.045);
+  const orb = size * 0.075;
+  drawOrbIcon(g, orb, size / 2 - orb / 2, size / 2 - size * 0.07 - orb / 2);
+  drawName(g, size / 2, size / 2, size * 0.04);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(190,214,232,0.95)';
+  g.font = `700 ${size * 0.0135}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
+  g.fillText([...GAME_SUBTITLE].join('\u200A'), size / 2, size / 2 + size * 0.04);
   g.fillStyle = 'rgba(143,168,185,0.9)';
   g.font = `700 ${size * 0.012}px -apple-system, "Helvetica Neue", Arial, sans-serif`;
-  g.textAlign = 'center';
-  g.fillText('CNMBUCK STUDIOS', size / 2, size / 2 + size * 0.08);
+  g.fillText('CNMBUCK STUDIOS', size / 2, size / 2 + size * 0.1);
   return c;
 }
