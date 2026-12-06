@@ -28,6 +28,8 @@ export interface Step {
   k?: number;
   /** The rows, columns or colors the reasoning is about (for outlining them in a hint). */
   why?: { type: 'row' | 'col' | 'color'; index: number }[];
+  /** For `lock` and `set`: the rows, columns or colors that get crossed out (the other side of the reasoning). */
+  where?: { type: 'row' | 'col' | 'color'; index: number }[];
 }
 
 export interface DeduceOptions {
@@ -153,7 +155,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
             const yLabel = ty === 'reg' ? `${listNames(yn)}` : `${plural(ty)} ${listNames(ysList.map((u) => String(u.index + 1)))}`;
             text = `All ${xLabel} fit inside ${yLabel}. Those ${k} aliens use up ${yLabel}, so cross out every other open tile there.`;
           }
-          return { kind: k === 1 ? 'lock' : 'set', k, eliminate: elim, text, why: group.map(whyOf) };
+          return { kind: k === 1 ? 'lock' : 'set', k, eliminate: elim, text, why: group.map(whyOf), where: ysList.map(whyOf) };
         }
       }
     }
