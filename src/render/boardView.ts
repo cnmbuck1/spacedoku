@@ -152,12 +152,14 @@ export class BoardView {
   /** Drops any hint glow on a tile (it was just revealed). */
   clearGlow(cell: number) { this.fx = this.fx.filter((f) => !(f.cell === cell && (f.kind === 'hint' || f.kind === 'point'))); }
   playFinish(now = performance.now()) { this.finishStart = now; }
-  resetFx() { this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; }
+  resetFx() { this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; }
 
-  /** Rows, columns or colors a hint's reasoning is about (outlined in cyan until the hint card closes). */
+  /** Rows, columns or colors a hint's reasoning is about: they pulse, then keep a glow until the hint card closes. */
   reason: Group[] = [];
+  /** Rows, columns or colors a hint clears: outlined with marching ants. */
+  reasonWhere: Group[] = [];
   private reasonStart = 0;
-  setReason(groups: Group[], now = performance.now()) { this.reason = groups; this.reasonStart = now; }
+  setReason(groups: Group[], where: Group[] = [], now = performance.now()) { this.reason = groups; this.reasonWhere = where; this.reasonStart = now; }
 
   /** Sets the empty-group cue; a newly flagged group fades in. */
   setWarn(groups: Group[], now = performance.now()) {
@@ -168,7 +170,7 @@ export class BoardView {
 
   /** True while something is moving (the caller keeps drawing frames). */
   busy(now: number) {
-    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || (this.reason.length > 0 && now - this.reasonStart < 4000);
+    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || ((this.reason.length > 0 || this.reasonWhere.length > 0) && now - this.reasonStart < 4000);
   }
 
   draw(state: PuzzleState, now: number) {
@@ -219,7 +221,8 @@ export class BoardView {
         late.push(() => this.drawFound(g, x, y, p, t, im, rect, colors[cell], cell, now));
         continue;
       }
-      const marked = state.marks[cell];
+      // A hint's X that hasn't landed yet (they land one by one) still shows the bare stone.
+      const marked = state.marks[cell] && !(f?.kind === 'mark' && now < f.start);
       if (miss || marked) {
         // Darken the stone but keep its colour readable: lighter under a white X, deeper under a red one.
         g.fillStyle = `rgba(4,6,10,${miss ? 0.55 : 0.32})`;
@@ -271,17 +274,33 @@ export class BoardView {
 
     for (const fn of late) fn();
 
-    // A hint's reasoning: the rows, columns or colors it talks about get a cyan outline.
-    if (this.reason.length) {
-      const a = clamp01((now - this.reasonStart) / 350);
+    // A hint's reasoning. The group it's about pulses three times, then keeps a soft glow; the line it clears gets
+    // marching ants. Both stay until the hint card closes.
+    if (this.reason.length || this.reasonWhere.length) {
+      const t = now - this.reasonStart;
+      const a = clamp01(t / 300);
+      const inGroup = (grp: Group) => (k: number) => grp.type === 'row' ? rowOf(k, n) === grp.index : grp.type === 'col' ? colOf(k, n) === grp.index : colors[k] === grp.index;
       g.save();
       g.lineCap = 'round'; g.lineJoin = 'round';
+      const pulse = t < 2400 ? 0.5 - 0.5 * Math.cos((t / 800) * Math.PI * 2) : 0;
       for (const grp of this.reason) {
-        const inSet = (k: number) => grp.type === 'row' ? rowOf(k, n) === grp.index : grp.type === 'col' ? colOf(k, n) === grp.index : colors[k] === grp.index;
+        const inSet = inGroup(grp);
+        for (let k = 0; k < n * n; k++) {
+          if (!inSet(k) || state.marks[k] || state.misses.has(k)) continue;
+          const x = gx + colOf(k, n) * p, y = gy + rowOf(k, n) * p;
+          g.fillStyle = `rgba(255,250,225,${(0.1 + 0.32 * pulse) * a})`;
+          roundRect(g, x + p * 0.06, y + p * 0.06, p * 0.88, p * 0.88, p * 0.1); g.fill();
+        }
         const path = this.outline(inSet, p * 0.03);
-        g.strokeStyle = `rgba(2,4,8,${0.85 * a})`; g.lineWidth = Math.max(6, p * 0.17); g.stroke(path);
-        g.strokeStyle = rgba(REASON, a); g.lineWidth = Math.max(2.6, p * 0.075);
-        g.setLineDash([p * 0.2, p * 0.11]); g.lineDashOffset = -Math.min(now - this.reasonStart, 4000) / 40; g.stroke(path); g.setLineDash([]);
+        g.shadowColor = rgba(REASON, 0.9 * a); g.shadowBlur = p * (0.15 + 0.3 * pulse);
+        g.strokeStyle = rgba(REASON, a); g.lineWidth = Math.max(2.6, p * (0.07 + 0.04 * pulse)); g.stroke(path);
+        g.shadowBlur = 0;
+      }
+      for (const grp of this.reasonWhere) {
+        const path = this.outline(inGroup(grp), p * 0.03);
+        g.strokeStyle = `rgba(2,4,8,${0.8 * a})`; g.lineWidth = Math.max(5, p * 0.14); g.stroke(path);
+        g.strokeStyle = rgba(HINT_GLOW, a); g.lineWidth = Math.max(2.2, p * 0.06);
+        g.setLineDash([p * 0.2, p * 0.11]); g.lineDashOffset = -Math.min(t, 4000) / 40; g.stroke(path); g.setLineDash([]);
       }
       g.restore();
     }

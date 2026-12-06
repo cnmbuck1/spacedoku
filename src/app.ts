@@ -402,11 +402,18 @@ export class App {
     if (!h) { this.wallet.refund('eliminate'); return; }
     const changed = st.hintMarks(h.cells);
     const now = performance.now();
-    changed.forEach((c, i) => { this.view.play('mark', c, now); this.view.play('hint', c, now + i * 35); });
+    // The reason lights up first; then the X's land one by one, each with a tap of haptics.
+    const lead = h.why.length ? 500 : 150, step = Math.max(60, Math.min(130, 900 / Math.max(1, changed.length)));
+    changed.forEach((c, i) => {
+      const at = now + lead + i * step;
+      this.view.play('mark', c, at);
+      // A single crossed tile ("an alien here would...") keeps a longer pulse so "here" is clear.
+      this.view.play(changed.length === 1 && h.focus === undefined ? 'point' : 'hint', c, at);
+      window.setTimeout(() => haptic('select'), lead + i * step);
+    });
     if (h.focus !== undefined) { this.view.play('point', h.focus, now); if (!changed.length) st.hintPointed(); }
-    haptic('select');
-    this.view.setReason(h.why);
-    this.showTip('Hint · why these are empty', h.text);
+    this.view.setReason(h.why, h.where ?? []);
+    this.showTip('Hint', h.text);
   }
 
   private useAlien() {
@@ -418,7 +425,7 @@ export class App {
     this.view.play('hint', cell);
     haptic('record');
     logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
-    this.showTip('Reveal', 'An alien was hiding here. Its row, column and color can\'t hold another alien, and neither can the tiles touching it. Tap Hint to cross them out.');
+    this.showTip('Reveal', 'Found one! Tap Hint to clear around it.');
     if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
   }
 
@@ -432,7 +439,7 @@ export class App {
 
   private hideTip() {
     $('tipCard').hidden = true;
-    if (this.view.reason.length) { this.view.setReason([]); this.wake(); }
+    if (this.view.reason.length || this.view.reasonWhere.length) { this.view.setReason([]); this.wake(); }
   }
 
   /** A short cheer when the player's own X's needed real logic. Never for cleanup or lucky guesses. */
