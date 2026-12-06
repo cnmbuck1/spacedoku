@@ -232,7 +232,6 @@ button { font: inherit; color: inherit; }
 @keyframes streakUp { from { transform: scale(0.7); box-shadow: 0 0 0 rgba(155,123,255,0); } 40% { transform: scale(1.12); box-shadow: 0 0 18px rgba(155,123,255,0.7); } to { transform: none; } }
 
 .streak-row { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: -2px 0 4px; }
-}
 .streak-label { display: flex; align-items: baseline; gap: 8px; font-weight: 800; font-size: 15px; letter-spacing: 0.14em; text-transform: uppercase; }
 #streakText { background: var(--streak); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .streak-row.milestone #streakText { font-size: 20px; letter-spacing: 0.1em; background-size: 200% 100%; animation: shimmer 2.4s linear infinite; background-image: linear-gradient(100deg, #9B7BFF 0%, #59DDEB 25%, #F2FFFF 40%, #59DDEB 55%, #9B7BFF 80%, #59DDEB 100%); }
