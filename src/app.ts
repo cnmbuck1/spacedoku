@@ -8,7 +8,7 @@ import { PraisePolicy, idleNudgeMs } from './game/praise';
 import { lessonStep } from './game/lesson';
 import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
-import { MAX_MISSES, PuzzleState, type Group } from './game/state';
+import { PuzzleState, type Group } from './game/state';
 import { haptic } from './platform/haptics';
 import { CAMPAIGN as LEVELS, type CampaignLevel } from './puzzle/campaign';
 import { DAILY_EPOCH, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
@@ -211,6 +211,8 @@ export class App {
       }).observe($('boardWrap'));
     }
     document.fonts?.ready.then(() => this.drawWordmark());
+    // The wordmark shares the header with the pills, so it narrows when a pill appears: redraw it at its new size.
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.drawWordmark()).observe($('wordmark'));
     preloadGems().then(() => { this.layout(); this.swatches.paint(); });
     this.load(savedLevel());
     this.layout();
@@ -397,9 +399,10 @@ export class App {
   private syncHud() {
     const st = this.state;
     const m = $('misses');
-    m.innerHTML = `Misses <b>${st.missCount}</b>/${MAX_MISSES}`;
-    m.classList.toggle('has', st.missCount > 0);
-    if (st.maxMisses !== MAX_MISSES) m.innerHTML = `Misses <b>${st.missCount}</b>/${st.maxMisses}`;
+    // Misses as pips: one per miss allowed (a continue adds one), red once used. Compact so the header never clips.
+    const pips = Array.from({ length: st.maxMisses }, (_, k) => `<i class="pip${k < st.missCount ? ' used' : ''}"></i>`).join('');
+    if (m.dataset.k !== `${st.missCount}/${st.maxMisses}`) { m.dataset.k = `${st.missCount}/${st.maxMisses}`; m.innerHTML = pips; }
+    m.setAttribute('aria-label', `Misses: ${st.missCount} of ${st.maxMisses}`);
     const pill = $('streakPill');
     const shown = this.streak.count >= 2 ? this.streak.count : 0;
     if (String(shown) !== pill.dataset.n) {

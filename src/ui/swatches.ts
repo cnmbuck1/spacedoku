@@ -17,6 +17,7 @@ export class Swatches {
     this.colors = colors;
     this.el.replaceChildren();
     this.el.style.setProperty('--count', String(colors.length));
+    this.el.classList.toggle('dense', colors.length >= 9);
     this.buttons = colors.map((color) => {
       const b = document.createElement('button');
       b.className = 'swatch';

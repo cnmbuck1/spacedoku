@@ -355,3 +355,26 @@ button { font: inherit; color: inherit; }
 @keyframes nudgeIn { from { opacity: 0; transform: translateY(8px) scale(0.9); } to { opacity: 1; transform: none; } }
 .btn-hint.nudged { animation: hintPulse 1.6s ease-in-out infinite; }
 @keyframes hintPulse { 0%, 100% { box-shadow: inset 0 1px 0 rgba(169,196,212,0.25), 0 3px 0 #0A1118, 0 0 0 0 rgba(92,242,255,0); } 50% { box-shadow: inset 0 1px 0 rgba(169,196,212,0.25), 0 3px 0 #0A1118, 0 0 0 5px rgba(92,242,255,0.35); } }
+
+/* ---- Header fit: wordmark gives way, the pills never clip. Misses are pips (one per miss allowed, red X once used). ---- */
+.hud-top { gap: 6px; }
+.wordmark { flex: 1 1 0; min-width: 96px; max-width: 200px; width: auto; }
+.hud-pills { flex: none; gap: 5px; }
+.pill.misses { display: flex; align-items: center; gap: 4px; padding: 6px 9px; min-height: 34px; }
+.pip { position: relative; width: 13px; height: 13px; display: block; }
+.pip::before, .pip::after { content: ''; position: absolute; left: 50%; top: 50%; width: 15px; height: 2.6px; border-radius: 2px; background: rgba(143,168,185,0.38); transform: translate(-50%, -50%) rotate(45deg); }
+.pip::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.pip.used::before, .pip.used::after { background: var(--miss); box-shadow: 0 0 5px rgba(255,61,61,0.55); }
+.pip.used { animation: pop 380ms cubic-bezier(.3,1.6,.5,1); }
+.pill.streak { padding: 6px 9px; min-height: 34px; gap: 4px; }
+.daily-btn { min-height: 34px; }
+/* 9 or more colors: badges sit inside the swatch corner so neighbours never overlap. */
+.swatches.dense .swatch .badge { width: 54%; height: 54%; right: -2px; bottom: -2px; box-shadow: 0 0 0 1.5px #0A1019, 0 0 0 2.5px rgba(159,231,180,0.55); }
+@media (max-height: 700px), (max-width: 380px) {
+  .hud-top { gap: 4px; }
+  .wordmark { min-width: 84px; }
+  .pill.misses, .pill.streak, .daily-btn { min-height: 30px; padding: 4px 7px; }
+  .pip { width: 11px; height: 11px; }
+  .pip::before, .pip::after { width: 13px; height: 2.4px; }
+  .pill b { font-size: 15px; }
+}
