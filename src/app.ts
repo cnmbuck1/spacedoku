@@ -1,6 +1,6 @@
 // Crystalien (repo: spacedoku) app shell: one screen, opens straight onto the first board.
 
-import { drawOrbTitle, orbTitleWidth } from './ui/title';
+import { drawName, nameWidth } from './ui/title';
 import { BoardGestures } from './game/gesture';
 import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playtest';
 import { lessonStep } from './game/lesson';
@@ -288,9 +288,9 @@ export class App {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, r.width, r.height);
     let fs = r.height * 0.5;
-    const w = orbTitleWidth(g, fs);
-    if (w > r.width - 8) fs *= (r.width - 8) / w;
-    drawOrbTitle(g, 4, r.height / 2, fs);
+    const w = nameWidth(g, fs);
+    if (w > r.width - 12) fs *= (r.width - 12) / w;
+    drawName(g, nameWidth(g, fs) / 2 + 6, r.height / 2, fs);
   }
 
   layout() {

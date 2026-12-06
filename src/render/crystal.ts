@@ -4,9 +4,8 @@
 //  - crystal tiles: BLOQ's bevelled tile construction (four chamfers lit from the top left around a face),
 //    re-cut as a gem: translucent colored face, facet lines and one small sparkle. No glow, so the grid stays
 //    easy to scan.
-//  - the X mark, the Cnmbuck orb capsule and Blip, the Build 01 alien.
+//  - the X mark and Blip, the Build 01 alien.
 
-import { drawOrbIcon } from '../brand/cnmbuck-orb';
 import { CRYSTALS, THEME, mix, rgba } from './theme';
 
 export function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -150,42 +149,6 @@ export function drawEmptyRing(g: CanvasRenderingContext2D, x: number, y: number,
   g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.33, 0, Math.PI * 2); g.stroke();
   g.strokeStyle = rgba(THEME.miss, 0.85); g.lineWidth = Math.max(1.2, s * 0.035);
   g.beginPath(); g.arc(x + s / 2, y + s / 2, s * 0.33, 0, Math.PI * 2); g.stroke();
-  g.restore();
-}
-
-/**
- * The orb capsule: a dark glass pod with metal end caps, holding the Cnmbuck orb (drawn by the brand kit's
- * drawOrbIcon, unchanged). `light` 0..1 brightens the pod and turns on the orb's halo.
- */
-export function drawCapsule(g: CanvasRenderingContext2D, cx: number, cy: number, s: number, scale: number, light: number, spin = 0) {
-  if (scale <= 0) return;
-  const w = s * 0.62 * scale, h = s * 0.8 * scale;
-  const x = cx - w / 2, y = cy - h / 2, r = w / 2;
-  g.save();
-  if (light > 0) {
-    const glow = g.createRadialGradient(cx, cy, 0, cx, cy, s * 0.75 * scale);
-    glow.addColorStop(0, `rgba(0,220,255,${0.45 * light})`); glow.addColorStop(1, 'rgba(0,150,255,0)');
-    g.fillStyle = glow; g.fillRect(cx - s, cy - s, s * 2, s * 2);
-  }
-  // Shadow and housing.
-  g.fillStyle = 'rgba(0,0,0,0.5)';
-  roundRect(g, x + w * 0.04, y + h * 0.06, w, h, r); g.fill();
-  const body = g.createLinearGradient(x, y, x + w, y);
-  body.addColorStop(0, '#24344A'); body.addColorStop(0.5, '#0B1424'); body.addColorStop(1, '#050A14');
-  g.fillStyle = body;
-  roundRect(g, x, y, w, h, r); g.fill();
-  // Metal caps.
-  const cap = g.createLinearGradient(x, 0, x + w, 0);
-  cap.addColorStop(0, '#A9C4D4'); cap.addColorStop(0.45, '#657F92'); cap.addColorStop(1, '#304657');
-  g.fillStyle = cap;
-  g.save(); roundRect(g, x, y, w, h, r); g.clip();
-  g.fillRect(x, y, w, h * 0.13); g.fillRect(x, y + h * 0.87, w, h * 0.13);
-  g.restore();
-  g.strokeStyle = `rgba(0,216,255,${0.35 + 0.5 * light})`; g.lineWidth = Math.max(1, s * 0.025);
-  roundRect(g, x, y, w, h, r); g.stroke();
-  // The orb, centred in the window.
-  const box = w * 1.08;
-  drawOrbIcon(g, box, cx - box / 2, cy - box / 2, spin, light > 0.05);
   g.restore();
 }
 

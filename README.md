@@ -94,14 +94,5 @@ src/game/     puzzle state (marks, reveals, undo, misses, empty-group check), le
 src/render/   Canvas 2D board: BLOQ Build 8 frame, compartments and gem renders (src/assets/gems), marks, aliens
 src/game/gesture.ts  tap / double-tap / drag state machine
 src/ui/       swatches, input (drag marking with a grid walk so fast swipes skip nothing), styles, icon/launch art
-src/brand/    the Cnmbuck orb, copied unchanged from cnmbuck1/cnmbuckstudios-brand (sha256 checked)
 tools/        catalog CLI, lesson search, deduction-path printer (not shipped)
-```
-
-### The orb
-
-`src/brand/cnmbuck-orb.ts` is the canonical brand-kit file, byte for byte. Check it with:
-
-```sh
-(cd src/brand && sha256sum -c cnmbuck-orb.ts.sha256)   # cnmbuck-orb.ts: OK
 ```
