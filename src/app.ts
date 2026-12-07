@@ -9,7 +9,8 @@ import { lessonStep } from './game/lesson';
 import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
-import { haptic } from './platform/haptics';
+import { haptic, setHapticsEnabled } from './platform/haptics';
+import { setMusicEnabled, setSoundEnabled, sfx, unlockAudio } from './platform/audio';
 import { CAMPAIGN as LEVELS, type CampaignLevel } from './puzzle/campaign';
 import { DAILY_EPOCH, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
@@ -32,6 +33,17 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 /** The level the player was last on, so the game picks up there on the next launch. */
 const SAVE_KEY = 'spacedoku.level';
 const SAVE_NUM_KEY = 'spacedoku.levelNumber';
+/** Haptics on or off (the main menu toggle). On unless the player turned it off. */
+const HAPTICS_KEY = 'crystalien.haptics';
+/** Sound effects (on unless turned off) and music (off unless turned on). */
+const SOUND_KEY = 'crystalien.sound';
+const MUSIC_KEY = 'crystalien.music';
+type Setting = 'haptics' | 'sound' | 'music';
+const SETTING_KEYS: Record<Setting, string> = { haptics: HAPTICS_KEY, sound: SOUND_KEY, music: MUSIC_KEY };
+const SETTING_DEFAULTS: Record<Setting, boolean> = { haptics: true, sound: true, music: false };
+function setting(k: Setting): boolean {
+  try { const v = localStorage.getItem(SETTING_KEYS[k]); return v === null ? SETTING_DEFAULTS[k] : v === 'on'; } catch { return SETTING_DEFAULTS[k]; }
+}
 function savedLevel(): number {
   try {
     const id = localStorage.getItem(SAVE_KEY);
@@ -98,6 +110,8 @@ export class App {
   private tl = '';
   /** Month on show in the Daily calendar. */
   private calMonth = { y: 0, m: 0 };
+  /** When the main menu opened, so time spent there isn't counted on the board's clock. */
+  private homeOpenedAt = 0;
 
   /** The board on screen: the Daily, or the campaign level. */
   get level(): CampaignLevel | DailyLevel { return this.dailyLvl ?? LEVELS[this.index]; }
@@ -112,12 +126,12 @@ export class App {
     this.swatches = new Swatches($('swatches'), (color) => this.tapSwatch(color));
     this.gestures = new BoardGestures(() => this.state, {
       mark: (cell, on) => {
-        this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); this.hideTip(); this.movedThisAttempt = true;
+        this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); sfx(on ? 'mark' : 'unmark'); this.hideTip(); this.movedThisAttempt = true;
         if (on) { if (this.gestures.dragging) this.strokeMarks.push(cell); else this.affirm([cell]); }
         this.syncHud(); this.wake();
       },
       doubleClear: (cell) => {
-        this.view.play('unmark', cell); haptic('select');
+        this.view.play('unmark', cell); haptic('select'); sfx('unmark');
         logEvent({ type: 'clear-by-double-tap', board: this.state.board.id, cell });
         this.syncHud(); this.wake();
       },
@@ -134,7 +148,7 @@ export class App {
       this.gestures.flush();
       const changed = this.state.undo();
       if (changed.length) this.hideTip();
-      if (changed.length) { this.undos++; for (const c of changed) this.view.play(this.state.marks[c] ? 'mark' : 'unmark', c); haptic('select'); }
+      if (changed.length) { this.undos++; for (const c of changed) this.view.play(this.state.marks[c] ? 'mark' : 'unmark', c); haptic('select'); sfx('unmark'); }
       this.syncHud(); this.wake();
     });
     $('btnRestart').addEventListener('click', () => {
@@ -162,6 +176,28 @@ export class App {
       // After the Daily, back to the campaign level the player was on.
       this.load(this.dailyLvl ? this.index : (this.index + 1) % LEVELS.length);
     });
+    $('btnFinishMenu').addEventListener('click', () => {
+      logEvent({ type: 'menu', from: 'finish', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
+      // The menu's Play button starts the next level: after the Daily, the campaign level the player was on.
+      this.load(this.dailyLvl ? this.index : (this.index + 1) % LEVELS.length);
+      this.openHome();
+    });
+    $('btnFailMenu').addEventListener('click', () => {
+      logEvent({ type: 'menu', from: 'fail', board: this.state.board.id });
+      // The streak was already settled when the last miss landed; Play from the menu starts a fresh attempt.
+      this.reload();
+      this.openHome();
+    });
+    $('menuBtn').addEventListener('click', () => { logEvent({ type: 'menu', from: 'game', board: this.state.board.id }); this.openHome(); });
+    $('homePlay').addEventListener('click', () => this.closeHome());
+    $('homeDaily').addEventListener('click', () => this.openDaily());
+    for (const k of ['haptics', 'sound', 'music'] as const) $(`home${k[0].toUpperCase()}${k.slice(1)}`).addEventListener('click', () => this.toggleSetting(k));
+    setSoundEnabled(setting('sound'));
+    setMusicEnabled(setting('music'));
+    // iOS lets audio start only inside a touch: wake it on the first one (and every one after, cheaply).
+    window.addEventListener('pointerdown', () => unlockAudio(), { capture: true });
+    $('homeTitle').addEventListener('click', () => this.wordmarkTap());
+    setHapticsEnabled(setting('haptics'));
     $('btnReplay').addEventListener('click', () => {
       logEvent({ type: 'replay', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
       this.reload();
@@ -197,7 +233,7 @@ export class App {
     LEVELS.forEach((b, i) => {
       const btn = document.createElement('button');
       btn.className = 'btn btn-secondary'; btn.innerHTML = `${b.number}${b.boss ? '★' : ''}<small>${b.n}×${b.n}</small>`; btn.setAttribute('aria-label', `Play level ${b.number}, ${b.name}, ${b.n} by ${b.n}`);
-      btn.addEventListener('click', () => { $('playtest').hidden = true; this.load(i); });
+      btn.addEventListener('click', () => { $('playtest').hidden = true; this.load(i); this.closeHome(); });
       boards.append(btn);
     });
 
@@ -210,13 +246,15 @@ export class App {
         if (key !== last) { last = key; this.view.resize(); this.wake(); }
       }).observe($('boardWrap'));
     }
-    document.fonts?.ready.then(() => this.drawWordmark());
+    document.fonts?.ready.then(() => { this.drawWordmark(); if (!$('home').hidden) this.drawHomeTitle(); });
     // The wordmark shares the header with the pills, so it narrows when a pill appears: redraw it at its new size.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.drawWordmark()).observe($('wordmark'));
     preloadGems().then(() => { this.layout(); this.swatches.paint(); });
     this.load(savedLevel());
     this.layout();
     this.syncDailyBtn();
+    // The game opens on the main menu; the once-a-day Daily prompt sits on top of it.
+    this.openHome();
     this.promptDaily();
   }
 
@@ -278,14 +316,14 @@ export class App {
       this.tl += 'f';
       this.view.clearGlow(cell);
       this.view.play('found', cell);
-      haptic('record');
+      haptic('record'); sfx('found', st.foundCount);
       logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
       if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
     } else if (result === 'empty') {
       this.tl += 'x';
       this.view.play('miss', cell);
       this.float(cell, st.failed ? 'Empty · out of misses' : 'Empty', 'miss');
-      haptic('invalid');
+      haptic('invalid'); sfx('miss');
       this.bump('misses');
       const m = st.missLog[st.missLog.length - 1];
       logEvent({ type: 'miss', board: st.board.id, cell, at: m.at, gap: m.gap, found: m.found, misses: st.missCount });
@@ -305,7 +343,7 @@ export class App {
     this.gestures.flush();
     this.selected = this.selected === color ? -1 : color;
     this.view.selected = this.selected;
-    haptic('select');
+    haptic('select'); sfx('select');
     this.syncHud(); this.wake();
   }
 
@@ -316,7 +354,7 @@ export class App {
   private finish() {
     const st = this.state;
     this.view.playFinish();
-    haptic('levelup');
+    haptic('levelup'); sfx('clear');
     this.wake();
     const ms = Math.round((st.finishedAt ?? performance.now()) - st.startedAt);
     if (this.dailyLvl) { this.finishDaily(ms); return; }
@@ -358,6 +396,7 @@ export class App {
     }
     $('controls').hidden = true;
     $('failed').hidden = false;
+    sfx('fail');
   }
 
   /** Out of misses with a streak on the line: play a rewarded video, then restore the streak and continue this attempt. */
@@ -385,7 +424,7 @@ export class App {
     row.classList.toggle('milestone', big);
     $('streakText').textContent = big ? `${count} in a row!` : `Streak ${count}`;
     $('streakBest').hidden = !newBest;
-    if (big) haptic('levelup');
+    if (big) { haptic('levelup'); sfx('streak'); }
   }
 
   private syncHud() {
@@ -485,10 +524,11 @@ export class App {
       this.view.play('mark', c, at);
       // A single crossed tile ("an alien here would...") keeps a longer pulse so "here" is clear.
       this.view.play(changed.length === 1 && h.focus === undefined ? 'point' : 'hint', c, at);
-      window.setTimeout(() => haptic('select'), lead + i * step);
+      window.setTimeout(() => { haptic('select'); sfx('mark'); }, lead + i * step);
     });
     if (h.focus !== undefined) { this.view.play('point', h.focus, now); if (!changed.length) st.hintPointed(); }
     this.view.setReason(h.why, h.where ?? []);
+    sfx('hint');
     this.showTip('Hint', h.text);
   }
 
@@ -500,7 +540,7 @@ export class App {
     this.view.clearGlow(cell);
     this.view.play('found', cell);
     this.view.play('hint', cell);
-    haptic('record');
+    haptic('record'); sfx('found', st.foundCount);
     logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
     this.showTip('Reveal', 'Found one! Tap Hint to clear around it.');
     if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
@@ -525,7 +565,7 @@ export class App {
     const text = this.praise.pick(skill, performance.now());
     if (!text || !skill) return;
     this.showPraise(cells[cells.length - 1], text);
-    haptic('select');
+    haptic('select'); sfx('praise');
     logEvent({ type: 'praise', board: this.state.board.id, skill, cells: cells.length });
   }
 
@@ -566,7 +606,7 @@ export class App {
   private nudge() {
     const st = this.state;
     const blocked = st.over || !this.movedThisAttempt || document.hidden || !$('tipCard').hidden
-      || !$('adSheet').hidden || !$('dailySheet').hidden || !$('playtest').hidden || !$('finish').hidden || $('controls').hidden
+      || !$('adSheet').hidden || !$('dailySheet').hidden || !$('playtest').hidden || !$('finish').hidden || !$('home').hidden || $('controls').hidden
       || eliminateHint(st) === null;
     if (blocked) return;
     const has = this.wallet.count('eliminate') > 0;
@@ -780,6 +820,7 @@ export class App {
   private playDaily() {
     const today = this.today();
     $('dailySheet').hidden = true;
+    this.closeHome();
     // Already on today's Daily and still playing it: just close the sheet.
     if (this.dailyLvl?.daily.day === today && !this.state.over && !this.state.complete) return;
     this.dailyLvl = dailyLevel(today);
@@ -883,6 +924,69 @@ export class App {
       $('ptLog').textContent = summarize();
       $('playtest').hidden = false;
     }
+  }
+
+  /** Main menu: over the board, which keeps its attempt; Play picks up right where the player left it. */
+  private openHome() {
+    this.gestures.flush();
+    this.hideNudge();
+    window.clearTimeout(this.idleNudgeTimer);
+    const st = this.state, b = this.level;
+    const mid = !st.over && !st.complete && this.movedThisAttempt;
+    $('homeLevel').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · ${b.n}×${b.n}` : `Level ${b.number} · ${b.name}`;
+    $('homePlay').textContent = mid || st.failed ? 'CONTINUE' : (this.dailyLvl ? 'PLAY DAILY' : `PLAY LEVEL ${b.number}`);
+    const n = this.streak.count;
+    $('homeStreak').hidden = n < 2;
+    $('homeStreak').textContent = `Streak ${n}`;
+    $('homeDaily').textContent = this.daily.solved(this.today()) ? 'DAILY PUZZLE ✓' : 'DAILY PUZZLE';
+    this.syncSettings();
+    this.paintAlien($<HTMLCanvasElement>('homeAlien'), 132, { smile: 1 }, 0.9, 0.78);
+    if ($('home').hidden) this.homeOpenedAt = performance.now();
+    $('home').hidden = false;
+    this.drawHomeTitle();
+  }
+
+  private closeHome() {
+    if ($('home').hidden) return;
+    $('home').hidden = true;
+    // Time on the menu doesn't count toward the board's finish time.
+    const st = this.state;
+    if (!st.over && !st.complete && this.homeOpenedAt) st.startedAt += performance.now() - this.homeOpenedAt;
+    this.homeOpenedAt = 0;
+    this.activity();
+    this.wake();
+  }
+
+  private toggleSetting(k: Setting) {
+    const on = !setting(k);
+    try { localStorage.setItem(SETTING_KEYS[k], on ? 'on' : 'off'); } catch { /* private mode: this session only */ }
+    if (k === 'haptics') { setHapticsEnabled(on); if (on) haptic('select'); }
+    if (k === 'sound') { setSoundEnabled(on); if (on) sfx('select'); }
+    if (k === 'music') setMusicEnabled(on);
+    logEvent({ type: 'setting', key: k, on });
+    this.syncSettings();
+  }
+
+  private syncSettings() {
+    for (const k of ['haptics', 'sound', 'music'] as const) {
+      const el = $(`home${k[0].toUpperCase()}${k.slice(1)}`), on = setting(k);
+      el.setAttribute('aria-pressed', String(on));
+      el.querySelector('b')!.textContent = on ? 'On' : 'Off';
+    }
+  }
+
+  private drawHomeTitle() {
+    const c = $<HTMLCanvasElement>('homeTitle');
+    const r = c.getBoundingClientRect();
+    if (!r.width) return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+    const g = c.getContext('2d')!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let fs = r.height * 0.62;
+    const w = nameWidth(g, fs);
+    if (w > r.width - 8) fs *= (r.width - 8) / w;
+    drawName(g, r.width / 2, r.height / 2, fs);
   }
 
   private drawWordmark() {

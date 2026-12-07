@@ -12,6 +12,7 @@
 <body>
   <div id="app">
     <header class="hud-top">
+      <button class="pill menu-btn" id="menuBtn" aria-label="Main menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <canvas id="wordmark" class="wordmark" role="img" aria-label="Crystalien"></canvas>
       <div class="hud-pills">
         <button class="pill daily-btn" id="dailyBtn" aria-label="Daily puzzle"><svg class="cal-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><b id="dailyCount" hidden>0</b><i class="daily-dot" id="dailyDot" hidden></i></button>
@@ -84,6 +85,7 @@
         <p class="streak-save-text"><span class="streak-chip"><svg class="shard" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0.8 14.6 7.2 8 19.2 1.4 7.2Z" fill="url(#shardFill)"/><path d="M1.4 7.2h13.2M8 0.8 5.2 7.2 8 19.2 10.8 7.2Z" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.8"/></svg><b id="saveCount">0</b></span><span id="saveText">Keep your streak and keep playing</span></p>
         <button class="btn btn-streak" id="btnContinue"><span class="play" aria-hidden="true">▶</span> KEEP MY STREAK</button>
       </div>
+      <button class="btn btn-ghost endbar-menu" id="btnFailMenu">Main menu</button>
     </div>
 
     <div class="finish" id="finish" hidden>
@@ -103,6 +105,23 @@
         <button class="btn btn-primary" id="btnShare" hidden>SHARE RESULT</button>
         <button class="btn btn-primary" id="btnNext">NEXT PUZZLE</button>
         <button class="btn btn-secondary" id="btnReplay">REPLAY</button>
+        <button class="btn btn-ghost" id="btnFinishMenu">Main menu</button>
+      </div>
+    </div>
+
+    <div class="home" id="home" hidden>
+      <div class="home-card" role="dialog" aria-label="Main menu">
+        <canvas class="home-title" id="homeTitle" role="img" aria-label="Crystalien"></canvas>
+        <canvas class="home-alien" id="homeAlien" aria-hidden="true"></canvas>
+        <p class="home-level" id="homeLevel">Level 1 · First Light</p>
+        <p class="home-streak" id="homeStreak" hidden></p>
+        <button class="btn btn-primary" id="homePlay">PLAY</button>
+        <button class="btn btn-secondary" id="homeDaily">DAILY PUZZLE</button>
+        <div class="home-toggles" role="group" aria-label="Settings">
+          <button class="home-toggle" id="homeSound" aria-pressed="true"><span>Sound</span><b>On</b></button>
+          <button class="home-toggle" id="homeMusic" aria-pressed="false"><span>Music</span><b>Off</b></button>
+          <button class="home-toggle" id="homeHaptics" aria-pressed="true"><span>Haptics</span><b>On</b></button>
+        </div>
       </div>
     </div>
 
