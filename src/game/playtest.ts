@@ -8,6 +8,8 @@ export type PlaytestEvent =
   | { type: 'clear-by-double-tap'; board: string; cell: number }
   | { type: 'fail'; board: string; ms: number; found: number }
   | { type: 'menu'; from: 'finish' | 'fail' | 'game'; board: string; afterMs?: number }
+  | { type: 'purchase'; id: string; state: string }
+  | { type: 'restore'; count: number }
   | { type: 'setting'; key: 'haptics' | 'sound' | 'music'; on: boolean }
   | { type: 'retry'; board: string; streakLost?: number }
   | { type: 'restart'; board: string; found: number; streakLost?: number }

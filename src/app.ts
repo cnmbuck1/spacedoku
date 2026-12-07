@@ -11,6 +11,11 @@ import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
 import { haptic, setHapticsEnabled } from './platform/haptics';
 import { setMusicEnabled, setSoundEnabled, sfx, unlockAudio } from './platform/audio';
+import { LEADERBOARDS, gameCenterSignIn, hasGameCenter, showLeaderboards, submitScore } from './platform/gameCenter';
+import { buy, hasStore, loadProducts, onTransaction, ownedProducts, restorePurchases, type StoreProduct } from './platform/store';
+import { Purchases, SHOP, shopItem } from './game/shop';
+import { HomeHero } from './ui/homeHero';
+import { drawCrystal } from './render/crystal';
 import { CAMPAIGN as LEVELS, type CampaignLevel } from './puzzle/campaign';
 import { DAILY_EPOCH, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
@@ -38,6 +43,9 @@ const HAPTICS_KEY = 'crystalien.haptics';
 /** Sound effects (on unless turned off) and music (off unless turned on). */
 const SOUND_KEY = 'crystalien.sound';
 const MUSIC_KEY = 'crystalien.music';
+/** Highest campaign level number cleared (the Levels leaderboard and the menu's stats). */
+const MAX_LEVEL_KEY = 'crystalien.maxLevel';
+function maxLevel(): number { try { return Number(localStorage.getItem(MAX_LEVEL_KEY)) || 0; } catch { return 0; } }
 type Setting = 'haptics' | 'sound' | 'music';
 const SETTING_KEYS: Record<Setting, string> = { haptics: HAPTICS_KEY, sound: SOUND_KEY, music: MUSIC_KEY };
 const SETTING_DEFAULTS: Record<Setting, boolean> = { haptics: true, sound: true, music: false };
@@ -95,6 +103,10 @@ export class App {
   private idleTimer = 0;
   /** The one rewarded-ad hook (hints and continues). Stubbed: swap StubRewardedAds for a real SDK adapter. */
   readonly ads = new StubRewardedAds((placement) => this.playAdPlaceholder(placement));
+  /** In-app purchases: Remove Ads and hint packs. */
+  readonly purchases = new Purchases();
+  private storePrices = new Map<string, StoreProduct>();
+  private hero!: HomeHero;
   /** Hint inventory, earned through the same ads. */
   readonly wallet = new HintWallet(this.ads);
   /** Levels cleared in a row. */
@@ -197,6 +209,26 @@ export class App {
     // iOS lets audio start only inside a touch: wake it on the first one (and every one after, cheaply).
     window.addEventListener('pointerdown', () => unlockAudio(), { capture: true });
     $('homeTitle').addEventListener('click', () => this.wordmarkTap());
+    this.hero = new HomeHero($<HTMLCanvasElement>('homeHero'));
+    $('homeHero').addEventListener('click', () => { this.hero.poke(); sfx('found', 2); haptic('select'); });
+    $('homeBoards').addEventListener('click', () => this.openLeaderboards());
+    $('homeShop').addEventListener('click', () => this.openShop());
+    $('homeSettings').addEventListener('click', () => this.openSheet('settingsSheet'));
+    $('setShop').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openShop(); });
+    $('setRestore').addEventListener('click', () => this.restore());
+    $('shopRestore').addEventListener('click', () => this.restore());
+    $('setHowto').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openSheet('howtoSheet'); });
+    $('adShop').addEventListener('click', () => { $('adCancel').click(); this.openShop(); });
+    for (const id of ['settingsSheet', 'shopSheet', 'howtoSheet']) {
+      const sheet = $(id);
+      sheet.addEventListener('click', (e) => { const t = e.target as Element; if (t === sheet || t.closest('[data-close]')) sheet.hidden = true; });
+    }
+    $('setVersion').textContent = `Crystalien · ${LEVELS.length} levels`;
+    // Purchases that finish later (Ask to Buy, interrupted) and what the App Store says the player owns.
+    onTransaction((t) => this.credit(t.id, t.transactionId));
+    ownedProducts().then((ids) => { this.purchases.setOwned(ids); });
+    // Game Center: sign in at launch (Apple's guidance), then post the bests the player already has.
+    gameCenterSignIn().then((ok) => { if (ok) this.postScores(); });
     setHapticsEnabled(setting('haptics'));
     $('btnReplay').addEventListener('click', () => {
       logEvent({ type: 'replay', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
@@ -362,6 +394,8 @@ export class App {
     $('btnNext').className = 'btn btn-primary'; $('btnReplay').hidden = false;
     $('finishTitle').textContent = 'Board cleared';
     const won = this.streak.win();
+    if (st.board.number > maxLevel()) { try { localStorage.setItem(MAX_LEVEL_KEY, String(st.board.number)); } catch { /* private mode */ } }
+    this.postScores();
     logEvent({ type: 'finish', board: st.board.id, ms, misses: st.missCount, undos: this.undos, hints: st.hintsUsed, streak: won.count, continues: st.continues });
     this.endTimer = window.setTimeout(() => {
       const secs = Math.round(ms / 1000);
@@ -636,11 +670,14 @@ export class App {
   private offerAd(kind: HintKind): Promise<boolean> {
     const name = kind === 'eliminate' ? 'Hint' : 'Reveal';
     $('adKicker').textContent = `Out of ${name}s`;
-    $('adTitle').textContent = 'Watch a short video?';
     const got = HINTS_PER_AD[kind];
-    $('adNote').textContent = `Watch to earn ${got} ${name}${got === 1 ? '' : 's'}. It's used right away.`;
+    const free = this.purchases.adFree;
+    $('adTitle').textContent = free ? `Take a free ${name}?` : 'Watch a short video?';
+    $('adNote').textContent = free ? `Ad-free: no video. ${got} ${name}${got === 1 ? '' : 's'}, used right away.` : `Watch to earn ${got} ${name}${got === 1 ? '' : 's'}. It's used right away.`;
+    $('adWatch').textContent = free ? `GET ${name.toUpperCase()}` : 'WATCH VIDEO';
     $('adPlay').hidden = true;
     $('adWatch').hidden = false; $('adCancel').hidden = false;
+    $('adShop').hidden = !hasStore() || free;
     $('adSheet').hidden = false;
     return new Promise((resolve) => {
       const done = (v: boolean) => { $('adWatch').onclick = null; $('adCancel').onclick = null; $('adSheet').hidden = true; resolve(v); };
@@ -651,6 +688,7 @@ export class App {
 
   /** Plays a rewarded video straight away (the player already chose to watch). Resolves true once it's earned. */
   private playAd(placement: AdPlacement, text: { kicker: string; note: string }): Promise<boolean> {
+    if (this.purchases.adFree) return this.ads.show(placement);
     $('adKicker').textContent = text.kicker;
     $('adNote').textContent = text.note;
     $('adSheet').hidden = false;
@@ -660,6 +698,9 @@ export class App {
 
   /** Stub "ad": a two-second placeholder with a progress bar, standing in for a rewarded video. */
   private playAdPlaceholder(_placement: AdPlacement): Promise<boolean> {
+    // Remove Ads: skip the video, keep the reward.
+    if (this.purchases.adFree) return Promise.resolve(true);
+    $('adShop').hidden = true;
     $('adWatch').hidden = true; $('adCancel').hidden = true;
     $('adPlay').hidden = false;
     $('adTitle').textContent = 'Video playing';
@@ -849,6 +890,7 @@ export class App {
       $('finishGift').hidden = !fresh;
       $('finishDailyNote').hidden = !!fresh;
       if (fresh) {
+        submitScore(LEADERBOARDS.dailyStreak, fresh.streak);
         $('finishDailyStreak').textContent = fresh.streak > 1 ? `${fresh.streak}-day streak!` : 'Day 1 of your streak';
         $('finishGiftChips').replaceChildren(...giftChips(fresh.gift, true));
         if (fresh.gift.alien) haptic('levelup');
@@ -935,26 +977,110 @@ export class App {
     const mid = !st.over && !st.complete && this.movedThisAttempt;
     $('homeLevel').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · ${b.n}×${b.n}` : `Level ${b.number} · ${b.name}`;
     $('homePlay').textContent = mid || st.failed ? 'CONTINUE' : (this.dailyLvl ? 'PLAY DAILY' : `PLAY LEVEL ${b.number}`);
-    const n = this.streak.count;
-    $('homeStreak').hidden = n < 2;
-    $('homeStreak').textContent = `Streak ${n}`;
     $('homeDaily').textContent = this.daily.solved(this.today()) ? 'DAILY PUZZLE ✓' : 'DAILY PUZZLE';
     this.syncSettings();
-    this.paintAlien($<HTMLCanvasElement>('homeAlien'), 132, { smile: 1 }, 0.9, 0.78);
+    const stats: string[] = [];
+    if (this.streak.best >= 2) stats.push(`Best streak <b>${this.streak.best}</b>`);
+    const ds = this.daily.streak(this.today());
+    if (ds >= 1) stats.push(`Daily streak <b>${ds}</b>`);
+    $('homeStats').innerHTML = stats.map((x) => `<span class="home-stat">${x}</span>`).join('');
     if ($('home').hidden) this.homeOpenedAt = performance.now();
     $('home').hidden = false;
     this.drawHomeTitle();
+    this.hero.start();
   }
 
   private closeHome() {
     if ($('home').hidden) return;
     $('home').hidden = true;
+    this.hero.stop();
     // Time on the menu doesn't count toward the board's finish time.
     const st = this.state;
     if (!st.over && !st.complete && this.homeOpenedAt) st.startedAt += performance.now() - this.homeOpenedAt;
     this.homeOpenedAt = 0;
     this.activity();
     this.wake();
+  }
+
+  private openSheet(id: string) { this.gestures.flush(); $(id).hidden = false; }
+
+  private async openLeaderboards() {
+    logEvent({ type: 'menu', from: 'game', board: 'leaderboards' });
+    if (!hasGameCenter()) { this.toast('Leaderboards open in the iPhone app'); return; }
+    this.postScores();
+    if (!(await showLeaderboards())) this.toast('Sign in to Game Center in iPhone Settings to see leaderboards');
+  }
+
+  /** The bests Game Center keeps: longest level streak, highest level cleared, longest Daily streak. */
+  private postScores() {
+    submitScore(LEADERBOARDS.bestStreak, this.streak.best);
+    submitScore(LEADERBOARDS.levels, maxLevel());
+    submitScore(LEADERBOARDS.dailyStreak, this.daily.best);
+  }
+
+  // ---- Shop ----
+
+  private openShop() {
+    this.renderShop();
+    this.openSheet('shopSheet');
+    if (hasStore() && this.storePrices.size === 0) {
+      loadProducts(SHOP.map((p) => p.id)).then((ps) => { for (const p of ps) this.storePrices.set(p.id, p); this.renderShop(); });
+    }
+  }
+
+  private renderShop() {
+    const h = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    $('shopNote').textContent = hasStore()
+      ? `You have ${this.wallet.count('eliminate')} Hints and ${this.wallet.count('alien')} Reveals. Bought hints never expire.`
+      : 'Purchases work in the iPhone app.';
+    const rows = SHOP.map((item) => {
+      const p = this.storePrices.get(item.id);
+      const owned = item.kind === 'nonconsumable' && this.purchases.owns(item.id);
+      const row = document.createElement('div');
+      row.className = `shop-item${owned ? ' owned' : ''}`;
+      row.innerHTML = `<canvas class="shop-ico" aria-hidden="true"></canvas><span class="shop-text"><b>${h(item.title)}</b><small>${h(item.blurb)}</small></span>`
+        + `<button class="btn ${owned ? 'btn-secondary' : 'btn-primary'} shop-buy">${owned ? 'OWNED' : h(p?.price ?? item.fallbackPrice)}</button>`;
+      const btn = row.querySelector('button')!;
+      btn.disabled = owned || !hasStore() || (hasStore() && !p);
+      btn.setAttribute('aria-label', owned ? `${item.title}, owned` : `Buy ${item.title} for ${p?.price ?? item.fallbackPrice}`);
+      btn.addEventListener('click', () => this.purchase(item.id, btn));
+      const c = row.querySelector('canvas')!;
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
+      c.width = 38 * dpr; c.height = 38 * dpr;
+      const g = c.getContext('2d')!; g.scale(dpr, dpr);
+      drawCrystal(g, item.icon, 1, 1, 36, false);
+      return row;
+    });
+    $('shopList').replaceChildren(...rows);
+  }
+
+  private async purchase(id: string, btn: HTMLButtonElement) {
+    btn.disabled = true;
+    const r = await buy(id);
+    logEvent({ type: 'purchase', id, state: r.state });
+    if (r.state === 'purchased') this.credit(r.id, r.transactionId);
+    else if (r.state === 'pending') this.toast('Waiting for approval. It will arrive by itself.');
+    else if (r.state === 'failed') this.toast(r.message ?? 'Purchase failed');
+    this.renderShop();
+  }
+
+  /** A verified purchase: add its hints once, and remember owned items. */
+  private credit(productId: string, transactionId: string) {
+    const gift = this.purchases.credit(productId, transactionId);
+    const item = shopItem(productId);
+    if (gift) { this.wallet.grant(gift); this.syncHud(); }
+    if (item) { sfx('clear'); haptic('levelup'); this.toast(item.kind === 'nonconsumable' ? `${item.title}: thank you!` : `${item.title} added`); }
+    if (!$('shopSheet').hidden) this.renderShop();
+  }
+
+  private async restore() {
+    const ids = await restorePurchases();
+    if (ids === null) { this.toast(hasStore() ? 'Could not reach the App Store' : 'Purchases work in the iPhone app'); return; }
+    this.purchases.setOwned(ids);
+    const names = ids.map((id) => shopItem(id)?.title).filter(Boolean);
+    this.toast(names.length ? `Restored: ${names.join(', ')}` : 'Nothing to restore');
+    logEvent({ type: 'restore', count: names.length });
+    if (!$('shopSheet').hidden) this.renderShop();
   }
 
   private toggleSetting(k: Setting) {
