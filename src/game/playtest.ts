@@ -7,6 +7,7 @@ export type PlaytestEvent =
   | { type: 'miss'; board: string; cell: number; at: number; gap: number; found: number; misses: number }
   | { type: 'clear-by-double-tap'; board: string; cell: number }
   | { type: 'fail'; board: string; ms: number; found: number }
+  | { type: 'menu'; from: 'finish' | 'fail' | 'game'; board: string; afterMs?: number }
   | { type: 'retry'; board: string; streakLost?: number }
   | { type: 'restart'; board: string; found: number; streakLost?: number }
   | { type: 'finish'; board: string; ms: number; misses: number; undos: number; hints?: number; streak?: number; continues?: number }

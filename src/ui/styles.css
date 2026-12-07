@@ -369,3 +369,25 @@ button { font: inherit; color: inherit; }
   .pip::before, .pip::after { width: 13px; height: 2.4px; }
   .pill b { font-size: 15px; }
 }
+
+/* ---- Main menu: the launch screen, and where every end card and the header menu button lead. ---- */
+.menu-btn { flex: none; width: 34px; height: 34px; min-height: 34px; padding: 0; display: grid; place-items: center; cursor: pointer; color: var(--text); }
+.menu-btn svg { width: 18px; height: 18px; display: block; }
+#failed { flex-direction: column; align-items: stretch; gap: 6px; }
+.endbar-menu { flex: none; width: 100%; min-height: 36px; margin: 0 0 -6px; font-size: 14px; order: 9; }
+.finish-card #btnFinishMenu { min-height: 40px; margin-bottom: -6px; font-size: 15px; }
+.home {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding: calc(var(--sat) + 16px) calc(var(--sar) + 20px) calc(var(--sab) + 20px) calc(var(--sal) + 20px);
+  background: radial-gradient(110% 60% at 50% 38%, #1A2C40 0%, #0F1A27 45%, var(--bg) 80%);
+  animation: fadeIn 220ms ease-out;
+}
+.home[hidden] { display: none; }
+.home-card { width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: stretch; gap: 12px; text-align: center; }
+.home-title { width: 100%; height: 56px; display: block; }
+.home-alien { width: 132px; height: 132px; align-self: center; margin: 4px 0 6px; animation: homeBob 3.2s ease-in-out infinite; }
+@keyframes homeBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.home-level { margin: 0; color: var(--text); font-weight: 700; font-size: 16px; }
+.home-streak { margin: -6px 0 4px; color: #9FB8FF; font-weight: 800; font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; }
+.home-streak[hidden] { display: none; }
+.home-toggle { font-size: 14px; }

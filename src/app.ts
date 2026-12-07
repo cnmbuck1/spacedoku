@@ -9,7 +9,7 @@ import { lessonStep } from './game/lesson';
 import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
-import { haptic } from './platform/haptics';
+import { haptic, setHapticsEnabled } from './platform/haptics';
 import { CAMPAIGN as LEVELS, type CampaignLevel } from './puzzle/campaign';
 import { DAILY_EPOCH, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
@@ -32,6 +32,8 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 /** The level the player was last on, so the game picks up there on the next launch. */
 const SAVE_KEY = 'spacedoku.level';
 const SAVE_NUM_KEY = 'spacedoku.levelNumber';
+/** Haptics on or off (the main menu toggle). On unless the player turned it off. */
+const HAPTICS_KEY = 'crystalien.haptics';
 function savedLevel(): number {
   try {
     const id = localStorage.getItem(SAVE_KEY);
@@ -98,6 +100,8 @@ export class App {
   private tl = '';
   /** Month on show in the Daily calendar. */
   private calMonth = { y: 0, m: 0 };
+  /** When the main menu opened, so time spent there isn't counted on the board's clock. */
+  private homeOpenedAt = 0;
 
   /** The board on screen: the Daily, or the campaign level. */
   get level(): CampaignLevel | DailyLevel { return this.dailyLvl ?? LEVELS[this.index]; }
@@ -162,6 +166,24 @@ export class App {
       // After the Daily, back to the campaign level the player was on.
       this.load(this.dailyLvl ? this.index : (this.index + 1) % LEVELS.length);
     });
+    $('btnFinishMenu').addEventListener('click', () => {
+      logEvent({ type: 'menu', from: 'finish', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
+      // The menu's Play button starts the next level: after the Daily, the campaign level the player was on.
+      this.load(this.dailyLvl ? this.index : (this.index + 1) % LEVELS.length);
+      this.openHome();
+    });
+    $('btnFailMenu').addEventListener('click', () => {
+      logEvent({ type: 'menu', from: 'fail', board: this.state.board.id });
+      // The streak was already settled when the last miss landed; Play from the menu starts a fresh attempt.
+      this.reload();
+      this.openHome();
+    });
+    $('menuBtn').addEventListener('click', () => { logEvent({ type: 'menu', from: 'game', board: this.state.board.id }); this.openHome(); });
+    $('homePlay').addEventListener('click', () => this.closeHome());
+    $('homeDaily').addEventListener('click', () => this.openDaily());
+    $('homeHaptics').addEventListener('click', () => this.setHaptics(!this.hapticsOn()));
+    $('homeTitle').addEventListener('click', () => this.wordmarkTap());
+    setHapticsEnabled(this.hapticsOn());
     $('btnReplay').addEventListener('click', () => {
       logEvent({ type: 'replay', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
       this.reload();
@@ -197,7 +219,7 @@ export class App {
     LEVELS.forEach((b, i) => {
       const btn = document.createElement('button');
       btn.className = 'btn btn-secondary'; btn.innerHTML = `${b.number}${b.boss ? '★' : ''}<small>${b.n}×${b.n}</small>`; btn.setAttribute('aria-label', `Play level ${b.number}, ${b.name}, ${b.n} by ${b.n}`);
-      btn.addEventListener('click', () => { $('playtest').hidden = true; this.load(i); });
+      btn.addEventListener('click', () => { $('playtest').hidden = true; this.load(i); this.closeHome(); });
       boards.append(btn);
     });
 
@@ -210,13 +232,15 @@ export class App {
         if (key !== last) { last = key; this.view.resize(); this.wake(); }
       }).observe($('boardWrap'));
     }
-    document.fonts?.ready.then(() => this.drawWordmark());
+    document.fonts?.ready.then(() => { this.drawWordmark(); if (!$('home').hidden) this.drawHomeTitle(); });
     // The wordmark shares the header with the pills, so it narrows when a pill appears: redraw it at its new size.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.drawWordmark()).observe($('wordmark'));
     preloadGems().then(() => { this.layout(); this.swatches.paint(); });
     this.load(savedLevel());
     this.layout();
     this.syncDailyBtn();
+    // The game opens on the main menu; the once-a-day Daily prompt sits on top of it.
+    this.openHome();
     this.promptDaily();
   }
 
@@ -566,7 +590,7 @@ export class App {
   private nudge() {
     const st = this.state;
     const blocked = st.over || !this.movedThisAttempt || document.hidden || !$('tipCard').hidden
-      || !$('adSheet').hidden || !$('dailySheet').hidden || !$('playtest').hidden || !$('finish').hidden || $('controls').hidden
+      || !$('adSheet').hidden || !$('dailySheet').hidden || !$('playtest').hidden || !$('finish').hidden || !$('home').hidden || $('controls').hidden
       || eliminateHint(st) === null;
     if (blocked) return;
     const has = this.wallet.count('eliminate') > 0;
@@ -780,6 +804,7 @@ export class App {
   private playDaily() {
     const today = this.today();
     $('dailySheet').hidden = true;
+    this.closeHome();
     // Already on today's Daily and still playing it: just close the sheet.
     if (this.dailyLvl?.daily.day === today && !this.state.over && !this.state.complete) return;
     this.dailyLvl = dailyLevel(today);
@@ -883,6 +908,68 @@ export class App {
       $('ptLog').textContent = summarize();
       $('playtest').hidden = false;
     }
+  }
+
+  /** Main menu: over the board, which keeps its attempt; Play picks up right where the player left it. */
+  private openHome() {
+    this.gestures.flush();
+    this.hideNudge();
+    window.clearTimeout(this.idleNudgeTimer);
+    const st = this.state, b = this.level;
+    const mid = !st.over && !st.complete && this.movedThisAttempt;
+    $('homeLevel').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · ${b.n}×${b.n}` : `Level ${b.number} · ${b.name}`;
+    $('homePlay').textContent = mid || st.failed ? 'CONTINUE' : (this.dailyLvl ? 'PLAY DAILY' : `PLAY LEVEL ${b.number}`);
+    const n = this.streak.count;
+    $('homeStreak').hidden = n < 2;
+    $('homeStreak').textContent = `Streak ${n}`;
+    $('homeDaily').textContent = this.daily.solved(this.today()) ? 'DAILY PUZZLE ✓' : 'DAILY PUZZLE';
+    this.syncHapticsBtn();
+    this.paintAlien($<HTMLCanvasElement>('homeAlien'), 132, { smile: 1 }, 0.9, 0.78);
+    if ($('home').hidden) this.homeOpenedAt = performance.now();
+    $('home').hidden = false;
+    this.drawHomeTitle();
+  }
+
+  private closeHome() {
+    if ($('home').hidden) return;
+    $('home').hidden = true;
+    // Time on the menu doesn't count toward the board's finish time.
+    const st = this.state;
+    if (!st.over && !st.complete && this.homeOpenedAt) st.startedAt += performance.now() - this.homeOpenedAt;
+    this.homeOpenedAt = 0;
+    this.activity();
+    this.wake();
+  }
+
+  private hapticsOn(): boolean {
+    try { return localStorage.getItem(HAPTICS_KEY) !== 'off'; } catch { return true; }
+  }
+
+  private setHaptics(on: boolean) {
+    try { localStorage.setItem(HAPTICS_KEY, on ? 'on' : 'off'); } catch { /* private mode: this session only */ }
+    setHapticsEnabled(on);
+    if (on) haptic('select');
+    this.syncHapticsBtn();
+  }
+
+  private syncHapticsBtn() {
+    const on = this.hapticsOn();
+    $('homeHaptics').textContent = `Haptics: ${on ? 'On' : 'Off'}`;
+    $('homeHaptics').setAttribute('aria-pressed', String(on));
+  }
+
+  private drawHomeTitle() {
+    const c = $<HTMLCanvasElement>('homeTitle');
+    const r = c.getBoundingClientRect();
+    if (!r.width) return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+    const g = c.getContext('2d')!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    let fs = r.height * 0.62;
+    const w = nameWidth(g, fs);
+    if (w > r.width - 8) fs *= (r.width - 8) / w;
+    drawName(g, r.width / 2, r.height / 2, fs);
   }
 
   private drawWordmark() {
