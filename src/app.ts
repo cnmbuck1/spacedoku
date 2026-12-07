@@ -1053,7 +1053,7 @@ export class App {
       const owned = item.kind === 'nonconsumable' && this.purchases.owns(item.id);
       const row = document.createElement('div');
       row.className = `shop-item${owned ? ' owned' : ''}`;
-      row.innerHTML = `<canvas class="shop-ico" aria-hidden="true"></canvas><span class="shop-text"><b>${h(item.title)}</b><small>${h(item.blurb)}</small></span>`
+      row.innerHTML = `<canvas class="shop-ico" aria-hidden="true"></canvas><span class="shop-text"><b>${h(item.title)}${item.tag ? ` <em class="shop-tag">${h(item.tag)}</em>` : ''}</b><small>${h(item.blurb)}</small></span>`
         + `<button class="btn ${owned ? 'btn-secondary' : 'btn-primary'} shop-buy">${owned ? 'OWNED' : h(p?.price ?? item.fallbackPrice)}</button>`;
       const btn = row.querySelector('button')!;
       btn.disabled = owned || !hasStore() || (hasStore() && !p);

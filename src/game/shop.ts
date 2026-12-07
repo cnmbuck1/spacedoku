@@ -1,4 +1,4 @@
-// What the Shop sells (Chris, 2026-12-07: Remove Ads + hint packs) and what each purchase gives.
+// What the Shop sells (Chris, 2026-12-07: Remove Ads + three hint bundles) and what each purchase gives.
 // Product ids must match App Store Connect exactly.
 
 import type { HintCounts } from './wallet';
@@ -16,14 +16,17 @@ export interface ShopItem {
   grants: HintCounts;
   /** Color index of the crystal drawn as the item's icon. */
   icon: number;
+  /** A small badge, e.g. "Best value". */
+  tag?: string;
 }
 
 export const REMOVE_ADS = 'com.cnmbuckstudios.crystalien.removeads';
 
 export const SHOP: readonly ShopItem[] = [
   { id: REMOVE_ADS, kind: 'nonconsumable', title: 'Remove Ads', blurb: 'No ads between levels. Plus 5 Hints and 2 Reveals.', fallbackPrice: '$2.99', grants: { eliminate: 5, alien: 2 }, icon: 6 },
-  { id: 'com.cnmbuckstudios.crystalien.hints.small', kind: 'consumable', title: 'Hint Pouch', blurb: '10 Hints and 3 Reveals', fallbackPrice: '$0.99', grants: { eliminate: 10, alien: 3 }, icon: 4 },
-  { id: 'com.cnmbuckstudios.crystalien.hints.large', kind: 'consumable', title: 'Hint Chest', blurb: '40 Hints and 12 Reveals', fallbackPrice: '$2.99', grants: { eliminate: 40, alien: 12 }, icon: 2 },
+  { id: 'com.cnmbuckstudios.crystalien.bundle.starter', kind: 'consumable', title: 'Starter Bundle', blurb: '3 Hints and 1 Reveal', fallbackPrice: '$0.99', grants: { eliminate: 3, alien: 1 }, icon: 4 },
+  { id: 'com.cnmbuckstudios.crystalien.bundle.value', kind: 'consumable', title: 'Value Bundle', blurb: '12 Hints and 4 Reveals', fallbackPrice: '$2.99', grants: { eliminate: 12, alien: 4 }, icon: 2, tag: 'Best value' },
+  { id: 'com.cnmbuckstudios.crystalien.bundle.mega', kind: 'consumable', title: 'Mega Bundle', blurb: '30 Hints and 12 Reveals', fallbackPrice: '$6.99', grants: { eliminate: 30, alien: 12 }, icon: 0 },
 ];
 
 export const shopItem = (id: string) => SHOP.find((p) => p.id === id);
