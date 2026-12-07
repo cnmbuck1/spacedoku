@@ -38,7 +38,10 @@ export class PraisePolicy {
   }
 }
 
-/** No-touch time before the alien suggests Hint: 20 s on 6×6 up to 30 s on 10×10 (a logic puzzle needs thinking time). */
+/**
+ * No-touch time before the Stuck reminder: 40 s on 6×6 up to 60 s on 10×10. Chris (2026-12-07): give players time to
+ * study the board first.
+ */
 export function idleNudgeMs(n: number): number {
-  return (20 + Math.max(0, Math.min(4, n - 6)) * 2.5) * 1000;
+  return (40 + Math.max(0, Math.min(4, n - 6)) * 5) * 1000;
 }

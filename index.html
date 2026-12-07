@@ -50,6 +50,11 @@
       <span class="dot" aria-hidden="true">·</span>
       <span><b>Double-tap</b> to reveal</span>
     </div>
+    <button class="nudge" id="nudge" type="button" hidden>
+      <canvas id="nudgeAlien" class="praise-alien" aria-hidden="true"></canvas>
+      <span class="nudge-text">Stuck? A hint can show you what to look for next.</span>
+      <span class="nudge-act" id="nudgeAct">Use a Hint</span>
+    </button>
     <p class="rule" id="status" aria-live="polite">One alien per row, column and color. Aliens never touch.</p>
 
     <nav class="controls" id="controls" aria-label="Controls">
@@ -90,13 +95,17 @@
 
     <div class="finish" id="finish" hidden>
       <div class="finish-card" role="dialog" aria-labelledby="finishTitle">
-        <p class="finish-kicker" id="finishKicker">All found</p>
-        <h2 id="finishTitle">Board cleared</h2>
-        <p class="finish-stats" id="finishStats"></p>
-        <div class="streak-row" id="finishStreak" hidden>
-          <span class="streak-label"><span id="streakText">Streak 2</span><span class="streak-best" id="streakBest" hidden>New best</span></span>
+        <div class="finish-head">
+          <div class="finish-headtext">
+            <p class="finish-kicker" id="finishKicker">All found</p>
+            <h2 id="finishTitle">Board cleared</h2>
+          </div>
+          <div class="streak-row" id="finishStreak" hidden>
+            <span class="streak-label"><span id="streakText">Streak 2</span><span class="streak-best" id="streakBest" hidden>New best</span></span>
+          </div>
         </div>
-        <p class="finish-next" id="finishNext" hidden>★ Next up: a boss level, a little harder than the rest.</p>
+        <p class="finish-stats" id="finishStats"></p>
+        <p class="finish-next" id="finishNext" hidden>★ Next up: a boss level, a little harder.</p>
         <div class="daily-gift" id="finishGift" hidden>
           <span class="daily-gift-streak" id="finishDailyStreak">Day 1</span>
           <span class="gift-chips" id="finishGiftChips"></span>
@@ -104,8 +113,10 @@
         <p class="sheet-note daily-off" id="finishDailyNote" hidden></p>
         <button class="btn btn-primary" id="btnShare" hidden>SHARE RESULT</button>
         <button class="btn btn-primary" id="btnNext">NEXT PUZZLE</button>
-        <button class="btn btn-secondary" id="btnReplay">REPLAY</button>
-        <button class="btn btn-ghost" id="btnFinishMenu">Main menu</button>
+        <div class="finish-more">
+          <button class="btn btn-ghost" id="btnReplay">Replay</button>
+          <button class="btn btn-ghost" id="btnFinishMenu">Main menu</button>
+        </div>
       </div>
     </div>
 
@@ -228,11 +239,6 @@
         <button class="btn btn-ghost" id="adCancel">Not now</button>
       </div>
     </div>
-
-    <button class="nudge" id="nudge" type="button" hidden aria-label="Stuck? Use a Hint">
-      <canvas id="nudgeAlien" class="praise-alien" aria-hidden="true"></canvas>
-      <span id="nudgeText">Stuck? Tap Hint for the next step.</span>
-    </button>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </div>

@@ -152,10 +152,18 @@ export class BoardView {
   /** Drops any hint glow on a tile (it was just revealed). */
   clearGlow(cell: number) { this.fx = this.fx.filter((f) => !(f.cell === cell && (f.kind === 'hint' || f.kind === 'point'))); }
   playFinish(now = performance.now()) { this.finishStart = now; }
-  resetFx() { this.targets = new Set(); this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; }
+  resetFx() { this.targets = new Set(); this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; this.focus = []; }
 
   /** Rows, columns or colors a hint's reasoning is about: they pulse, then keep a glow until the hint card closes. */
   reason: Group[] = [];
+  /** Rows or columns a lesson step is about: a soft steady band, so the player sees where the tip applies. */
+  focus: Group[] = [];
+  private focusStart = 0;
+  setFocus(groups: Group[], now = performance.now()) {
+    const key = (gs: Group[]) => gs.map((x) => `${x.type}${x.index}`).join();
+    if (key(groups) === key(this.focus)) return;
+    this.focus = groups; this.focusStart = now;
+  }
   /** Rows, columns or colors a hint clears: outlined with marching ants. */
   reasonWhere: Group[] = [];
   private reasonStart = 0;
@@ -175,7 +183,7 @@ export class BoardView {
 
   /** True while something is moving (the caller keeps drawing frames). */
   busy(now: number) {
-    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || ((this.reason.length > 0 || this.reasonWhere.length > 0) && now - this.reasonStart < 4000) || this.targets.size > 0;
+    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || ((this.reason.length > 0 || this.reasonWhere.length > 0) && now - this.reasonStart < 4000) || this.targets.size > 0 || (this.focus.length > 0 && now - this.focusStart < 1700);
   }
 
   draw(state: PuzzleState, now: number) {
@@ -296,6 +304,29 @@ export class BoardView {
         roundRect(g, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8, p * 0.12); g.stroke();
       }
       g.setLineDash([]);
+      g.restore();
+    }
+
+    // A lesson's focus: the rows or columns it talks about, lit softly while the step shows (two pulses to start).
+    if (this.focus.length && !this.reason.length && !this.reasonWhere.length) {
+      const t = now - this.focusStart;
+      const a = clamp01(t / 300);
+      const pulse = t < 1600 ? 0.5 - 0.5 * Math.cos((t / 800) * Math.PI * 2) : 0;
+      g.save();
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      for (const grp of this.focus) {
+        const inSet = (k: number) => grp.type === 'row' ? rowOf(k, n) === grp.index : grp.type === 'col' ? colOf(k, n) === grp.index : colors[k] === grp.index;
+        for (let k = 0; k < n * n; k++) {
+          if (!inSet(k) || state.marks[k] || state.misses.has(k) || state.found.has(k)) continue;
+          const x = gx + colOf(k, n) * p, y = gy + rowOf(k, n) * p;
+          g.fillStyle = `rgba(255,250,225,${(0.08 + 0.2 * pulse) * a})`;
+          roundRect(g, x + p * 0.06, y + p * 0.06, p * 0.88, p * 0.88, p * 0.1); g.fill();
+        }
+        const path = this.outline(inSet, p * 0.03);
+        g.shadowColor = rgba(REASON, 0.7 * a); g.shadowBlur = p * (0.12 + 0.25 * pulse);
+        g.strokeStyle = rgba(REASON, 0.85 * a); g.lineWidth = Math.max(2.2, p * (0.06 + 0.03 * pulse)); g.stroke(path);
+        g.shadowBlur = 0;
+      }
       g.restore();
     }
 

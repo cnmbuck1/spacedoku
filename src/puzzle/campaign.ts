@@ -105,7 +105,7 @@ export const BOSS_NOTES = [
 const TIPS: Record<Grade, string[]> = {
   1: ['Find a color with one open crystal, reveal it, cross out.', 'Look for a row, column or color with only one crystal left.'],
   2: ['A color boxed into one row or column claims that line.', 'A crystal that touches every open crystal of a group can\'t hold an alien.'],
-  3: ['Two colors that fit inside the same two rows use both rows up.', 'Look for a pair of colors squeezed into the same two lines.'],
+  3: ['If two colors can only place aliens in the same two rows, cross out all other colors in those rows.', 'Look for a pair of colors squeezed into the same two lines.'],
   4: ['If an alien here would leave a color nowhere to go, it isn\'t here.', 'Look for three colors sharing three lines, and test tiles that would empty a group.'],
 };
 
