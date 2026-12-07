@@ -143,7 +143,8 @@ export class App {
     this.swatches = new Swatches($('swatches'), (color) => this.tapSwatch(color));
     this.gestures = new BoardGestures(() => this.state, {
       mark: (cell, on) => {
-        this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); sfx(on ? 'mark' : 'unmark'); this.hideTip(); this.movedThisAttempt = true;
+        this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); sfx(on ? 'mark' : 'unmark'); this.movedThisAttempt = true;
+        this.hintProgress(cell, on);
         if (on) { if (this.gestures.dragging) this.strokeMarks.push(cell); else this.affirm([cell]); }
         this.syncHud(); this.wake();
       },
@@ -355,6 +356,8 @@ export class App {
       this.tl += 'f';
       this.view.clearGlow(cell);
       this.view.play('found', cell);
+      this.view.play('point', cell);
+      this.swatches.flash(st.board.colors[cell]);
       haptic('record'); sfx('found', st.foundCount);
       logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
       if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
@@ -533,6 +536,9 @@ export class App {
     this.gestures.flush();
     const st = this.state;
     if (st.over) return;
+    // A Hint already on the board and not yet acted on: show it again rather than charge for the same step.
+    if (kind === 'eliminate' && this.view.targets.size && !$('tipCard').hidden) { this.showTip('Hint', $('tipText').textContent ?? ''); return; }
+    if (kind === 'eliminate' && this.view.targets.size && this.lastHintText) { this.showTip('Hint', this.lastHintText); return; }
     if (!this.hasWork(kind)) { this.toast(kind === 'eliminate' ? 'Nothing left to cross out. Reveal an alien!' : 'Every alien is found.'); return; }
     if (this.wallet.count(kind) <= 0) {
       logEvent({ type: 'hint-ad-offer', board: st.board.id, kind });
@@ -551,26 +557,42 @@ export class App {
     return kind === 'eliminate' ? eliminateHint(this.state) !== null : alienHint(this.state) !== null;
   }
 
+  /**
+   * Hint (Chris, 2026-12-07): explains the next deduction and lets the player make it. The reasoning group lights up,
+   * the tiles it rules out get a dashed ring until the player crosses them out, and a forced alien gets a glow for the
+   * player to reveal. Nothing is marked for them.
+   */
   private useEliminate() {
     const st = this.state;
     const h = eliminateHint(st);
     if (!h) { this.wallet.refund('eliminate'); return; }
-    const changed = st.hintMarks(h.cells);
+    st.hintPointed();
     this.tl += 'h';
     const now = performance.now();
-    // The reason lights up first; then the X's land one by one, each with a tap of haptics.
-    const lead = h.why.length ? 500 : 150, step = Math.max(60, Math.min(130, 900 / Math.max(1, changed.length)));
-    changed.forEach((c, i) => {
-      const at = now + lead + i * step;
-      this.view.play('mark', c, at);
-      // A single crossed tile ("an alien here would...") keeps a longer pulse so "here" is clear.
-      this.view.play(changed.length === 1 && h.focus === undefined ? 'point' : 'hint', c, at);
-      window.setTimeout(() => { haptic('select'); sfx('mark'); }, lead + i * step);
-    });
-    if (h.focus !== undefined) { this.view.play('point', h.focus, now); if (!changed.length) st.hintPointed(); }
+    this.view.setTargets(h.cells, now);
+    this.hintFocus = h.focus ?? -1;
+    if (h.focus !== undefined) this.view.play('point', h.focus, now);
     this.view.setReason(h.why, h.where ?? []);
     sfx('hint');
-    this.showTip('Hint', h.text);
+    const n = h.cells.length;
+    const todo = h.focus !== undefined
+      ? (n ? ` Cross out the ringed tile${n > 1 ? 's' : ''}, then double-tap the glowing one.` : ' Double-tap it to reveal.')
+      : ` Cross out the ${n > 1 ? `${n} ringed tiles` : 'ringed tile'}.`;
+    this.lastHintText = h.text + todo;
+    this.showTip('Hint', this.lastHintText);
+  }
+  private lastHintText = '';
+
+  /** A forced alien a Hint pointed at (-1 when none), so its glow can stay until it's revealed. */
+  private hintFocus = -1;
+
+  /** The player marked or cleared a tile while a Hint is up: tick off its rings; the card closes once all are done. */
+  private hintProgress(cell: number, on: boolean) {
+    if (!this.view.targets.size) { this.hideTip(); return; }
+    if (on && this.view.targets.has(cell)) {
+      this.view.targets.delete(cell);
+      if (!this.view.targets.size && this.hintFocus < 0) window.setTimeout(() => { if (!this.view.targets.size) this.hideTip(); }, 600);
+    }
   }
 
   private useAlien() {
@@ -580,7 +602,8 @@ export class App {
     this.tl += 'r';
     this.view.clearGlow(cell);
     this.view.play('found', cell);
-    this.view.play('hint', cell);
+    this.view.play('point', cell);
+    this.swatches.flash(st.board.colors[cell]);
     haptic('record'); sfx('found', st.foundCount);
     logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
     this.showTip('Reveal', 'Found one! Tap Hint to clear around it.');
@@ -597,6 +620,8 @@ export class App {
 
   private hideTip() {
     $('tipCard').hidden = true;
+    this.hintFocus = -1;
+    if (this.view.targets.size) { this.view.setTargets([]); this.wake(); }
     if (this.view.reason.length || this.view.reasonWhere.length) { this.view.setReason([]); this.wake(); }
   }
 
@@ -618,7 +643,15 @@ export class App {
   private showPraise(cell: number, text: string) {
     let style: PraiseStyle = PRAISE_STYLE;
     try { const s = localStorage.getItem('crystalien.praiseStyle'); if (s === 'glass' || s === 'spark' || s === 'alien') style = s; } catch { /* default */ }
-    const el = this.float(cell, text, 'praise', style);
+    // Above the grid, never over the tiles around the move it praises.
+    const el = document.createElement('div');
+    el.className = `float praise ${style}`;
+    const span = document.createElement('span'); span.textContent = text; el.append(span);
+    const slot = document.createElement('div'); slot.className = 'praise-slot'; slot.append(el);
+    const title = document.querySelector('.board-title')!;
+    title.querySelectorAll('.praise-slot').forEach((x) => x.remove());
+    title.append(slot); title.classList.add('praising');
+    window.setTimeout(() => { slot.remove(); if (!title.querySelector('.praise-slot')) title.classList.remove('praising'); }, 1750);
     if (style === 'spark') { this.view.play('sparkle', cell); this.wake(); }
     if (style === 'alien') {
       const c = document.createElement('canvas');
@@ -678,8 +711,10 @@ export class App {
     const name = kind === 'eliminate' ? 'Hint' : 'Reveal';
     $('adKicker').textContent = `Out of ${name}s`;
     const got = HINTS_PER_AD[kind];
-    $('adTitle').textContent = 'Watch a short video?';
-    $('adNote').textContent = `Watch to earn ${got} ${name}${got === 1 ? '' : 's'}. It's used right away.`;
+    $('adTitle').textContent = `Watch a short video for ${got} ${name}?`;
+    $('adNote').textContent = kind === 'eliminate'
+      ? 'A Hint shows the next logical step and explains why. You make the move. It\'s used as soon as the video ends.'
+      : 'A Reveal uncovers one alien for you, with no risk of a miss. It\'s used as soon as the video ends.';
     $('adPlay').hidden = true;
     $('adWatch').hidden = false; $('adCancel').hidden = false;
     $('adShop').hidden = !hasStore();

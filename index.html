@@ -61,7 +61,7 @@
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M4 3v5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <span>Restart</span>
       </button>
-      <button class="btn-side btn-hint" id="btnEliminate" aria-label="Hint: cross out tiles with no alien and explain why">
+      <button class="btn-side btn-hint" id="btnEliminate" aria-label="Hint: show and explain the next logical step">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.55"/><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
         <span>Hint</span>
         <b class="hint-count" id="cntEliminate">3</b>
@@ -165,7 +165,7 @@
           <li><b>Aliens never touch,</b> not even corner to corner.</li>
           <li><b>Tap</b> or <b>drag</b> to put an X on crystals that can't hold an alien.</li>
           <li><b>Double-tap</b> a crystal to open it. An empty one costs a miss, and 3 misses end the try.</li>
-          <li>Stuck? <b>Hint</b> crosses out crystals and says why. <b>Reveal</b> shows one alien.</li>
+          <li>Stuck? <b>Hint</b> rings the crystals the next step rules out and says why; you cross them out. <b>Reveal</b> uncovers one alien for you.</li>
           <li>Tap a color at the top to outline it on the board.</li>
         </ol>
         <button class="btn btn-primary" data-close>GOT IT</button>

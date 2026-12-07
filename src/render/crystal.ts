@@ -142,6 +142,21 @@ export function drawMark(g: CanvasRenderingContext2D, x: number, y: number, s: n
   g.restore();
 }
 
+/**
+ * The board's X on an eliminated tile: thinner and softer than the bold X, so open crystals stand out, but still a
+ * clear X on a phone (a dark hairline keeps it readable on white quartz).
+ */
+export function drawSoftMark(g: CanvasRenderingContext2D, x: number, y: number, s: number, scale = 1, alpha = 1) {
+  const cx = x + s / 2, cy = y + s / 2, d = s * 0.2 * scale;
+  g.save();
+  g.globalAlpha = alpha;
+  g.lineCap = 'round';
+  const path = () => { g.beginPath(); g.moveTo(cx - d, cy - d); g.lineTo(cx + d, cy + d); g.moveTo(cx + d, cy - d); g.lineTo(cx - d, cy + d); };
+  g.strokeStyle = 'rgba(6,10,18,0.55)'; g.lineWidth = Math.max(2.2, s * 0.085); path(); g.stroke();
+  g.strokeStyle = 'rgba(232,240,250,0.8)'; g.lineWidth = Math.max(1.2, s * 0.042); path(); g.stroke();
+  g.restore();
+}
+
 /** A tile a reveal opened and found empty: a small hollow ring under the X. */
 export function drawEmptyRing(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
   g.save();
