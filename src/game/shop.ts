@@ -21,7 +21,7 @@ export interface ShopItem {
 export const REMOVE_ADS = 'com.cnmbuckstudios.crystalien.removeads';
 
 export const SHOP: readonly ShopItem[] = [
-  { id: REMOVE_ADS, kind: 'nonconsumable', title: 'Remove Ads', blurb: 'Skip every video, keep the reward. Plus 5 Hints, 2 Reveals.', fallbackPrice: '$2.99', grants: { eliminate: 5, alien: 2 }, icon: 6 },
+  { id: REMOVE_ADS, kind: 'nonconsumable', title: 'Remove Ads', blurb: 'No ads between levels. Plus 5 Hints and 2 Reveals.', fallbackPrice: '$2.99', grants: { eliminate: 5, alien: 2 }, icon: 6 },
   { id: 'com.cnmbuckstudios.crystalien.hints.small', kind: 'consumable', title: 'Hint Pouch', blurb: '10 Hints and 3 Reveals', fallbackPrice: '$0.99', grants: { eliminate: 10, alien: 3 }, icon: 4 },
   { id: 'com.cnmbuckstudios.crystalien.hints.large', kind: 'consumable', title: 'Hint Chest', blurb: '40 Hints and 12 Reveals', fallbackPrice: '$2.99', grants: { eliminate: 40, alien: 12 }, icon: 2 },
 ];

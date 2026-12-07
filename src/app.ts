@@ -6,7 +6,7 @@ import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playt
 import { alienHint, eliminateHint, trickyMarks, type HintKind } from './game/hints';
 import { PraisePolicy, idleNudgeMs } from './game/praise';
 import { lessonStep } from './game/lesson';
-import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement } from './game/wallet';
+import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement, type InterstitialAds } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
 import { haptic, setHapticsEnabled } from './platform/haptics';
@@ -44,6 +44,8 @@ const HAPTICS_KEY = 'crystalien.haptics';
 const SOUND_KEY = 'crystalien.sound';
 const MUSIC_KEY = 'crystalien.music';
 /** Highest campaign level number cleared (the Levels leaderboard and the menu's stats). */
+/** Levels between ads between levels (for players without Remove Ads). */
+const INTERSTITIAL_EVERY = 3;
 const MAX_LEVEL_KEY = 'crystalien.maxLevel';
 function maxLevel(): number { try { return Number(localStorage.getItem(MAX_LEVEL_KEY)) || 0; } catch { return 0; } }
 type Setting = 'haptics' | 'sound' | 'music';
@@ -106,6 +108,9 @@ export class App {
   /** In-app purchases: Remove Ads and hint packs. */
   readonly purchases = new Purchases();
   private storePrices = new Map<string, StoreProduct>();
+  /** Ads between levels. No ad SDK yet: the stub never has an ad ready. */
+  readonly interstitial: InterstitialAds = { ready: () => false, show: () => Promise.resolve() };
+  private levelsSinceAd = 0;
   private hero!: HomeHero;
   /** Hint inventory, earned through the same ads. */
   readonly wallet = new HintWallet(this.ads);
@@ -186,7 +191,9 @@ export class App {
     $('btnNext').addEventListener('click', () => {
       logEvent({ type: 'next', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
       // After the Daily, back to the campaign level the player was on.
-      this.load(this.dailyLvl ? this.index : (this.index + 1) % LEVELS.length);
+      const fromDaily = !!this.dailyLvl;
+      this.load(fromDaily ? this.index : (this.index + 1) % LEVELS.length);
+      if (!fromDaily) this.betweenLevels();
     });
     $('btnFinishMenu').addEventListener('click', () => {
       logEvent({ type: 'menu', from: 'finish', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
@@ -671,13 +678,11 @@ export class App {
     const name = kind === 'eliminate' ? 'Hint' : 'Reveal';
     $('adKicker').textContent = `Out of ${name}s`;
     const got = HINTS_PER_AD[kind];
-    const free = this.purchases.adFree;
-    $('adTitle').textContent = free ? `Take a free ${name}?` : 'Watch a short video?';
-    $('adNote').textContent = free ? `Ad-free: no video. ${got} ${name}${got === 1 ? '' : 's'}, used right away.` : `Watch to earn ${got} ${name}${got === 1 ? '' : 's'}. It's used right away.`;
-    $('adWatch').textContent = free ? `GET ${name.toUpperCase()}` : 'WATCH VIDEO';
+    $('adTitle').textContent = 'Watch a short video?';
+    $('adNote').textContent = `Watch to earn ${got} ${name}${got === 1 ? '' : 's'}. It's used right away.`;
     $('adPlay').hidden = true;
     $('adWatch').hidden = false; $('adCancel').hidden = false;
-    $('adShop').hidden = !hasStore() || free;
+    $('adShop').hidden = !hasStore();
     $('adSheet').hidden = false;
     return new Promise((resolve) => {
       const done = (v: boolean) => { $('adWatch').onclick = null; $('adCancel').onclick = null; $('adSheet').hidden = true; resolve(v); };
@@ -688,7 +693,6 @@ export class App {
 
   /** Plays a rewarded video straight away (the player already chose to watch). Resolves true once it's earned. */
   private playAd(placement: AdPlacement, text: { kicker: string; note: string }): Promise<boolean> {
-    if (this.purchases.adFree) return this.ads.show(placement);
     $('adKicker').textContent = text.kicker;
     $('adNote').textContent = text.note;
     $('adSheet').hidden = false;
@@ -698,8 +702,6 @@ export class App {
 
   /** Stub "ad": a two-second placeholder with a progress bar, standing in for a rewarded video. */
   private playAdPlaceholder(_placement: AdPlacement): Promise<boolean> {
-    // Remove Ads: skip the video, keep the reward.
-    if (this.purchases.adFree) return Promise.resolve(true);
     $('adShop').hidden = true;
     $('adWatch').hidden = true; $('adCancel').hidden = true;
     $('adPlay').hidden = false;
@@ -1000,6 +1002,19 @@ export class App {
     this.homeOpenedAt = 0;
     this.activity();
     this.wake();
+  }
+
+  /**
+   * The ad between levels (Chris, 2026-12-07): the only ad Remove Ads takes away. Rewarded videos for hints stay.
+   * Shown on Next Puzzle from level 11 on, every INTERSTITIAL_EVERY levels. The SDK plugs in at this.interstitial.
+   */
+  private betweenLevels() {
+    if (this.purchases.adFree || LEVELS[this.index].number <= 10) return;
+    this.levelsSinceAd++;
+    if (this.levelsSinceAd < INTERSTITIAL_EVERY || !this.interstitial.ready()) return;
+    this.levelsSinceAd = 0;
+    logEvent({ type: 'interstitial', board: LEVELS[this.index].id });
+    this.interstitial.show();
   }
 
   private openSheet(id: string) { this.gestures.flush(); $(id).hidden = false; }

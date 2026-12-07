@@ -10,6 +10,7 @@ export type PlaytestEvent =
   | { type: 'menu'; from: 'finish' | 'fail' | 'game'; board: string; afterMs?: number }
   | { type: 'purchase'; id: string; state: string }
   | { type: 'restore'; count: number }
+  | { type: 'interstitial'; board: string }
   | { type: 'setting'; key: 'haptics' | 'sound' | 'music'; on: boolean }
   | { type: 'retry'; board: string; streakLost?: number }
   | { type: 'restart'; board: string; found: number; streakLost?: number }
