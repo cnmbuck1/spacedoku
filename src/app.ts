@@ -10,6 +10,7 @@ import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement } from './g
 import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
 import { haptic, setHapticsEnabled } from './platform/haptics';
+import { setMusicEnabled, setSoundEnabled, sfx, unlockAudio } from './platform/audio';
 import { CAMPAIGN as LEVELS, type CampaignLevel } from './puzzle/campaign';
 import { DAILY_EPOCH, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
@@ -34,6 +35,15 @@ const SAVE_KEY = 'spacedoku.level';
 const SAVE_NUM_KEY = 'spacedoku.levelNumber';
 /** Haptics on or off (the main menu toggle). On unless the player turned it off. */
 const HAPTICS_KEY = 'crystalien.haptics';
+/** Sound effects (on unless turned off) and music (off unless turned on). */
+const SOUND_KEY = 'crystalien.sound';
+const MUSIC_KEY = 'crystalien.music';
+type Setting = 'haptics' | 'sound' | 'music';
+const SETTING_KEYS: Record<Setting, string> = { haptics: HAPTICS_KEY, sound: SOUND_KEY, music: MUSIC_KEY };
+const SETTING_DEFAULTS: Record<Setting, boolean> = { haptics: true, sound: true, music: false };
+function setting(k: Setting): boolean {
+  try { const v = localStorage.getItem(SETTING_KEYS[k]); return v === null ? SETTING_DEFAULTS[k] : v === 'on'; } catch { return SETTING_DEFAULTS[k]; }
+}
 function savedLevel(): number {
   try {
     const id = localStorage.getItem(SAVE_KEY);
@@ -116,12 +126,12 @@ export class App {
     this.swatches = new Swatches($('swatches'), (color) => this.tapSwatch(color));
     this.gestures = new BoardGestures(() => this.state, {
       mark: (cell, on) => {
-        this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); this.hideTip(); this.movedThisAttempt = true;
+        this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); sfx(on ? 'mark' : 'unmark'); this.hideTip(); this.movedThisAttempt = true;
         if (on) { if (this.gestures.dragging) this.strokeMarks.push(cell); else this.affirm([cell]); }
         this.syncHud(); this.wake();
       },
       doubleClear: (cell) => {
-        this.view.play('unmark', cell); haptic('select');
+        this.view.play('unmark', cell); haptic('select'); sfx('unmark');
         logEvent({ type: 'clear-by-double-tap', board: this.state.board.id, cell });
         this.syncHud(); this.wake();
       },
@@ -138,7 +148,7 @@ export class App {
       this.gestures.flush();
       const changed = this.state.undo();
       if (changed.length) this.hideTip();
-      if (changed.length) { this.undos++; for (const c of changed) this.view.play(this.state.marks[c] ? 'mark' : 'unmark', c); haptic('select'); }
+      if (changed.length) { this.undos++; for (const c of changed) this.view.play(this.state.marks[c] ? 'mark' : 'unmark', c); haptic('select'); sfx('unmark'); }
       this.syncHud(); this.wake();
     });
     $('btnRestart').addEventListener('click', () => {
@@ -181,9 +191,13 @@ export class App {
     $('menuBtn').addEventListener('click', () => { logEvent({ type: 'menu', from: 'game', board: this.state.board.id }); this.openHome(); });
     $('homePlay').addEventListener('click', () => this.closeHome());
     $('homeDaily').addEventListener('click', () => this.openDaily());
-    $('homeHaptics').addEventListener('click', () => this.setHaptics(!this.hapticsOn()));
+    for (const k of ['haptics', 'sound', 'music'] as const) $(`home${k[0].toUpperCase()}${k.slice(1)}`).addEventListener('click', () => this.toggleSetting(k));
+    setSoundEnabled(setting('sound'));
+    setMusicEnabled(setting('music'));
+    // iOS lets audio start only inside a touch: wake it on the first one (and every one after, cheaply).
+    window.addEventListener('pointerdown', () => unlockAudio(), { capture: true });
     $('homeTitle').addEventListener('click', () => this.wordmarkTap());
-    setHapticsEnabled(this.hapticsOn());
+    setHapticsEnabled(setting('haptics'));
     $('btnReplay').addEventListener('click', () => {
       logEvent({ type: 'replay', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
       this.reload();
@@ -302,14 +316,14 @@ export class App {
       this.tl += 'f';
       this.view.clearGlow(cell);
       this.view.play('found', cell);
-      haptic('record');
+      haptic('record'); sfx('found', st.foundCount);
       logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
       if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
     } else if (result === 'empty') {
       this.tl += 'x';
       this.view.play('miss', cell);
       this.float(cell, st.failed ? 'Empty · out of misses' : 'Empty', 'miss');
-      haptic('invalid');
+      haptic('invalid'); sfx('miss');
       this.bump('misses');
       const m = st.missLog[st.missLog.length - 1];
       logEvent({ type: 'miss', board: st.board.id, cell, at: m.at, gap: m.gap, found: m.found, misses: st.missCount });
@@ -329,7 +343,7 @@ export class App {
     this.gestures.flush();
     this.selected = this.selected === color ? -1 : color;
     this.view.selected = this.selected;
-    haptic('select');
+    haptic('select'); sfx('select');
     this.syncHud(); this.wake();
   }
 
@@ -340,7 +354,7 @@ export class App {
   private finish() {
     const st = this.state;
     this.view.playFinish();
-    haptic('levelup');
+    haptic('levelup'); sfx('clear');
     this.wake();
     const ms = Math.round((st.finishedAt ?? performance.now()) - st.startedAt);
     if (this.dailyLvl) { this.finishDaily(ms); return; }
@@ -382,6 +396,7 @@ export class App {
     }
     $('controls').hidden = true;
     $('failed').hidden = false;
+    sfx('fail');
   }
 
   /** Out of misses with a streak on the line: play a rewarded video, then restore the streak and continue this attempt. */
@@ -409,7 +424,7 @@ export class App {
     row.classList.toggle('milestone', big);
     $('streakText').textContent = big ? `${count} in a row!` : `Streak ${count}`;
     $('streakBest').hidden = !newBest;
-    if (big) haptic('levelup');
+    if (big) { haptic('levelup'); sfx('streak'); }
   }
 
   private syncHud() {
@@ -509,10 +524,11 @@ export class App {
       this.view.play('mark', c, at);
       // A single crossed tile ("an alien here would...") keeps a longer pulse so "here" is clear.
       this.view.play(changed.length === 1 && h.focus === undefined ? 'point' : 'hint', c, at);
-      window.setTimeout(() => haptic('select'), lead + i * step);
+      window.setTimeout(() => { haptic('select'); sfx('mark'); }, lead + i * step);
     });
     if (h.focus !== undefined) { this.view.play('point', h.focus, now); if (!changed.length) st.hintPointed(); }
     this.view.setReason(h.why, h.where ?? []);
+    sfx('hint');
     this.showTip('Hint', h.text);
   }
 
@@ -524,7 +540,7 @@ export class App {
     this.view.clearGlow(cell);
     this.view.play('found', cell);
     this.view.play('hint', cell);
-    haptic('record');
+    haptic('record'); sfx('found', st.foundCount);
     logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
     this.showTip('Reveal', 'Found one! Tap Hint to clear around it.');
     if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
@@ -549,7 +565,7 @@ export class App {
     const text = this.praise.pick(skill, performance.now());
     if (!text || !skill) return;
     this.showPraise(cells[cells.length - 1], text);
-    haptic('select');
+    haptic('select'); sfx('praise');
     logEvent({ type: 'praise', board: this.state.board.id, skill, cells: cells.length });
   }
 
@@ -923,7 +939,7 @@ export class App {
     $('homeStreak').hidden = n < 2;
     $('homeStreak').textContent = `Streak ${n}`;
     $('homeDaily').textContent = this.daily.solved(this.today()) ? 'DAILY PUZZLE ✓' : 'DAILY PUZZLE';
-    this.syncHapticsBtn();
+    this.syncSettings();
     this.paintAlien($<HTMLCanvasElement>('homeAlien'), 132, { smile: 1 }, 0.9, 0.78);
     if ($('home').hidden) this.homeOpenedAt = performance.now();
     $('home').hidden = false;
@@ -941,21 +957,22 @@ export class App {
     this.wake();
   }
 
-  private hapticsOn(): boolean {
-    try { return localStorage.getItem(HAPTICS_KEY) !== 'off'; } catch { return true; }
+  private toggleSetting(k: Setting) {
+    const on = !setting(k);
+    try { localStorage.setItem(SETTING_KEYS[k], on ? 'on' : 'off'); } catch { /* private mode: this session only */ }
+    if (k === 'haptics') { setHapticsEnabled(on); if (on) haptic('select'); }
+    if (k === 'sound') { setSoundEnabled(on); if (on) sfx('select'); }
+    if (k === 'music') setMusicEnabled(on);
+    logEvent({ type: 'setting', key: k, on });
+    this.syncSettings();
   }
 
-  private setHaptics(on: boolean) {
-    try { localStorage.setItem(HAPTICS_KEY, on ? 'on' : 'off'); } catch { /* private mode: this session only */ }
-    setHapticsEnabled(on);
-    if (on) haptic('select');
-    this.syncHapticsBtn();
-  }
-
-  private syncHapticsBtn() {
-    const on = this.hapticsOn();
-    $('homeHaptics').textContent = `Haptics: ${on ? 'On' : 'Off'}`;
-    $('homeHaptics').setAttribute('aria-pressed', String(on));
+  private syncSettings() {
+    for (const k of ['haptics', 'sound', 'music'] as const) {
+      const el = $(`home${k[0].toUpperCase()}${k.slice(1)}`), on = setting(k);
+      el.setAttribute('aria-pressed', String(on));
+      el.querySelector('b')!.textContent = on ? 'On' : 'Off';
+    }
   }
 
   private drawHomeTitle() {

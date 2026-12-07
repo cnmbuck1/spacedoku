@@ -117,7 +117,11 @@
         <p class="home-streak" id="homeStreak" hidden></p>
         <button class="btn btn-primary" id="homePlay">PLAY</button>
         <button class="btn btn-secondary" id="homeDaily">DAILY PUZZLE</button>
-        <button class="btn btn-ghost home-toggle" id="homeHaptics" aria-pressed="true">Haptics: On</button>
+        <div class="home-toggles" role="group" aria-label="Settings">
+          <button class="home-toggle" id="homeSound" aria-pressed="true"><span>Sound</span><b>On</b></button>
+          <button class="home-toggle" id="homeMusic" aria-pressed="false"><span>Music</span><b>Off</b></button>
+          <button class="home-toggle" id="homeHaptics" aria-pressed="true"><span>Haptics</span><b>On</b></button>
+        </div>
       </div>
     </div>
 

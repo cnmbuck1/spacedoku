@@ -390,4 +390,13 @@ button { font: inherit; color: inherit; }
 .home-level { margin: 0; color: var(--text); font-weight: 700; font-size: 16px; }
 .home-streak { margin: -6px 0 4px; color: #9FB8FF; font-weight: 800; font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; }
 .home-streak[hidden] { display: none; }
-.home-toggle { font-size: 14px; }
+.home-toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.home-toggle {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; min-height: 52px; cursor: pointer;
+  border-radius: 12px; border: 1px solid var(--line); background: rgba(20,30,43,0.9); color: var(--dim); font: inherit;
+}
+.home-toggle span { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.home-toggle b { font-size: 15px; color: var(--dim); }
+.home-toggle[aria-pressed="true"] { border-color: rgba(92,242,255,0.55); }
+.home-toggle[aria-pressed="true"] b { color: var(--cyan); }
+.home-toggle:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
