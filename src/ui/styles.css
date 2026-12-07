@@ -431,3 +431,21 @@ button { font: inherit; color: inherit; }
 .howto-list b { color: #fff; }
 .shop-tag { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #0B1524; background: linear-gradient(90deg, #8AF0FA, #B79BFF); padding: 2px 6px; border-radius: 999px; vertical-align: 2px; white-space: nowrap; }
 @media (max-width: 360px) { .shop-item { gap: 8px; padding: 9px 10px; } .shop-ico { width: 30px; height: 30px; } .shop-buy { min-width: 66px; font-size: 13px; } }
+
+/* ---- Home polish (Chris, 2026-12-07): top-aligned, level heading on Play, streaks by what they count. ---- */
+.home { align-items: stretch; padding-top: calc(var(--sat) + 6px); padding-bottom: calc(var(--sab) + 14px); }
+.home-card { height: 100%; margin: 0 auto; gap: 10px; }
+.home-title { height: clamp(38px, 6vh, 52px); }
+.home-hero { flex: 1 1 auto; min-height: 130px; max-height: 380px; height: auto; margin: 0; }
+.home-best { margin: -6px 0 0; color: var(--dim); font-size: 13px; font-weight: 700; }
+.home-best b { color: #B9A8FF; }
+.home-best[hidden] { display: none; }
+.home-main { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+.home-level { margin: 0 0 -4px; font-size: 17px; }
+.home-daily { margin: -4px 0 0; min-height: 18px; color: var(--dim); font-size: 13px; font-weight: 700; }
+.home-daily .done { color: #9FE7B4; }
+.home-daily .streak { color: #8AF0FA; }
+.home-row { grid-template-columns: 1.35fr 1fr 1fr; margin-top: 4px; }
+.home-tile { min-height: 62px; }
+.home-tile svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.home-tile span { text-transform: none; letter-spacing: 0.01em; font-size: 13px; white-space: nowrap; }
