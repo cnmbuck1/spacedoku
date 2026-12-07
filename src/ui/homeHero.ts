@@ -46,6 +46,13 @@ export class HomeHero {
     if (t - this.winkAt > 1.2) this.winkAt = t + 0.25;
   }
 
+  private layerCanvas: HTMLCanvasElement | null = null;
+  private layer(w: number, h: number) {
+    const L = (this.layerCanvas ??= document.createElement('canvas'));
+    if (L.width !== w || L.height !== h) { L.width = w; L.height = h; }
+    return L;
+  }
+
   private draw(t: number) {
     const c = this.canvas;
     const r = c.getBoundingClientRect();
@@ -60,9 +67,14 @@ export class HomeHero {
     g.clearRect(0, 0, w, h);
 
     // Soft glow behind the scene.
-    const glow = g.createRadialGradient(w / 2, h * 0.62, 0, w / 2, h * 0.62, h * 0.75);
-    glow.addColorStop(0, 'rgba(130,90,255,0.32)'); glow.addColorStop(0.5, 'rgba(0,160,255,0.12)'); glow.addColorStop(1, 'rgba(0,120,255,0)');
-    g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    // An oval that fades out well inside the canvas, so no edge shows against the page.
+    const gr = h * 0.46;
+    g.save();
+    g.translate(w / 2, h * 0.52); g.scale(Math.min(1.7, w / (gr * 2)), 1);
+    const glow = g.createRadialGradient(0, 0, 0, 0, 0, gr);
+    glow.addColorStop(0, 'rgba(130,90,255,0.30)'); glow.addColorStop(0.45, 'rgba(0,160,255,0.11)'); glow.addColorStop(0.8, 'rgba(0,140,255,0.03)'); glow.addColorStop(1, 'rgba(0,120,255,0)');
+    g.fillStyle = glow; g.beginPath(); g.arc(0, 0, gr, 0, Math.PI * 2); g.fill();
+    g.restore();
 
     // Floating crystals, bobbing and turning a little.
     for (const f of FLOATERS) {
@@ -103,7 +115,19 @@ export class HomeHero {
     const squash = 1 + Math.sin(t * 2.4) * 0.025;
     const tilt = wink * 0.12 + Math.sin(t * 0.9) * 0.03;
     const rim = gy - S * 0.04;
-    drawAlien(g, cx, rim, S * 0.95, 1, wink > 0.5 ? 0 : blink, { wave, waveAngle, wiggle, squash, tilt, smile: wink > 0.5 ? 1 : 0, look: Math.sin(t * 0.5) * 0.5 });
+    // Blip goes on his own layer so the crystal's purple light can be added to his underside only.
+    const L = this.layer(c.width, c.height);
+    const lg = L.getContext('2d')!;
+    lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, L.width, L.height);
+    lg.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lg.globalCompositeOperation = 'source-over';
+    drawAlien(lg, cx, rim, S * 0.95, 1, wink > 0.5 ? 0 : blink, { wave, waveAngle, wiggle, squash, tilt, smile: wink > 0.5 ? 1 : 0, look: Math.sin(t * 0.5) * 0.5 });
+    lg.globalCompositeOperation = 'source-atop';
+    const up = lg.createLinearGradient(0, rim, 0, rim - S * 0.55);
+    up.addColorStop(0, 'rgba(176,110,255,0.7)'); up.addColorStop(0.4, 'rgba(160,105,255,0.28)'); up.addColorStop(1, 'rgba(150,100,255,0)');
+    lg.fillStyle = up; lg.fillRect(cx - S, rim - S, S * 2, S * 1.2);
+    lg.globalCompositeOperation = 'source-over';
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(L, 0, 0); g.restore();
     // A little sparkle off the wink.
     if (wink > 0.5) star(g, cx + S * 0.28, rim - S * 0.52, S * 0.06 * wink, wink);
   }

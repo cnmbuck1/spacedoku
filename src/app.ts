@@ -979,13 +979,19 @@ export class App {
     const mid = !st.over && !st.complete && this.movedThisAttempt;
     $('homeLevel').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · ${b.n}×${b.n}` : `Level ${b.number} · ${b.name}`;
     $('homePlay').textContent = mid || st.failed ? 'CONTINUE' : (this.dailyLvl ? 'PLAY DAILY' : `PLAY LEVEL ${b.number}`);
-    $('homeDaily').textContent = this.daily.solved(this.today()) ? 'DAILY PUZZLE ✓' : 'DAILY PUZZLE';
+    const solved = this.daily.solved(this.today());
+    $('homeDaily').textContent = solved ? 'DAILY PUZZLE ✓' : 'DAILY PUZZLE';
+    const dStreak = this.daily.streak(this.today());
+    const parts: string[] = [];
+    if (solved) parts.push('<span class="done">✓ Completed today</span>');
+    if (dStreak >= 1) parts.push(`<span class="streak">${dStreak}-day streak</span>`);
+    if (!parts.length) parts.push('A new puzzle every day');
+    $('homeDailyNote').innerHTML = parts.join(' · ');
     this.syncSettings();
-    const stats: string[] = [];
-    if (this.streak.best >= 2) stats.push(`Best streak <b>${this.streak.best}</b>`);
-    const ds = this.daily.streak(this.today());
-    if (ds >= 1) stats.push(`Daily streak <b>${ds}</b>`);
-    $('homeStats').innerHTML = stats.map((x) => `<span class="home-stat">${x}</span>`).join('');
+    // Streak.best counts levels cleared in a row without running out of misses.
+    const best = this.streak.best;
+    $('homeBest').hidden = best < 2;
+    $('homeBest').innerHTML = `Best level streak <b>${best}</b>`;
     if ($('home').hidden) this.homeOpenedAt = performance.now();
     $('home').hidden = false;
     this.drawHomeTitle();
