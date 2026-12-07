@@ -980,7 +980,7 @@ export class App {
     $('homeLevel').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · ${b.n}×${b.n}` : `Level ${b.number} · ${b.name}`;
     $('homePlay').textContent = mid || st.failed ? 'CONTINUE' : (this.dailyLvl ? 'PLAY DAILY' : `PLAY LEVEL ${b.number}`);
     const solved = this.daily.solved(this.today());
-    $('homeDaily').textContent = solved ? 'DAILY PUZZLE ✓' : 'DAILY PUZZLE';
+    $('homeDaily').textContent = 'DAILY PUZZLE';
     const dStreak = this.daily.streak(this.today());
     const parts: string[] = [];
     if (solved) parts.push('<span class="done">✓ Completed today</span>');

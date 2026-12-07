@@ -449,3 +449,6 @@ button { font: inherit; color: inherit; }
 .home-tile { min-height: 62px; }
 .home-tile svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .home-tile span { text-transform: none; letter-spacing: 0.01em; font-size: 13px; white-space: nowrap; }
+/* Short screens: the artwork gives way first, then the title; buttons keep their size. */
+.home-hero { min-height: 88px; }
+@media (max-height: 600px) { .home-title { height: 34px; } .home-card { gap: 8px; } .home-main { gap: 8px; } .home-tile { min-height: 56px; } }
