@@ -188,6 +188,28 @@ describe('swipe to unmark (Chris, 2026-12-07)', () => {
     expect(state.marks[14]).toBe(true);
   });
 
+  it('on a heavily marked 9×9, one Undo restores every mark a single swipe erased (Chris, 2026-12-07)', () => {
+    const nine = BOARDS.find((b) => b.n === 9)!;
+    state = new PuzzleState(nine, () => now);
+    const N = 9;
+    // Mark every non-alien tile in rows 1–6 with row swipes: ~45 X's, a partly solved board.
+    for (let r = 0; r < 6; r++) {
+      const row = Array.from({ length: N }, (_, c) => r * N + c).filter((k) => !nine.creatures.includes(k));
+      drag(row);
+    }
+    const before = state.marks.slice();
+    const marked = before.filter(Boolean).length;
+    expect(marked).toBeGreaterThan(40);
+    // One long zig-zag swipe back across three rows, starting on an X: erase only.
+    const path = [0, 1, 2, 3, 4, 5, 6, 7, 8, 17, 16, 15, 14, 13, 12, 11, 10, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26]
+      .filter((k) => before[k]);
+    drag(path);
+    expect(path.every((k) => !state.marks[k])).toBe(true);
+    expect(state.marks.filter(Boolean).length).toBe(marked - path.length);
+    state.undo();
+    expect(state.marks).toEqual(before);
+  });
+
   it('a tap then a swipe from the same tile acts on the tile as it was before the tap', () => {
     tap(20); wait(DOUBLE_TAP_MS + 10); // 20 has an X
     tap(20); wait(100);                 // a tap to clear it is pending...

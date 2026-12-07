@@ -29,6 +29,9 @@ import { preloadGems } from './render/gems';
 import { BoardInput } from './ui/input';
 import { Swatches } from './ui/swatches';
 
+/** After the final light sweep, a moment to take in the solved grid before the results panel slides up. */
+const RESULTS_DELAY_MS = FINISH_MS + 700;
+
 type PraiseStyle = 'glass' | 'spark' | 'alien';
 /** The look of an affirmation (see showPraise). */
 const PRAISE_STYLE: PraiseStyle = 'alien';
@@ -134,7 +137,7 @@ export class App {
   get level(): CampaignLevel | DailyLevel { return this.dailyLvl ?? LEVELS[this.index]; }
   /** Idle nudge toward Hint: timer, and whether the player has moved this attempt. */
   private idleNudgeTimer = 0;
-  private nudgeHideTimer = 0;
+  private nudgedThisAttempt = false;
   private movedThisAttempt = false;
 
   constructor() {
@@ -328,11 +331,12 @@ export class App {
     this.strokeMarks = [];
     this.praise.reset();
     this.movedThisAttempt = false;
+    this.nudgedThisAttempt = false;
     this.activity();
     this.view.resetFx();
     this.view.setSize(b.n);
     this.swatches.setColors(colorsOf(b.colors));
-    $('finish').hidden = true;
+    this.showResults(false);
     $('failed').hidden = true;
     $('controls').hidden = false;
     const daily = this.dailyLvl?.daily;
@@ -419,9 +423,24 @@ export class App {
       $('finishNext').hidden = !next?.boss;
       this.showStreak(won.count, won.newBest);
       this.syncHud();
-      $('finish').hidden = false;
-      this.finishShownAt = performance.now();
-    }, FINISH_MS - 250);
+      this.showResults(true);
+    }, RESULTS_DELAY_MS);
+  }
+
+  /**
+   * The results panel takes the place of the controls below the grid, so the solved board stays in view
+   * (Chris, 2026-12-07). Next Puzzle is the big button; Replay and Main menu sit under it.
+   */
+  private showResults(on: boolean) {
+    $('finish').hidden = !on;
+    $('howto').hidden = on;
+    $('status').hidden = on;
+    $('controls').hidden = on;
+    $('boardHint').classList.toggle('done', on); // the lesson line has done its job; the board gets the room
+    if (!on) return;
+    this.hideNudge();
+    this.finishShownAt = performance.now();
+    $('btnNext').focus({ preventScroll: true });
   }
 
   private fail() {
@@ -502,6 +521,11 @@ export class App {
       hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash');
     }
     hint.classList.toggle('after', !lesson[this.step].until && st.foundCount > 0);
+    const hl = lesson[this.step].highlight;
+    this.view.setFocus(st.over || !hl ? [] : [
+      ...(hl.rows ?? []).map((r) => ({ type: 'row' as const, index: r - 1 })),
+      ...(hl.cols ?? []).map((c) => ({ type: 'col' as const, index: c - 1 })),
+    ]);
     hint.classList.toggle('boss', this.level.boss && this.step === 0);
 
     // Gentle cue for a group with no possible alien left (from the visible board only).
@@ -679,30 +703,29 @@ export class App {
    */
   private nudge() {
     const st = this.state;
-    const blocked = st.over || !this.movedThisAttempt || document.hidden || !$('tipCard').hidden
+    const blocked = st.over || !this.movedThisAttempt || this.nudgedThisAttempt || document.hidden || !$('tipCard').hidden
       || !$('adSheet').hidden || !$('dailySheet').hidden || !$('playtest').hidden || !$('finish').hidden || !$('home').hidden || $('controls').hidden
       || eliminateHint(st) === null;
     if (blocked) return;
-    const has = this.wallet.count('eliminate') > 0;
-    $('nudgeText').textContent = has ? 'Stuck? Tap Hint for the next step.' : 'Stuck? Watch a short video for a Hint.';
-    const btn = $('btnEliminate').getBoundingClientRect(), app = $('app').getBoundingClientRect();
-    const el = $('nudge');
-    el.hidden = false;
-    const w = el.offsetWidth;
-    const cx = btn.left + btn.width / 2 - app.left;
-    const left = Math.max(8, Math.min(app.width - w - 8, cx - w / 2));
-    el.style.left = `${left}px`;
-    el.style.top = `${btn.top - app.top - el.offsetHeight - 12}px`;
-    el.style.setProperty('--tail', `${cx - left}px`);
+    // Once per attempt (Chris, 2026-12-07). It takes the tip line's place below the grid and says up front whether a
+    // tap spends a Hint or plays a video.
+    this.nudgedThisAttempt = true;
+    const n = this.wallet.count('eliminate');
+    const act = $('nudgeAct');
+    act.textContent = n > 0 ? `Use a Hint · ${n} left` : '▶ Video for a Hint';
+    act.classList.toggle('ad', n <= 0);
+    $('nudge').setAttribute('aria-label', `Stuck? A hint can show you what to look for next. ${n > 0 ? `Tap to use a Hint, ${n} left.` : 'Tap to watch a short video for a Hint.'}`);
+    $('howto').hidden = true;
+    $('nudge').hidden = false;
     $('btnEliminate').classList.add('nudged');
     logEvent({ type: 'hint-nudge', board: st.board.id, found: st.foundCount });
-    window.clearTimeout(this.nudgeHideTimer);
-    this.nudgeHideTimer = window.setTimeout(() => this.hideNudge(), 8000);
   }
 
+  /** Dismiss the Stuck reminder and bring back the controls line under the grid. */
   private hideNudge() {
-    window.clearTimeout(this.nudgeHideTimer);
+    if ($('nudge').hidden) return;
     $('nudge').hidden = true;
+    if ($('finish').hidden) $('howto').hidden = false;
     $('btnEliminate').classList.remove('nudged');
   }
 
@@ -940,9 +963,8 @@ export class App {
       $('btnReplay').hidden = true;
       this.syncHud();
       this.syncDailyBtn();
-      $('finish').hidden = false;
-      this.finishShownAt = performance.now();
-    }, FINISH_MS - 250);
+      this.showResults(true);
+    }, RESULTS_DELAY_MS);
   }
 
   private async shareDaily(day = this.dailyLvl?.daily.day ?? this.today()) {

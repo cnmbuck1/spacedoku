@@ -86,7 +86,7 @@ button { font: inherit; color: inherit; }
   20%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(0.98); }
 }
-.finish-next { margin: -4px 0 4px; color: #FFC56E; font-weight: 700; font-size: 14px; }
+.finish-next { margin: 0; color: #FFC56E; font-weight: 700; font-size: 14px; }
 .finish-next[hidden] { display: none; }
 .board-hint.flash { animation: hintIn 500ms ease-out; }
 @keyframes hintIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -152,12 +152,23 @@ button { font: inherit; color: inherit; }
 .endbar-text { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
 .endbar-stats { color: var(--dim); font-size: 13px; }
 .endbar-btn { width: auto; min-width: 120px; flex: 0 0 auto; }
-.finish { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 16px 16px calc(var(--sab) + 18px); background: linear-gradient(180deg, rgba(10,16,25,0) 30%, rgba(10,16,25,0.82) 70%); animation: fadeIn 300ms ease-out; }
-.finish-card { width: 100%; max-width: 380px; background: rgba(20,30,43,0.96); border: 1px solid var(--line); border-radius: 22px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 10px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+.finish { display: flex; justify-content: center; margin: 8px 4px 0; animation: finishIn 420ms cubic-bezier(.2,.9,.3,1); }
+.finish[hidden] { display: none; }
+@keyframes finishIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+/* Results panel (Chris, 2026-12-07): sits below the grid in the controls' place, so the solved board stays in view. */
+.finish-card { width: 100%; max-width: 440px; background: rgba(20,30,43,0.96); border: 1px solid var(--line); border-radius: 18px; padding: 10px 12px 2px; display: flex; flex-direction: column; gap: 6px; text-align: left; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
+.finish-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.finish-headtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.finish-card .streak-row { margin: 0; align-items: flex-end; flex: none; }
+.finish-card .streak-label { flex-direction: column; align-items: flex-end; gap: 3px; }
+.finish-more { display: flex; gap: 8px; }
+.finish-more .btn { flex: 1; min-height: 36px; font-size: 15px; }
+.finish-card #btnNext { min-height: 52px; font-size: 18px; margin-top: 2px; }
+.board-hint.done { display: none; }
 .finish-kicker.miss { color: var(--miss); }
 .finish-kicker { margin: 0; color: var(--cyan); font-weight: 800; font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; }
-.finish-card h2 { margin: 0; font-size: 26px; letter-spacing: 0.04em; }
-.finish-stats { margin: 0 0 6px; color: var(--dim); font-size: 14px; }
+.finish-card h2 { margin: 0; font-size: 21px; letter-spacing: 0.04em; }
+.finish-stats { margin: 0; color: var(--dim); font-size: 13px; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 .sheet { position: absolute; inset: 0; background: rgba(5,8,13,0.8); display: flex; align-items: center; justify-content: center; padding: calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px); }
@@ -335,15 +346,20 @@ button { font: inherit; color: inherit; }
   .daily-btn { padding: 3px 8px; }
 }
 
-/* Idle nudge: the alien bubble (same look as affirmations) above the Hint button, which pulses. */
+/* Stuck reminder (Chris, 2026-12-07): below the grid in the tip line's place, tappable, same flow as Hint. */
 .nudge {
-  position: absolute; z-index: 5; display: flex; align-items: center; gap: 6px; cursor: pointer;
-  font-size: 13.5px; font-weight: 700; letter-spacing: 0.02em; padding: 5px 12px 5px 7px; border-radius: 14px; color: #EAF5FF;
-  background: rgba(16,26,38,0.97); border: 1px solid rgba(159,231,180,0.65); box-shadow: 0 6px 18px rgba(0,0,0,0.5);
-  white-space: nowrap; animation: nudgeIn 380ms cubic-bezier(.3,1.5,.5,1);
+  display: flex; align-items: center; gap: 8px; cursor: pointer; width: calc(100% - 8px); max-width: 440px; margin: 8px auto 0;
+  font: inherit; font-size: 13.5px; font-weight: 600; line-height: 1.25; text-align: left; padding: 6px 8px 6px 7px; border-radius: 14px; color: #EAF5FF;
+  background: rgba(16,26,38,0.97); border: 1px solid rgba(159,231,180,0.65); box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+  animation: nudgeIn 380ms cubic-bezier(.3,1.5,.5,1);
 }
-.nudge::after { content: ''; position: absolute; left: var(--tail, 50%); bottom: -6px; width: 10px; height: 10px; transform: translateX(-50%) rotate(45deg); background: rgba(16,26,38,0.97); border-right: 1px solid rgba(159,231,180,0.65); border-bottom: 1px solid rgba(159,231,180,0.65); }
-@keyframes nudgeIn { from { opacity: 0; transform: translateY(8px) scale(0.9); } to { opacity: 1; transform: none; } }
+.nudge[hidden] { display: none; }
+.nudge .praise-alien { flex: none; }
+.nudge-text { flex: 1; min-width: 0; }
+.nudge-act { flex: none; white-space: nowrap; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; padding: 5px 9px; border-radius: 10px; color: #06242A; background: linear-gradient(180deg, #8AF0FA, #3FC6D5); }
+.nudge-act.ad { color: #EDE6FF; background: rgba(155,123,255,0.22); border: 1px solid rgba(155,123,255,0.7); }
+@keyframes nudgeIn { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
+.howto[hidden], .rule[hidden] { display: none; }
 .btn-hint.nudged { animation: hintPulse 1.6s ease-in-out infinite; }
 @keyframes hintPulse { 0%, 100% { box-shadow: inset 0 1px 0 rgba(169,196,212,0.25), 0 3px 0 #0A1118, 0 0 0 0 rgba(92,242,255,0); } 50% { box-shadow: inset 0 1px 0 rgba(169,196,212,0.25), 0 3px 0 #0A1118, 0 0 0 5px rgba(92,242,255,0.35); } }
 
@@ -375,7 +391,7 @@ button { font: inherit; color: inherit; }
 .menu-btn svg { width: 18px; height: 18px; display: block; }
 #failed { flex-direction: column; align-items: stretch; gap: 6px; }
 .endbar-menu { flex: none; width: 100%; min-height: 36px; margin: 0 0 -6px; font-size: 14px; order: 9; }
-.finish-card #btnFinishMenu { min-height: 40px; margin-bottom: -6px; font-size: 15px; }
+.finish-card #btnFinishMenu { margin-bottom: 0; }
 .home {
   position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   padding: calc(var(--sat) + 16px) calc(var(--sar) + 20px) calc(var(--sab) + 20px) calc(var(--sal) + 20px);
@@ -473,3 +489,9 @@ button { font: inherit; color: inherit; }
 @keyframes praiseTop { from { opacity: 0; transform: translateY(6px) scale(0.9); } 12% { opacity: 1; transform: none; } 78% { opacity: 1; } to { opacity: 0; transform: translateY(-6px); } }
 .board-title.praising .board-hint { visibility: hidden; }
 .praise-slot { bottom: 6px; top: auto; }
+@media (max-width: 360px) {
+  .finish-card h2 { white-space: nowrap; font-size: 19px; }
+  .finish-card .streak-label, .finish-card .streak-row.milestone #streakText { font-size: 15px; }
+  .nudge { font-size: 12.5px; }
+  .nudge-act { font-size: 11px; padding: 5px 7px; }
+}

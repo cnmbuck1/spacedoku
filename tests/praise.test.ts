@@ -22,9 +22,9 @@ describe('PraisePolicy', () => {
 });
 
 describe('idle nudge timing', () => {
-  it('waits 20 s on 6×6 up to 30 s on 10×10', () => {
-    expect(idleNudgeMs(6)).toBe(20_000);
-    expect(idleNudgeMs(8)).toBe(25_000);
-    expect(idleNudgeMs(10)).toBe(30_000);
+  it('waits 40 s on 6×6 up to 60 s on 10×10', () => {
+    expect(idleNudgeMs(6)).toBe(40_000);
+    expect(idleNudgeMs(8)).toBe(50_000);
+    expect(idleNudgeMs(10)).toBe(60_000);
   });
 });
