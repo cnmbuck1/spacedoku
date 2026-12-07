@@ -58,6 +58,14 @@ export class Swatches {
     drawAlien(g, size / 2, size * 0.84, size * 0.66, 1);
   }
 
+  /** A color's alien was just found: its swatch lights up for a moment. */
+  flash(color: number) {
+    const b = this.buttons[this.colors.indexOf(color)];
+    if (!b) return;
+    b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+    window.setTimeout(() => b.classList.remove('flash'), 1400);
+  }
+
   update(found: Set<number>, selected: number) {
     this.buttons.forEach((b, i) => {
       const color = this.colors[i];

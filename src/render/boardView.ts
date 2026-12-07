@@ -5,7 +5,7 @@
 import type { Group, PuzzleState } from '../game/state';
 import { colOf, rowOf } from '../puzzle/rules';
 import type { GridGeom } from '../ui/path';
-import { brightenGem, drawAlien, drawCrystal, drawGem, drawMark, drawMissMark, paintBoard8, paintFrame, roundRect, setRenderScale, type AlienMood } from './crystal';
+import { brightenGem, drawAlien, drawCrystal, drawGem, drawSoftMark, drawMissMark, paintBoard8, paintFrame, roundRect, setRenderScale, type AlienMood } from './crystal';
 import { compartmentImage, gemImage, gemRect, gemsReady } from './gems';
 import { CRYSTALS, THEME, rgba } from './theme';
 
@@ -152,7 +152,7 @@ export class BoardView {
   /** Drops any hint glow on a tile (it was just revealed). */
   clearGlow(cell: number) { this.fx = this.fx.filter((f) => !(f.cell === cell && (f.kind === 'hint' || f.kind === 'point'))); }
   playFinish(now = performance.now()) { this.finishStart = now; }
-  resetFx() { this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; }
+  resetFx() { this.targets = new Set(); this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; }
 
   /** Rows, columns or colors a hint's reasoning is about: they pulse, then keep a glow until the hint card closes. */
   reason: Group[] = [];
@@ -160,6 +160,11 @@ export class BoardView {
   reasonWhere: Group[] = [];
   private reasonStart = 0;
   setReason(groups: Group[], where: Group[] = [], now = performance.now()) { this.reason = groups; this.reasonWhere = where; this.reasonStart = now; }
+
+  /** Tiles a Hint asks the player to cross out: a pulsing dashed ring on each until it gets its X. */
+  targets = new Set<number>();
+  private targetStart = 0;
+  setTargets(cells: number[], now = performance.now()) { this.targets = new Set(cells); this.targetStart = now; }
 
   /** Sets the empty-group cue; a newly flagged group fades in. */
   setWarn(groups: Group[], now = performance.now()) {
@@ -170,7 +175,7 @@ export class BoardView {
 
   /** True while something is moving (the caller keeps drawing frames). */
   busy(now: number) {
-    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || ((this.reason.length > 0 || this.reasonWhere.length > 0) && now - this.reasonStart < 4000);
+    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || ((this.reason.length > 0 || this.reasonWhere.length > 0) && now - this.reasonStart < 4000) || this.targets.size > 0;
   }
 
   draw(state: PuzzleState, now: number) {
@@ -224,8 +229,9 @@ export class BoardView {
       // A hint's X that hasn't landed yet (they land one by one) still shows the bare stone.
       const marked = state.marks[cell] && !(f?.kind === 'mark' && now < f.start);
       if (miss || marked) {
-        // Darken the stone but keep its colour readable: lighter under a white X, deeper under a red one.
-        g.fillStyle = `rgba(4,6,10,${miss ? 0.55 : 0.32})`;
+        // Eliminated: the stone's reflections dim but its colour stays, so each region's shape still reads.
+        // Deeper under a red X (a miss).
+        g.fillStyle = `rgba(6,8,16,${miss ? 0.58 : 0.52})`;
         roundRect(g, x + p * 0.06, y + p * 0.06, p * 0.88, p * 0.88, p * 0.08); g.fill();
       }
       if (miss) {
@@ -239,10 +245,10 @@ export class BoardView {
       }
       if (marked) {
         const s = f?.kind === 'mark' ? 0.55 + 0.45 * ease((now - f.start) / MARK_MS) : 1;
-        late.push(() => drawMark(g, x, y, p, s * 1.12));
+        late.push(() => drawSoftMark(g, x, y, p, s * 1.1));
       } else if (f?.kind === 'unmark') {
         const t = (now - f.start) / MARK_MS;
-        late.push(() => drawMark(g, x, y, p, 1.12 * (1 - 0.4 * t), 1 - t));
+        late.push(() => drawSoftMark(g, x, y, p, 1.1 * (1 - 0.4 * t), 1 - t));
       }
       if (cell === this.pendingCell) {
         g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = Math.max(1.5, p * 0.05);
@@ -273,6 +279,25 @@ export class BoardView {
     }
 
     for (const fn of late) fn();
+
+    // A Hint's tiles to cross out: a dashed ring that breathes, gone as each one gets its X.
+    if (this.targets.size) {
+      const t = now - this.targetStart;
+      const a = clamp01(t / 250), k = 0.5 - 0.5 * Math.cos((t / 1100) * Math.PI * 2);
+      g.save();
+      for (const cell of this.targets) {
+        if (state.marks[cell] || state.isRevealed(cell)) continue;
+        const x = gx + colOf(cell, n) * p, y = gy + rowOf(cell, n) * p;
+        g.fillStyle = `rgba(140,240,255,${(0.08 + 0.1 * k) * a})`;
+        roundRect(g, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8, p * 0.12); g.fill();
+        g.strokeStyle = `rgba(140,240,255,${(0.65 + 0.35 * k) * a})`;
+        g.lineWidth = Math.max(1.6, p * 0.05);
+        g.setLineDash([p * 0.1, p * 0.07]); g.lineDashOffset = -t / 60;
+        roundRect(g, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8, p * 0.12); g.stroke();
+      }
+      g.setLineDash([]);
+      g.restore();
+    }
 
     // A hint's reasoning. The group it's about pulses three times, then keeps a soft glow; the line it clears gets
     // marching ants. Both stay until the hint card closes.

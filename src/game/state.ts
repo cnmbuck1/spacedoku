@@ -63,8 +63,14 @@ export class PuzzleState {
 
   // ---- marking ----
 
-  /** Starts a marking gesture on `cell` (or off the board with -1). */
-  beginStroke(cell: number): MarkStroke { return new MarkStroke(this, cell); }
+  /**
+   * Starts a swipe on `cell` (or off the board with -1). `erase` (the swipe began on the player's own X) clears X's
+   * instead of placing them; the action stays the same until the finger lifts.
+   */
+  beginStroke(cell: number, erase = false): MarkStroke { return new MarkStroke(this, cell, erase); }
+
+  /** X's placed by a hint: a swipe to erase leaves them alone. */
+  readonly locked = new Set<number>();
 
   /** Toggles one tile's X as its own undo step (a committed single tap). Returns true if it changed. */
   toggleMark(cell: number): boolean {
@@ -78,6 +84,12 @@ export class PuzzleState {
   commit(action: MarkAction) { if (action.cells.length) this.undoStack.push(action); }
 
   setMark(cell: number, on: boolean) { this.marks[cell] = on; }
+
+  /** Takes back the last undo step if it is a lone toggle of `cell` (a pending tap that turned into a swipe). */
+  undoLastIf(cell: number) {
+    const a = this.undoStack[this.undoStack.length - 1];
+    if (a && a.cells.length === 1 && a.cells[0] === cell) { this.undoStack.pop(); this.marks[cell] = !a.to[0]; }
+  }
 
   /** Undoes the last tap or drag. Never touches reveals, found creatures or misses. */
   undo(): number[] {
@@ -162,7 +174,7 @@ export class PuzzleState {
   /** Crosses out tiles for an Eliminate hint. Not an undo step: a paid hint can't be undone away. */
   hintMarks(cells: number[]): number[] {
     const changed = cells.filter((c) => this.isMarkable(c) && !this.marks[c]);
-    for (const c of changed) this.marks[c] = true;
+    for (const c of changed) { this.marks[c] = true; this.locked.add(c); }
     if (changed.length) this.hintsUsed++;
     return changed;
   }
@@ -183,6 +195,7 @@ export class PuzzleState {
   /** A fresh attempt: no marks, nothing revealed, both counters at zero. The playtest miss log is kept. */
   restart() {
     this.marks.fill(false);
+    this.locked.clear();
     this.found.clear();
     this.misses.clear();
     this.undoStack = [];
@@ -193,8 +206,9 @@ export class PuzzleState {
 }
 
 /**
- * One finger's drag. The starting tile and every newly crossed unmarked tile get an X once; a drag never removes
- * an X. The whole drag is one undo step.
+ * One finger's swipe, as one undo step. It marks or erases, decided by the tile it starts on (an X the player placed:
+ * erase; anything else: mark), and keeps that action until the finger lifts. Revealed tiles and hint X's are never
+ * touched.
  */
 export class MarkStroke {
   private visited = new Set<number>();
@@ -202,7 +216,7 @@ export class MarkStroke {
   private to: boolean[] = [];
   private ended = false;
 
-  constructor(private state: PuzzleState, startCell: number) {
+  constructor(private state: PuzzleState, startCell: number, readonly erase = false) {
     if (startCell >= 0) this.enter(startCell);
   }
 
@@ -210,13 +224,15 @@ export class MarkStroke {
   enter(cell: number) {
     if (this.ended || cell < 0 || this.visited.has(cell)) return;
     this.visited.add(cell);
-    if (this.state.isMarkable(cell) && !this.state.marks[cell]) {
-      this.state.setMark(cell, true);
-      this.cells.push(cell); this.to.push(true);
+    if (!this.state.isMarkable(cell)) return;
+    const on = this.state.marks[cell];
+    if (this.erase ? on && !this.state.locked.has(cell) : !on) {
+      this.state.setMark(cell, !this.erase);
+      this.cells.push(cell); this.to.push(!this.erase);
     }
   }
 
-  /** Lifts (or loses) the finger. Returns the cells the drag marked. */
+  /** Lifts (or loses) the finger. Returns the cells the swipe changed. */
   end(): number[] {
     if (this.ended) return [];
     this.ended = true;

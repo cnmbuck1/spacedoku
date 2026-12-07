@@ -6,9 +6,10 @@
 //  Double-tap     two taps on the same tile, the second starting within DOUBLE_TAP_MS of the first lifting.
 //                 If the tile was unmarked when the first tap began, it is revealed. If it had an X, the X is
 //                 cleared once and no miss is spent. Opened tiles ignore it.
-//  Drag           leaving the pressed tile turns the press into a drag: the starting tile and every crossed tile get
-//                 an X once; nothing is erased or revealed. A drag clears any pending double-tap, and the next tap
-//                 after it always starts fresh.
+//  Swipe          leaving the pressed tile turns the press into a swipe. Started on the player's own X it erases X's,
+//                 otherwise it marks; the action is fixed until the finger lifts, so crossing a mix of open and
+//                 marked tiles does the same thing throughout. Never reveals; the whole swipe is one undo step.
+//                 A swipe clears any pending double-tap, and the next tap after it always starts fresh.
 
 import type { MarkStroke, PuzzleState, RevealResult } from './state';
 
@@ -18,7 +19,7 @@ export const DOUBLE_TAP_MS = 280;
 export interface GestureEvents {
   /** A tile's white X changed. */
   mark(cell: number, on: boolean): void;
-  /** A drag finished (its marks are now one undo step). */
+  /** A swipe finished (its changes are now one undo step). */
   strokeEnd?(): void;
   /** A double-tap opened a tile. */
   reveal(cell: number, result: RevealResult): void;
@@ -32,7 +33,7 @@ export interface GestureEvents {
 }
 
 interface Pending { cell: number; markedAtStart: boolean; upAt: number; timer: unknown }
-interface Press { cell: number; second: boolean; moved: boolean; stroke: MarkStroke | null }
+interface Press { cell: number; second: boolean; moved: boolean; stroke: MarkStroke | null; startMarked: boolean }
 
 export class BoardGestures {
   private pending: Pending | null = null;
@@ -50,7 +51,11 @@ export class BoardGestures {
     if (this.press) this.cancel();
     const second = !!this.pending && this.pending.cell === cell && cell >= 0 && this.ev.now() - this.pending.upAt <= DOUBLE_TAP_MS;
     if (this.pending && !second) this.commitPending();
-    this.press = { cell, second, moved: false, stroke: null };
+    // What the start tile shows now decides the swipe. A tap still waiting on this same tile hasn't changed it yet,
+    // so its X is as the player saw it before that tap.
+    const st = this.state();
+    const startMarked = cell >= 0 && st.marks[cell] && !st.locked.has(cell);
+    this.press = { cell, second, moved: false, stroke: null, startMarked };
   }
 
   /** The finger crossed into `cell` (call for each tile on the path, in order). */
@@ -61,14 +66,17 @@ export class BoardGestures {
       p.moved = true;
       // A drag clears any pending double-tap: the earlier tap counts as a plain tap.
       if (this.pending) this.commitPending();
-      const startBefore = p.cell >= 0 && this.state().marks[p.cell];
-      p.stroke = this.state().beginStroke(p.cell);
-      if (p.cell >= 0 && !startBefore && this.state().marks[p.cell]) this.ev.mark(p.cell, true);
+      const st = this.state();
+      // A same-tile tap still waiting was just committed above; put that tile back so the swipe owns it.
+      if (p.cell >= 0 && st.marks[p.cell] !== p.startMarked && st.isMarkable(p.cell) && !st.locked.has(p.cell)) st.undoLastIf(p.cell);
+      const startBefore = p.cell >= 0 && st.marks[p.cell];
+      p.stroke = st.beginStroke(p.cell, p.startMarked);
+      if (p.cell >= 0 && startBefore !== st.marks[p.cell]) this.ev.mark(p.cell, st.marks[p.cell]);
     }
     if (cell >= 0) {
       const before = this.state().marks[cell];
       p.stroke!.enter(cell);
-      if (!before && this.state().marks[cell]) this.ev.mark(cell, true);
+      if (before !== this.state().marks[cell]) this.ev.mark(cell, this.state().marks[cell]);
     }
   }
 

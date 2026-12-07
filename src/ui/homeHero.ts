@@ -4,17 +4,22 @@
 import { drawAlien, setRenderScale } from '../render/crystal';
 import { GEM_RISE, gemImage } from '../render/gems';
 
-/** Floating crystals behind Blip: color index, position (fraction of the scene), size (fraction of height), bob phase. */
+/**
+ * Crystals around Blip, placed relative to his head in units of the big crystal's size S: offset, drawn size,
+ * bob phase, tilt, and whether it shows a side face (depth). One light, from the upper left, for the whole set.
+ */
 const FLOATERS = [
-  { color: 4, x: 0.15, y: 0.34, s: 0.3, p: 0.0, tilt: -0.22 },
-  { color: 0, x: 0.3, y: 0.1, s: 0.2, p: 1.7, tilt: 0.18 },
-  { color: 2, x: 0.73, y: 0.1, s: 0.22, p: 3.1, tilt: -0.12 },
-  { color: 3, x: 0.86, y: 0.36, s: 0.28, p: 4.4, tilt: 0.25 },
-  { color: 7, x: 0.06, y: 0.74, s: 0.18, p: 2.3, tilt: 0.3 },
-  { color: 5, x: 0.94, y: 0.76, s: 0.2, p: 5.2, tilt: -0.28 },
+  { color: 4, dx: -0.92, dy: -0.06, s: 0.46, p: 0.0, tilt: -0.2, depth: true },
+  { color: 0, dx: -0.56, dy: -0.86, s: 0.36, p: 1.7, tilt: 0.16, depth: false },
+  { color: 2, dx: 0.58, dy: -0.86, s: 0.4, p: 3.1, tilt: -0.12, depth: true },
+  { color: 3, dx: 0.92, dy: 0.0, s: 0.46, p: 4.4, tilt: 0.22, depth: true },
+  { color: 7, dx: -0.86, dy: 0.72, s: 0.34, p: 2.3, tilt: 0.28, depth: false },
+  { color: 5, dx: 0.86, dy: 0.7, s: 0.36, p: 5.2, tilt: -0.26, depth: false },
 ];
-/** Glints that twinkle on and off around the crystals. */
-const GLINTS = [[0.22, 0.24, 0], [0.8, 0.22, 1.3], [0.38, 0.05, 2.6], [0.64, 0.04, 0.7], [0.1, 0.56, 3.4], [0.92, 0.6, 1.9]];
+/** A few small sparkles between the crystals and Blip, drawing the eye in (offsets from his head, in S). */
+const GLINTS = [[-0.5, -0.62, 0], [0.5, -0.7, 1.4], [-0.62, 0.3, 2.7]];
+/** How far a crystal bobs (fraction of S) and the extra room kept round it for its tilt and glow. */
+const BOB = 0.05;
 
 const ease = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 
@@ -66,37 +71,58 @@ export class HomeHero {
     const w = r.width, h = r.height;
     g.clearRect(0, 0, w, h);
 
-    // Soft glow behind the scene.
-    // An oval that fades out well inside the canvas, so no edge shows against the page.
-    const gr = h * 0.46;
+    // Layout. S is the big amethyst; Blip sits on its top edge, a little larger than it.
+    const pad = 4;
+    const S = Math.max(40, Math.min((h - pad * 2) / 1.7, w * 0.36));
+    const cx = w / 2;
+    const gy = h - pad - S * 0.42;            // the amethyst image's centre
+    const stoneTop = gy - S * GEM_RISE - S * 0.341;
+    const rim = stoneTop + S * 0.1;           // Blip's body overlaps the crystal's top edge
+    const A = S * 1.24;                       // Blip's size
+    const ax = cx, ay = rim - A * 0.3;        // Blip's head
+
+    // Soft glow behind the scene: an oval that fades out inside the canvas, so no edge shows.
+    const gr = Math.min(h * 0.5, S * 1.5);
     g.save();
-    g.translate(w / 2, h * 0.52); g.scale(Math.min(1.7, w / (gr * 2)), 1);
+    g.translate(cx, ay + S * 0.15); g.scale(Math.min(1.5, (w / 2) / gr), 1);
     const glow = g.createRadialGradient(0, 0, 0, 0, 0, gr);
     glow.addColorStop(0, 'rgba(130,90,255,0.30)'); glow.addColorStop(0.45, 'rgba(0,160,255,0.11)'); glow.addColorStop(0.8, 'rgba(0,140,255,0.03)'); glow.addColorStop(1, 'rgba(0,120,255,0)');
     g.fillStyle = glow; g.beginPath(); g.arc(0, 0, gr, 0, Math.PI * 2); g.fill();
     g.restore();
 
-    // Floating crystals, bobbing and turning a little.
+    // Crystals: kept inside the canvas through their whole bob and tilt.
     for (const f of FLOATERS) {
       const im = gemImage(f.color);
       if (!im) continue;
-      const s = h * f.s * 1.35, bob = Math.sin(t * 1.1 + f.p) * h * 0.025;
+      const d = S * f.s / 0.682;              // image size whose stone is S * f.s across
+      const half = S * f.s * 0.78;            // rotated half-diagonal plus depth and glow
+      const x = Math.min(w - half, Math.max(half, ax + f.dx * S));
+      const y = Math.min(h - half - S * BOB, Math.max(half + S * BOB, ay + f.dy * S));
+      const bob = Math.sin(t * 1.1 + f.p) * S * BOB;
       g.save();
-      g.translate(f.x * w, f.y * h + s * 0.35 + bob);
-      g.rotate(f.tilt + Math.sin(t * 0.7 + f.p) * 0.06);
-      g.globalAlpha = 0.92;
-      g.drawImage(im, -s / 2, -s / 2, s, s);
+      g.translate(x, y + bob);
+      g.rotate(f.tilt + Math.sin(t * 0.7 + f.p) * 0.05);
+      g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = S * 0.08; g.shadowOffsetX = S * 0.02; g.shadowOffsetY = S * 0.05;
+      if (f.depth) {
+        // A side face: darker copies stepped down and right, under the lit top.
+        const side = darkGem(f.color, im);
+        const steps = 12, depth = S * f.s * 0.17;
+        for (let k = steps; k >= 1; k--) {
+          const o = (depth * k) / steps;
+          g.drawImage(side, -d / 2 + o * 0.35, -d / 2 + o, d, d);
+          if (k === steps) { g.shadowColor = 'transparent'; }
+        }
+      }
+      g.drawImage(im, -d / 2, -d / 2, d, d);
       g.restore();
     }
-    // Glints.
-    for (const [x, y, p] of GLINTS) {
+    // Sparkles.
+    for (const [dx, dy, p] of GLINTS) {
       const k = Math.max(0, Math.sin(t * 1.6 + p * 2.1));
-      if (k > 0.05) star(g, x * w, y * h + h * 0.05, h * 0.04 * k, k);
+      if (k > 0.05) star(g, ax + dx * S, ay + dy * S, S * 0.07 * k, k);
     }
 
-    // The big amethyst Blip climbs out of.
-    const S = Math.min(h * 0.6, w * 0.4);
-    const cx = w / 2, gy = h - S * 0.5 + S * GEM_RISE * 0.4;
+    // The amethyst Blip sits on.
     const amethyst = gemImage(6);
     if (amethyst) g.drawImage(amethyst, cx - S / 2, gy - S / 2, S, S);
 
@@ -114,23 +140,39 @@ export class HomeHero {
     const wiggle = Math.sin(t * 2.2) * 0.25 + wave * Math.sin(t * 7) * 0.35;
     const squash = 1 + Math.sin(t * 2.4) * 0.025;
     const tilt = wink * 0.12 + Math.sin(t * 0.9) * 0.03;
-    const rim = gy - S * 0.04;
     // Blip goes on his own layer so the crystal's purple light can be added to his underside only.
     const L = this.layer(c.width, c.height);
     const lg = L.getContext('2d')!;
     lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, L.width, L.height);
     lg.setTransform(dpr, 0, 0, dpr, 0, 0);
     lg.globalCompositeOperation = 'source-over';
-    drawAlien(lg, cx, rim, S * 0.95, 1, wink > 0.5 ? 0 : blink, { wave, waveAngle, wiggle, squash, tilt, smile: wink > 0.5 ? 1 : 0, look: Math.sin(t * 0.5) * 0.5 });
+    drawAlien(lg, cx, rim, A, 1, wink > 0.5 ? 0 : blink, { wave, waveAngle, wiggle, squash, tilt, smile: wink > 0.5 ? 1 : 0, look: Math.sin(t * 0.5) * 0.5 });
     lg.globalCompositeOperation = 'source-atop';
-    const up = lg.createLinearGradient(0, rim, 0, rim - S * 0.55);
+    const up = lg.createLinearGradient(0, rim, 0, rim - A * 0.55);
     up.addColorStop(0, 'rgba(176,110,255,0.7)'); up.addColorStop(0.4, 'rgba(160,105,255,0.28)'); up.addColorStop(1, 'rgba(150,100,255,0)');
     lg.fillStyle = up; lg.fillRect(cx - S, rim - S, S * 2, S * 1.2);
     lg.globalCompositeOperation = 'source-over';
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(L, 0, 0); g.restore();
     // A little sparkle off the wink.
-    if (wink > 0.5) star(g, cx + S * 0.28, rim - S * 0.52, S * 0.06 * wink, wink);
+    if (wink > 0.5) star(g, cx + A * 0.26, rim - A * 0.5, A * 0.055 * wink, wink);
   }
+}
+
+/** Each gem darkened, for the side faces (made once per color). */
+const dark = new Map<number, HTMLCanvasElement>();
+function darkGem(color: number, im: CanvasImageSource): HTMLCanvasElement {
+  let c = dark.get(color);
+  if (!c) {
+    const src = im as HTMLImageElement;
+    c = document.createElement('canvas');
+    c.width = src.naturalWidth || src.width; c.height = src.naturalHeight || src.height;
+    const g = c.getContext('2d')!;
+    g.drawImage(im, 0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'source-atop';
+    g.fillStyle = 'rgba(4,6,20,0.6)'; g.fillRect(0, 0, c.width, c.height);
+    dark.set(color, c);
+  }
+  return c;
 }
 
 /** A four-point sparkle. */

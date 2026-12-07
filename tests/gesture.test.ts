@@ -153,3 +153,47 @@ describe('double-tap reveals', () => {
     expect(state.marks[20]).toBe(false);
   });
 });
+
+describe('swipe to unmark (Chris, 2026-12-07)', () => {
+  it('a swipe that starts on an X erases, fixed to the end, and one Undo restores it', () => {
+    drag([6, 7, 8, 9, 10, 11]);
+    expect([6, 7, 8, 9, 10, 11].every((c) => state.marks[c])).toBe(true);
+    // Back over a subset, crossing an open tile (12) on the way: erase only, never mark.
+    drag([10, 9, 8, 12]);
+    expect([6, 7, 11].every((c) => state.marks[c])).toBe(true);
+    expect([8, 9, 10, 12].some((c) => state.marks[c])).toBe(false);
+    state.undo();
+    expect([6, 7, 8, 9, 10, 11].every((c) => state.marks[c])).toBe(true);
+    expect(state.marks[12]).toBe(false);
+  });
+
+  it('a swipe that starts on an open tile marks, passing over X\'s without clearing them', () => {
+    tap(8); wait(DOUBLE_TAP_MS + 10);
+    drag([7, 8, 9]);
+    expect([7, 8, 9].every((c) => state.marks[c])).toBe(true);
+  });
+
+  it('erasing leaves revealed aliens and hint X\'s alone', () => {
+    state.hintMarks([13]);
+    drag([12, 13, 14]); // marks 12 and 14; 13 already a hint X
+    drag([12, 13, 14]); // starts on the player's X: erase
+    expect(state.marks[12]).toBe(false);
+    expect(state.marks[13]).toBe(true);
+    expect(state.marks[14]).toBe(false);
+  });
+
+  it('a swipe started on a hint X marks, never erases', () => {
+    state.hintMarks([13]);
+    drag([13, 14]);
+    expect(state.marks[14]).toBe(true);
+  });
+
+  it('a tap then a swipe from the same tile acts on the tile as it was before the tap', () => {
+    tap(20); wait(DOUBLE_TAP_MS + 10); // 20 has an X
+    tap(20); wait(100);                 // a tap to clear it is pending...
+    drag([20, 21]);                     // ...but the finger swipes instead: erase from an X
+    expect(state.marks[20]).toBe(false);
+    state.undo();
+    expect(state.marks[20]).toBe(true);
+  });
+});

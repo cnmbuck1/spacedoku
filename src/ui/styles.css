@@ -449,3 +449,27 @@ button { font: inherit; color: inherit; }
 .home-tile { min-height: 62px; }
 .home-tile svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .home-tile span { text-transform: none; letter-spacing: 0.01em; font-size: 13px; white-space: nowrap; }
+/* Short screens: the artwork gives way first, then the title; buttons keep their size. */
+.home-hero { min-height: 88px; }
+@media (max-height: 600px) { .home-title { height: 34px; } .home-card { gap: 8px; } .home-main { gap: 8px; } .home-tile { min-height: 56px; } }
+
+/* ---- Gameplay polish (Chris, 2026-12-07) ---- */
+/* Found swatch: the stone steps back and the alien badge gets a bright green ring, easy to spot at a glance. */
+.swatch.done { border-color: rgba(159,231,180,0.75); }
+.swatch.done > canvas { opacity: 0.55; }
+.swatch .badge, .swatches.dense .swatch .badge { box-shadow: 0 0 0 2px #0A1019, 0 0 0 3.5px #8FF0B0, 0 0 10px rgba(143,240,176,0.7); }
+.swatch.flash { animation: swatchFlash 1300ms ease-out; z-index: 2; }
+@keyframes swatchFlash {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(143,240,176,0); }
+  18% { transform: scale(1.18); box-shadow: 0 0 0 3px #8FF0B0, 0 0 22px rgba(143,240,176,0.9); }
+  60% { transform: scale(1.04); box-shadow: 0 0 0 2px rgba(143,240,176,0.7), 0 0 12px rgba(143,240,176,0.5); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(143,240,176,0); }
+}
+/* Praise ("Spot on") sits above the grid, over the lesson line, never on the board. */
+.board-title { position: relative; }
+.praise-slot { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); pointer-events: none; z-index: 4; }
+.praise-slot .float.praise { position: relative; left: auto; top: auto; transform: none; animation: praiseTop 1700ms ease-out forwards; }
+.praise-slot .float.praise.alien::after { display: none; }
+@keyframes praiseTop { from { opacity: 0; transform: translateY(6px) scale(0.9); } 12% { opacity: 1; transform: none; } 78% { opacity: 1; } to { opacity: 0; transform: translateY(-6px); } }
+.board-title.praising .board-hint { visibility: hidden; }
+.praise-slot { bottom: 6px; top: auto; }
