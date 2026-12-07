@@ -112,16 +112,60 @@
     <div class="home" id="home" hidden>
       <div class="home-card" role="dialog" aria-label="Main menu">
         <canvas class="home-title" id="homeTitle" role="img" aria-label="Crystalien"></canvas>
-        <canvas class="home-alien" id="homeAlien" aria-hidden="true"></canvas>
+        <canvas class="home-hero" id="homeHero" role="img" aria-label="Blip the alien waving from a crystal. Tap to say hi."></canvas>
         <p class="home-level" id="homeLevel">Level 1 · First Light</p>
-        <p class="home-streak" id="homeStreak" hidden></p>
+        <div class="home-stats" id="homeStats"></div>
         <button class="btn btn-primary" id="homePlay">PLAY</button>
         <button class="btn btn-secondary" id="homeDaily">DAILY PUZZLE</button>
-        <div class="home-toggles" role="group" aria-label="Settings">
+        <div class="home-row" role="group" aria-label="More">
+          <button class="home-tile" id="homeBoards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z M7 6H4v1a3 3 0 0 0 3 3 M17 6h3v1a3 3 0 0 1-3 3 M12 13v4 M8 20h8 M9.5 17h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Leaderboards</span></button>
+          <button class="home-tile" id="homeShop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19.5 9 12 21.5 4.5 9Z M4.5 9h15 M12 2.5 9 9l3 12.5L15 9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Shop</span></button>
+          <button class="home-tile" id="homeSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Settings</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet" id="settingsSheet" hidden>
+      <div class="sheet-card menu-sheet" role="dialog" aria-labelledby="settingsTitle">
+        <button class="daily-close" data-close aria-label="Close">×</button>
+        <h2 id="settingsTitle">Settings</h2>
+        <div class="home-toggles" role="group" aria-label="Sound and feel">
           <button class="home-toggle" id="homeSound" aria-pressed="true"><span>Sound</span><b>On</b></button>
           <button class="home-toggle" id="homeMusic" aria-pressed="false"><span>Music</span><b>Off</b></button>
           <button class="home-toggle" id="homeHaptics" aria-pressed="true"><span>Haptics</span><b>On</b></button>
         </div>
+        <p class="menu-label">Purchases</p>
+        <button class="btn btn-secondary btn-small" id="setShop">SHOP</button>
+        <button class="btn btn-secondary btn-small" id="setRestore">RESTORE PURCHASES</button>
+        <p class="menu-label">Help</p>
+        <button class="btn btn-secondary btn-small" id="setHowto">HOW TO PLAY</button>
+        <p class="sheet-note menu-foot" id="setVersion">Crystalien</p>
+      </div>
+    </div>
+
+    <div class="sheet" id="shopSheet" hidden>
+      <div class="sheet-card menu-sheet" role="dialog" aria-labelledby="shopTitle">
+        <button class="daily-close" data-close aria-label="Close">×</button>
+        <h2 id="shopTitle">Shop</h2>
+        <p class="sheet-note" id="shopNote">Hints you buy never expire.</p>
+        <div class="shop-list" id="shopList"></div>
+        <button class="btn btn-ghost" id="shopRestore">Restore Purchases</button>
+      </div>
+    </div>
+
+    <div class="sheet" id="howtoSheet" hidden>
+      <div class="sheet-card menu-sheet" role="dialog" aria-labelledby="howtoTitle">
+        <button class="daily-close" data-close aria-label="Close">×</button>
+        <h2 id="howtoTitle">How to play</h2>
+        <ol class="howto-list">
+          <li><b>One alien hides in every row, every column and every color.</b></li>
+          <li><b>Aliens never touch,</b> not even corner to corner.</li>
+          <li><b>Tap</b> or <b>drag</b> to put an X on crystals that can't hold an alien.</li>
+          <li><b>Double-tap</b> a crystal to open it. An empty one costs a miss, and 3 misses end the try.</li>
+          <li>Stuck? <b>Hint</b> crosses out crystals and says why. <b>Reveal</b> shows one alien.</li>
+          <li>Tap a color at the top to outline it on the board.</li>
+        </ol>
+        <button class="btn btn-primary" data-close>GOT IT</button>
       </div>
     </div>
 
@@ -177,6 +221,7 @@
           <div class="ad-bar"><i id="adBar"></i></div>
         </div>
         <button class="btn btn-primary" id="adWatch">WATCH VIDEO</button>
+        <button class="btn btn-secondary btn-small" id="adShop">BUY HINTS</button>
         <button class="btn btn-ghost" id="adCancel">Not now</button>
       </div>
     </div>

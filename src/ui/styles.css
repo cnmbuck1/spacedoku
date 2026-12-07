@@ -383,10 +383,9 @@ button { font: inherit; color: inherit; }
   animation: fadeIn 220ms ease-out;
 }
 .home[hidden] { display: none; }
-.home-card { width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: stretch; gap: 12px; text-align: center; }
-.home-title { width: 100%; height: 56px; display: block; }
-.home-alien { width: 132px; height: 132px; align-self: center; margin: 4px 0 6px; animation: homeBob 3.2s ease-in-out infinite; }
-@keyframes homeBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.home-card { width: 100%; max-width: 380px; max-height: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 11px; text-align: center; }
+.home-title { width: 100%; height: clamp(40px, 7vh, 56px); display: block; flex: none; }
+.home-hero { width: 100%; height: clamp(150px, 26vh, 230px); align-self: center; margin: -4px 0 2px; cursor: pointer; display: block; }
 .home-level { margin: 0; color: var(--text); font-weight: 700; font-size: 16px; }
 .home-streak { margin: -6px 0 4px; color: #9FB8FF; font-weight: 800; font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; }
 .home-streak[hidden] { display: none; }
@@ -400,3 +399,35 @@ button { font: inherit; color: inherit; }
 .home-toggle[aria-pressed="true"] { border-color: rgba(92,242,255,0.55); }
 .home-toggle[aria-pressed="true"] b { color: var(--cyan); }
 .home-toggle:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.home-stats { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: -4px 0 2px; }
+.home-stats:empty { display: none; }
+.home-stat { font-size: 12px; font-weight: 700; color: var(--dim); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(20,30,43,0.8); white-space: nowrap; }
+.home-stat b { color: var(--text); font-size: 13px; }
+.home-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 2px; }
+.home-tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 8px 4px;
+  border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(180deg, #22323F, #18232F); color: var(--text); cursor: pointer; font: inherit;
+  box-shadow: inset 0 1px 0 rgba(169,196,212,0.2), 0 3px 0 #0A1118;
+}
+.home-tile:active { transform: translateY(2px); }
+.home-tile svg { width: 24px; height: 24px; color: var(--cyan); }
+.home-tile span { font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.home-tile:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.menu-sheet { position: relative; gap: 10px; }
+.menu-sheet h2 { font-size: 20px; text-align: center; margin-bottom: 2px; }
+.menu-label { margin: 6px 0 -2px; color: var(--dim); font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+.btn-small { min-height: 46px; font-size: 14px; }
+.menu-foot { text-align: center; margin-top: 4px; font-size: 11px; }
+.shop-list { display: flex; flex-direction: column; gap: 8px; }
+.shop-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(20,30,43,0.9); text-align: left; }
+.shop-item.owned { border-color: rgba(159,231,180,0.5); }
+.shop-ico { width: 38px; height: 38px; flex: none; }
+.shop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.shop-text b { font-size: 15px; }
+.shop-text small { color: var(--dim); font-size: 12px; }
+.shop-buy { width: auto; min-width: 84px; min-height: 40px; font-size: 14px; letter-spacing: 0.04em; flex: none; }
+.shop-buy:disabled { opacity: 0.55; }
+.howto-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--text); font-size: 14px; line-height: 1.35; }
+.howto-list b { color: #fff; }
+.shop-tag { font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #0B1524; background: linear-gradient(90deg, #8AF0FA, #B79BFF); padding: 2px 6px; border-radius: 999px; vertical-align: 2px; white-space: nowrap; }
+@media (max-width: 360px) { .shop-item { gap: 8px; padding: 9px 10px; } .shop-ico { width: 30px; height: 30px; } .shop-buy { min-width: 66px; font-size: 13px; } }

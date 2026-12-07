@@ -24,6 +24,13 @@ export interface RewardedAds {
   show(placement: AdPlacement): Promise<boolean>;
 }
 
+/** An ad between levels (interstitial). Remove Ads turns these off; rewarded videos are not affected. */
+export interface InterstitialAds {
+  ready(): boolean;
+  /** Resolves when the ad closes. */
+  show(): Promise<void>;
+}
+
 /** Stand-in until an ad SDK is added: "plays" through a callback (the app shows a short placeholder) and always rewards. */
 export class StubRewardedAds implements RewardedAds {
   constructor(private play: (placement: AdPlacement) => Promise<boolean>) {}
