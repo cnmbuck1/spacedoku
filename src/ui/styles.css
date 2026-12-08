@@ -563,3 +563,9 @@ button { font: inherit; color: inherit; }
 .freeze-chip[hidden] { display: none; }
 .cal-day.frozen { color: #CFF6FF; z-index: 0; }
 .cal-day.frozen::before { content: ''; position: absolute; width: 21px; height: 21px; transform: rotate(45deg); border-radius: 5px; z-index: -1; border: 1.5px dashed rgba(160,225,255,0.85); background: rgba(140,220,255,0.12); }
+
+/* Guide polish (Chris, 2026-12-08): the free Show me button takes Hint and Reveal's place while the guide is on. */
+.btn-side[hidden] { display: none; }
+.btn-showme { grid-column: span 2; flex-direction: row; gap: 8px; font-size: 14px; }
+.btn-showme.nudged { animation: hintPulse 1.6s ease-in-out infinite; }
+.hint-count.free { font-size: 10px; letter-spacing: 0.06em; color: #06242A; }

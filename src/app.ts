@@ -6,7 +6,7 @@ import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playt
 import { alienHint, eliminateHint, trickyMarks, type HintKind } from './game/hints';
 import { PraisePolicy, idleNudgeMs } from './game/praise';
 import { lessonStep } from './game/lesson';
-import { FREE_NUDGE_MS, GREEN_ALIEN, GREEN_PAUSE_MS, GUIDE_KEY, GUIDE_LEVEL_ID, GUIDE_TEXT, RED_ALIEN, RULES_BEAT_MS, RULES_MS, guideStage, rowCells, stageTodo, type GuideStage } from './game/guide';
+import { AFTER_FOUND_MS, FREE_NUDGE_MS, GREEN_ALIEN, GREEN_PAUSE_MS, GUIDE_KEY, GUIDE_LEVEL_ID, GUIDE_TEXT, RED_ALIEN, SHOW_ME_TEXT, STEP_PAUSE_MS, colCells, guideStage, rowCells, stageTodo, type GuideStage } from './game/guide';
 import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement, type InterstitialAds } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
@@ -29,7 +29,7 @@ import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
 import { formatTime, shareResult } from './game/dailyShare';
 import { shareText } from './platform/share';
 import type { HintCounts } from './game/wallet';
-import { COLORS, colOf, colorsOf, neighbours8, rowOf } from './puzzle/rules';
+import { COLORS, colorsOf } from './puzzle/rules';
 import { BoardView, FINISH_MS, FOUND_MS, MISS_MS } from './render/boardView';
 import { drawAlien } from './render/crystal';
 import { preloadGems } from './render/gems';
@@ -164,7 +164,6 @@ export class App {
   /** Level 1 first-time guide: on for this attempt, the stage on show, and its timers. */
   private guideOn = false;
   private guideStage: GuideStage = 'red';
-  private rulesShown = false;
   private guideTimers: number[] = [];
   private guideIdleTimer = 0;
   /** Show guide was pressed: the next start of level 1 runs the guide even though it's done. */
@@ -294,7 +293,8 @@ export class App {
     this.paintAlienIcon();
     // Any touch anywhere is activity: it hides the nudge and restarts the idle clock.
     $('app').addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest?.('#nudge')) this.activity(); }, { capture: true });
-    $('nudge').addEventListener('click', () => { this.hideNudge(); if (this.guideOn) this.freeTip(); else this.hint('eliminate'); });
+    $('nudge').addEventListener('click', () => { this.hideNudge(); if (this.guideOn) this.showMe(); else this.hint('eliminate'); });
+    $('btnShowMe').addEventListener('click', () => this.showMe());
     $('guideSkip').addEventListener('click', () => this.skipGuide());
     $('guideOpen').addEventListener('click', () => this.reopenGuide());
     $('setReset').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openSheet('resetSheet'); });
@@ -388,7 +388,6 @@ export class App {
     this.guideForced = false;
     if (this.guideOn) logEvent({ type: 'guide', stage: 'red', found: 0, misses: 0 });
     this.guideStage = 'red';
-    this.rulesShown = false;
     this.activity();
     this.view.setSize(b.n);
     // Each block of ten levels hides its own species; the Daily hides the newest one discovered.
@@ -587,6 +586,10 @@ export class App {
     $('foundLive').textContent = `Found ${st.foundCount} of ${st.n}`;
 
     $('guideSkip').hidden = !this.guideOn || st.over;
+    // While the guide is on, help is the free Show me button; Hint and Reveal come back after it.
+    $('btnShowMe').hidden = !this.guideOn;
+    $('btnEliminate').hidden = this.guideOn;
+    $('btnAlien').hidden = this.guideOn;
     $('guideOpen').hidden = this.guideOn || !!this.dailyLvl || st.board.id !== GUIDE_LEVEL_ID || st.complete;
     if (this.guideOn) this.syncGuide();
     else this.syncLesson();
@@ -692,7 +695,7 @@ export class App {
       ? (n ? ` Cross out the ringed tile${n > 1 ? 's' : ''}, then double-tap the glowing one.` : ' Double-tap it to reveal.')
       : ` Cross out the ${n > 1 ? `${n} ringed tiles` : 'ringed tile'}.`;
     this.lastHintText = h.text + todo;
-    this.showTip(free ? 'Free tip' : 'Hint', this.lastHintText);
+    this.showTip(free ? 'Show me' : 'Hint', this.lastHintText);
   }
   private lastHintText = '';
 
@@ -927,59 +930,46 @@ export class App {
     hint.classList.remove('after', 'boss');
     hint.classList.add('guide');
     if (st.over) { this.view.clearGuide(); this.view.setFocus([]); return; }
-    const next = guideStage(st, this.guideStage, this.rulesShown);
+    const next = guideStage(st, this.guideStage);
     if (next !== this.guideStage || hint.textContent !== GUIDE_TEXT[next]) this.enterGuide(next);
     // Rings stay on only the squares still to cross out.
     if (['row', 'col', 'touch', 'greenClear'].includes(this.guideStage)) this.view.setGuideCells(stageTodo(this.guideStage, st));
   }
 
   private enterGuide(stage: GuideStage) {
-    const st = this.state, n = st.n, v = this.view;
+    const st = this.state, v = this.view;
     const changed = stage !== this.guideStage;
     this.guideStage = stage;
     this.stopGuideTimers();
+    this.hideTip();
+    this.hideNudge();
+    $('btnShowMe').classList.remove('nudged');
     const hint = $('boardHint');
     hint.textContent = GUIDE_TEXT[stage];
     hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash');
     if (changed) logEvent({ type: 'guide', stage, found: st.foundCount, misses: st.missCount });
     v.clearGuide();
     v.setFocus([]);
-    const row = { type: 'row' as const, index: rowOf(RED_ALIEN, n) }, col = { type: 'col' as const, index: colOf(RED_ALIEN, n) };
+    // Every marking step rings exactly the squares its line talks about, and nothing else.
+    const rings = (fromMs = 0) => {
+      const show = () => { if (this.guideStage === stage) { v.setGuideCells(stageTodo(stage, this.state)); if (stage === 'touch') v.setGuideSpokes(RED_ALIEN, stageTodo('touch', this.state)); this.wake(); } };
+      if (fromMs) this.guideTimers.push(window.setTimeout(show, fromMs)); else show();
+    };
     switch (stage) {
       case 'red':
         v.setGuidePulse(RED_ALIEN);
         break;
-      case 'rules': {
-        // After the alien pops out: its row lights, then its column, then the squares touching it.
-        const later = (ms: number, fn: () => void) => this.guideTimers.push(window.setTimeout(() => { if (this.guideStage === 'rules') { fn(); this.wake(); } }, ms));
-        const t0 = 700;
-        later(t0, () => v.setFocus([row]));
-        later(t0 + RULES_BEAT_MS, () => v.setFocus([col]));
-        later(t0 + RULES_BEAT_MS * 2, () => { v.setFocus([]); v.setGuideSpokes(RED_ALIEN); v.setGuideCells(neighbours8(RED_ALIEN, n)); });
-        later(t0 + RULES_MS, () => { this.rulesShown = true; this.syncHud(); });
-        break;
-      }
       case 'row':
-        v.setFocus([row]);
-        v.setGuideCells(stageTodo('row', st));
-        // A brief ghost swipe shows the move; the player then makes it.
-        this.guideTimers.push(window.setTimeout(() => { if (this.guideStage === 'row') { v.playGhostSwipe([...rowCells(RED_ALIEN, n), RED_ALIEN].sort((a, b) => a - b)); this.wake(); } }, 350));
+        // Let Red's alien pop out first, then ring the row and show the swipe once with a ghost finger.
+        rings(st.found.has(RED_ALIEN) && st.marks.every((m) => !m) ? AFTER_FOUND_MS : 0);
+        this.guideTimers.push(window.setTimeout(() => this.ghostFor('row'), AFTER_FOUND_MS + 250));
         break;
-      case 'col':
-        v.setFocus([col]);
-        v.setGuideCells(stageTodo('col', st));
-        break;
-      case 'touch':
-        v.setGuideSpokes(RED_ALIEN);
-        v.setGuideCells(stageTodo('touch', st));
+      case 'col': case 'touch': case 'greenClear':
+        rings();
         break;
       case 'green':
         // Give the player a chance to spot it: the green swatch winks, and the crystal pulses only if they pause.
         this.swatches.flash(st.board.colors[GREEN_ALIEN]);
-        break;
-      case 'greenClear':
-        v.setFocus([{ type: 'color', index: st.board.colors[GREEN_ALIEN] }]);
-        v.setGuideCells(stageTodo('greenClear', st));
         break;
       case 'free':
         break;
@@ -988,37 +978,60 @@ export class App {
     this.wake();
   }
 
-  /** Restarts the guide's pause clock: Green pulses after a pause; after the hand-over, a free nudge. */
+  /** The ghost finger demonstrating a row or column swipe. */
+  private ghostFor(stage: 'row' | 'col') {
+    if (this.guideStage !== stage) return;
+    const n = this.state.n;
+    const cells = [...(stage === 'row' ? rowCells(RED_ALIEN, n) : colCells(RED_ALIEN, n)), RED_ALIEN].sort((a, b) => a - b);
+    this.view.playGhostSwipe(cells);
+    this.wake();
+  }
+
+  /** Restarts the guide's pause clock: a nudge toward Show me, or Green's pulse, after the player pauses. */
   private guideIdle() {
     window.clearTimeout(this.guideIdleTimer);
     if (!this.guideOn) return;
     if (this.guideStage === 'free') this.hideNudge();
-    const ms = this.guideStage === 'green' ? GREEN_PAUSE_MS : this.guideStage === 'free' ? FREE_NUDGE_MS : 0;
-    if (ms) this.guideIdleTimer = window.setTimeout(() => this.guideHelpNow(), ms);
+    const ms = this.guideStage === 'green' ? GREEN_PAUSE_MS : this.guideStage === 'free' ? FREE_NUDGE_MS : STEP_PAUSE_MS;
+    this.guideIdleTimer = window.setTimeout(() => this.guideHelpNow(), ms);
   }
 
-  /** The player paused or missed: point at Green, or offer the free nudge after the hand-over. */
+  /** The player paused or missed: point at Green, or nudge toward the free Show me. */
   private guideHelpNow() {
     const st = this.state;
-    if (!this.guideOn || st.over || document.hidden || !$('home').hidden) return;
+    if (!this.guideOn || st.over || document.hidden || !$('home').hidden || !$('tipCard').hidden) return;
     if (this.guideStage === 'green') { this.view.setGuidePulse(GREEN_ALIEN); this.wake(); return; }
-    if (this.guideStage !== 'free' || !$('tipCard').hidden || eliminateHint(st) === null) return;
-    $('nudgeText').textContent = 'Stuck? Here\'s a free tip for what to look at next.';
+    $('btnShowMe').classList.add('nudged');
+    if (this.guideStage !== 'free' || eliminateHint(st) === null) return;
+    $('nudgeText').textContent = 'Stuck? Show me points out what to look at next. It\'s free.';
     const act = $('nudgeAct');
-    act.textContent = 'Free tip';
+    act.textContent = 'Show me';
     act.classList.remove('ad');
-    $('nudge').setAttribute('aria-label', 'Stuck? Tap for a free tip for what to look at next.');
+    $('nudge').setAttribute('aria-label', 'Stuck? Tap Show me, free, to see what to look at next.');
     $('howto').hidden = true;
     $('nudge').hidden = false;
   }
 
-  /** The guide's nudge: a Hint that costs nothing and doesn't count as one. */
-  private freeTip() {
-    if (this.state.over) return;
+  /** Show me (free while the guide is on): points out the next action for the step on show. */
+  private showMe() {
+    const st = this.state;
+    if (!this.guideOn || st.over) return;
     this.gestures.flush();
-    logEvent({ type: 'guide-tip', found: this.state.foundCount });
-    this.useEliminate(true);
-    this.syncHud(); this.wake();
+    this.hideNudge();
+    $('btnShowMe').classList.remove('nudged');
+    const stage = this.guideStage, v = this.view, now = performance.now();
+    logEvent({ type: 'guide-tip', found: st.foundCount });
+    if (stage === 'free') { this.useEliminate(true); this.syncHud(); this.wake(); return; }
+    switch (stage) {
+      case 'red': v.guidePulse = -1; v.setGuidePulse(RED_ALIEN, now); break;
+      case 'row': case 'col': this.ghostFor(stage); break;
+      case 'touch': v.setGuideCells([], now); v.setGuideCells(stageTodo('touch', st), now); v.guideSpokes = -1; v.setGuideSpokes(RED_ALIEN, stageTodo('touch', st), now); break;
+      case 'green': v.setGuidePulse(GREEN_ALIEN, now); break;
+      case 'greenClear': v.setGuideCells([], now); v.setGuideCells(stageTodo('greenClear', st), now); break;
+    }
+    sfx('hint');
+    this.showTip('Show me', SHOW_ME_TEXT[stage]);
+    this.wake();
   }
 
   private stopGuideTimers() {
@@ -1049,8 +1062,7 @@ export class App {
     if (fresh) {
       this.guideOn = true;
       this.guideStage = 'red';
-      this.rulesShown = false;
-      $('boardHint').textContent = '';
+        $('boardHint').textContent = '';
       this.syncHud(); this.wake();
       return;
     }

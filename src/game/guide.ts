@@ -2,13 +2,15 @@
 // it is unit tested. The app draws the highlights and runs the timers.
 //
 //   red        the single Red crystal pulses: "double-tap it to find the alien"
-//   rules      a short show of what finding Red rules out: its row, then its column, then the squares touching it
-//   row        a ghost swipe crosses the row, then the player swipes it
-//   col        one line: swipe down the column
-//   touch      the squares touching the alien, diagonals called out
+//   row        the row's remaining squares are ringed; a ghost swipe shows the move, then the player swipes it
+//   col        the column's remaining squares are ringed: swipe down it
+//   touch      the still-open neighbours are ringed, diagonals included
 //   green      "only one green crystal is still open": the player looks; it pulses only if they pause
-//   greenClear found Green: the other green squares (and its row, column and neighbours) can go too
-//   free       hand-over: "find another color with just one open crystal", with a free nudge if they get stuck
+//   greenClear found Green: cross out the other greens and the open squares in its row, column or touching it
+//   free       hand-over: "find another color with just one open crystal" (gray), a nudge if they pause
+//
+// Polish (Chris, 2026-12-08): each line names exactly what's ringed, one action at a time, and help is a free
+// Show me button while the guide is on (Hint, Reveal and the ad-based Stuck? reminder come back after it).
 //
 // Stages only move forward. Each passes when its goal is met; finding Green early jumps to greenClear, and a third
 // alien jumps to the hand-over.
@@ -18,30 +20,40 @@ import type { PuzzleState } from './state';
 
 export const GUIDE_LEVEL_ID = 'first-light';
 
-export type GuideStage = 'red' | 'rules' | 'row' | 'col' | 'touch' | 'green' | 'greenClear' | 'free';
-export const STAGES: GuideStage[] = ['red', 'rules', 'row', 'col', 'touch', 'green', 'greenClear', 'free'];
+export type GuideStage = 'red' | 'row' | 'col' | 'touch' | 'green' | 'greenClear' | 'free';
+export const STAGES: GuideStage[] = ['red', 'row', 'col', 'touch', 'green', 'greenClear', 'free'];
 
 /** The two aliens the guide walks through (cells on the First Light 6×6). */
 export const RED_ALIEN = 2; // row 1, column 3
 export const GREEN_ALIEN = 10; // row 2, column 5
 
-/** How long the "what Red rules out" show lasts: row, column, touching squares, then the swipe lesson. */
-export const RULES_BEAT_MS = 1100;
-export const RULES_MS = RULES_BEAT_MS * 3 + 400;
+/** After Red's alien pops out, a beat before the row lights up. */
+export const AFTER_FOUND_MS = 900;
 /** No touches for this long while looking for Green: pulse it. */
 export const GREEN_PAUSE_MS = 7000;
 /** No touches for this long after the hand-over: offer the free nudge. */
 export const FREE_NUDGE_MS = 15000;
+/** No touches for this long on a marking step: the Show me button pulses. */
+export const STEP_PAUSE_MS = 10000;
 
 export const GUIDE_TEXT: Record<GuideStage, string> = {
   red: 'Red has only one crystal. Double-tap it to find the alien.',
-  rules: 'Found! This alien rules out its row, its column and every square touching it.',
-  row: 'No other alien can share this row. Swipe across it to cross it out.',
-  col: 'Same for its column. Swipe down to cross it out.',
-  touch: 'Aliens never touch, not even corner to corner. Cross out the squares touching it.',
+  row: 'Swipe across the highlighted row to cross it out.',
+  col: 'Swipe down the highlighted column to cross it out.',
+  touch: 'Cross out the highlighted neighbors. Diagonals count too.',
   green: 'Only one green crystal is still open. Can you find it?',
-  greenClear: 'Nice! No other green can hide an alien now. Cross out green, its row, column and touching squares.',
+  greenClear: "Cross out the other green crystals and any open squares in the alien's row, column, or touching it.",
   free: 'Find another color with just one open crystal.',
+};
+
+/** What the free Show me button says for each stage, alongside pointing on the board. 'free' uses a real Hint step. */
+export const SHOW_ME_TEXT: Record<Exclude<GuideStage, 'free'>, string> = {
+  red: 'This is the only red crystal, so its alien must be here. Double-tap it.',
+  row: 'Put your finger on one end of the ringed row and slide to the other end.',
+  col: 'Put your finger on the top ringed square and slide down the column.',
+  touch: 'Tap each ringed square once to cross it out. The corners touch the alien too.',
+  green: "Every other green square is crossed out. The glowing one is green's only spot.",
+  greenClear: 'Tap or swipe the ringed squares. None of them can hide an alien now.',
 };
 
 const handled = (st: PuzzleState, c: number) => st.marks[c] || st.isRevealed(c);
@@ -79,11 +91,10 @@ export function stageTodo(stage: GuideStage, st: PuzzleState): number[] {
   return stageCells(stage, st).filter((c) => !handled(st, c));
 }
 
-/** Whether the stage is done. `rules` is timed, so the app passes whether its show has finished. */
-function passed(stage: GuideStage, st: PuzzleState, rulesShown: boolean): boolean {
+/** Whether the stage is done. */
+function passed(stage: GuideStage, st: PuzzleState): boolean {
   switch (stage) {
     case 'red': return st.found.has(RED_ALIEN);
-    case 'rules': return rulesShown;
     case 'row': case 'col': case 'touch': case 'greenClear': return stageTodo(stage, st).length === 0;
     case 'green': return st.found.has(GREEN_ALIEN);
     case 'free': return false;
@@ -91,11 +102,11 @@ function passed(stage: GuideStage, st: PuzzleState, rulesShown: boolean): boolea
 }
 
 /** The stage to show, never earlier than `from`. */
-export function guideStage(st: PuzzleState, from: GuideStage = 'red', rulesShown = false): GuideStage {
+export function guideStage(st: PuzzleState, from: GuideStage = 'red'): GuideStage {
   let i = STAGES.indexOf(from);
   if (st.foundCount >= 3 || (st.found.has(GREEN_ALIEN) && !st.found.has(RED_ALIEN))) return 'free';
   if (st.found.has(GREEN_ALIEN)) i = Math.max(i, STAGES.indexOf('greenClear'));
-  while (i < STAGES.length - 1 && passed(STAGES[i], st, rulesShown)) i++;
+  while (i < STAGES.length - 1 && passed(STAGES[i], st)) i++;
   return STAGES[i];
 }
 
