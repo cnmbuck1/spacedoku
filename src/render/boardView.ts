@@ -194,8 +194,13 @@ export class BoardView {
   }
   /** An alien whose eight touching squares the guide is explaining: spokes from it to each neighbour (-1 for none). */
   guideSpokes = -1;
+  /** Which neighbours get a spoke (the still-open ones); empty for all eight. */
+  private spokeTo: number[] = [];
   private spokesStart = 0;
-  setGuideSpokes(cell: number, now = performance.now()) { if (cell !== this.guideSpokes) { this.guideSpokes = cell; this.spokesStart = now; } }
+  setGuideSpokes(cell: number, to: number[] = [], now = performance.now()) {
+    if (cell !== this.guideSpokes) this.spokesStart = now;
+    this.guideSpokes = cell; this.spokeTo = to;
+  }
   /** A demonstration swipe: a ghost fingertip slides across these cells leaving faint X's, twice, then fades. */
   private ghost: { cells: number[]; start: number } | null = null;
   playGhostSwipe(cells: number[], now = performance.now()) { this.ghost = { cells, start: now }; }
@@ -450,6 +455,8 @@ export class BoardView {
       for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
         const r = rowOf(this.guideSpokes, n) + dr, c = colOf(this.guideSpokes, n) + dc;
         if ((!dr && !dc) || r < 0 || r >= n || c < 0 || c >= n) continue;
+        const nb = r * n + c;
+        if (this.spokeTo.length ? !this.spokeTo.includes(nb) || state.marks[nb] || state.isRevealed(nb) : false) continue;
         const grow = clamp01((t - (dr && dc ? 350 : 0)) / 450);
         const diag = dr !== 0 && dc !== 0;
         const ex = cx + dc * p * 0.78 * grow, ey = cy + dr * p * 0.78 * grow;
