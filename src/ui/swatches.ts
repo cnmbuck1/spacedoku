@@ -3,7 +3,7 @@
 // outline; tapping another switches. Swatches never touch marks, reveals or misses.
 
 import { COLORS } from '../puzzle/rules';
-import { drawAlien, drawCrystal, drawGem } from '../render/crystal';
+import { drawAlien, drawCrystal, drawGem, type AlienLook } from '../render/crystal';
 import { gemImage, gemRect, gemsReady } from '../render/gems';
 
 export class Swatches {
@@ -55,8 +55,12 @@ export class Swatches {
     const g = c.getContext('2d')!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, size, size);
-    drawAlien(g, size / 2, size * 0.84, size * 0.66, 1);
+    drawAlien(g, size / 2, size * 0.84, size * 0.66, 1, 0, { species: this.species });
   }
+
+  /** The board's alien species, for the badges. */
+  species: AlienLook | undefined;
+  setSpecies(look: AlienLook | undefined) { if (look !== this.species) { this.species = look; this.paint(); } }
 
   /** A color's alien was just found: its swatch lights up for a moment. */
   flash(color: number) {

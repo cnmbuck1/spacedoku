@@ -12,6 +12,8 @@ import type { HintCounts } from './wallet';
 const KEY = 'crystalien.daily.v1';
 /** Days of results kept (the calendar shows a few months back). */
 const KEEP_DAYS = 400;
+/** One streak freeze per this many days. */
+export const FREEZE_EVERY = 7;
 
 export interface DailyResult {
   /** Solve time of the winning attempt, ms. */
@@ -82,14 +84,48 @@ export class DailyProgress {
 
   /** Daily streak as of `today`: days in a row solved, ending today, or yesterday if today isn't solved yet. */
   streak(today: number): number {
-    return this.runEnding(this.solved(today) ? today : today - 1);
+    return this.run(this.solved(today) ? today : today - 1).n;
   }
 
-  /** Days in a row solved, ending exactly on day d. */
-  private runEnding(d: number): number {
+  /**
+   * The streak run ending on day d, with its streak freezes (Chris, 2026-12-08): one missed day a week is forgiven.
+   * A single unsolved day between two solved ones (or right before today) is bridged when no other freeze in the run
+   * is within 7 days. Frozen days don't add to the count. Worked out from the solved days alone, so nothing extra
+   * is saved and a moved clock can't buy freezes.
+   */
+  private run(end: number): { n: number; frozen: number[] } {
+    // Back to the start of the region with no two missed days in a row, then forward, using a freeze on each single
+    // missed day when the last one was a week or more before (otherwise the streak starts again after it).
+    let start = end;
+    while (this.solved(start - 1) || (this.solved(start - 2) && start - 1 < end)) start--;
     let n = 0;
-    while (this.solved(d)) { n++; d--; }
-    return n;
+    let frozen: number[] = [];
+    for (let d = start; d <= end; d++) {
+      if (this.solved(d)) { n++; continue; }
+      const last = frozen.length ? frozen[frozen.length - 1] : -Infinity;
+      if (n > 0 && d - last >= FREEZE_EVERY) frozen.push(d);
+      else { n = 0; frozen = []; }
+    }
+    return { n, frozen: frozen.reverse() };
+  }
+
+  /** Days the streak freeze covered in the current streak (shown on the calendar). */
+  frozenDays(today: number): number[] {
+    return this.run(this.solved(today) ? today : today - 1).frozen;
+  }
+
+  /** A freeze is ready for the next missed day: none used in the streak within the last week. */
+  freezeReady(today: number): boolean {
+    const fz = this.frozenDays(today);
+    return !fz.length || today - fz[0] >= FREEZE_EVERY;
+  }
+
+  /** The streak ends tonight if today isn't solved: there is a streak, and no freeze to cover today. */
+  endsTonight(today: number): boolean {
+    if (this.solved(today) || this.streak(today) === 0) return false;
+    // Missing today and tomorrow's first day: would today be bridged? Only if no freeze within the last week.
+    const fz = this.frozenDays(today);
+    return fz.length > 0 && today - fz[0] < FREEZE_EVERY || !this.solved(today - 1);
   }
 
   get best() { return this.s.best; }
@@ -100,7 +136,7 @@ export class DailyProgress {
    */
   solve(day: number, r: Omit<DailyResult, 'streak' | 'gift' | 'tries'>): DailyResult | null {
     if (!this.canRecord(day)) return null;
-    const streak = this.runEnding(day - 1) + 1;
+    const streak = this.run(day - 1).n + 1;
     const res: DailyResult = { ...r, tries: 1 + (this.s.tries[day] ?? 0), streak, gift: giftFor(streak) };
     this.s.days[day] = res;
     delete this.s.tries[day];

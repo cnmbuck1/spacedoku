@@ -6,6 +6,7 @@ import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playt
 import { alienHint, eliminateHint, trickyMarks, type HintKind } from './game/hints';
 import { PraisePolicy, idleNudgeMs } from './game/praise';
 import { lessonStep } from './game/lesson';
+import { FREE_NUDGE_MS, GREEN_ALIEN, GREEN_PAUSE_MS, GUIDE_KEY, GUIDE_LEVEL_ID, GUIDE_TEXT, RED_ALIEN, RULES_BEAT_MS, RULES_MS, guideStage, rowCells, stageTodo, type GuideStage } from './game/guide';
 import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement, type InterstitialAds } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
@@ -16,13 +17,19 @@ import { buy, hasStore, loadProducts, onTransaction, ownedProducts, restorePurch
 import { Purchases, SHOP, shopItem } from './game/shop';
 import { HomeHero } from './ui/homeHero';
 import { drawCrystal } from './render/crystal';
+import { setAnalyticsLevel } from './platform/analytics';
+import { COLLECTION_KEY, Collection, SPECIES, speciesForLevel, unlockedBy, unlockedCount } from './game/collection';
+import { GOALS_KEY, Goals, weekStart, type GoalReward, type GoalView } from './game/goals';
+import { visit } from './game/retention';
+import { planReminders } from './game/reminders';
+import { notifyPermission, onReminderTap, requestNotify, setReminders } from './platform/notify';
 import { CAMPAIGN as LEVELS, type CampaignLevel } from './puzzle/campaign';
 import { DAILY_EPOCH, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
 import { formatTime, shareResult } from './game/dailyShare';
 import { shareText } from './platform/share';
 import type { HintCounts } from './game/wallet';
-import { COLORS, colorsOf } from './puzzle/rules';
+import { COLORS, colOf, colorsOf, neighbours8, rowOf } from './puzzle/rules';
 import { BoardView, FINISH_MS, FOUND_MS, MISS_MS } from './render/boardView';
 import { drawAlien } from './render/crystal';
 import { preloadGems } from './render/gems';
@@ -51,12 +58,20 @@ const MUSIC_KEY = 'crystalien.music';
 const INTERSTITIAL_EVERY = 3;
 const MAX_LEVEL_KEY = 'crystalien.maxLevel';
 function maxLevel(): number { try { return Number(localStorage.getItem(MAX_LEVEL_KEY)) || 0; } catch { return 0; } }
-type Setting = 'haptics' | 'sound' | 'music';
-const SETTING_KEYS: Record<Setting, string> = { haptics: HAPTICS_KEY, sound: SOUND_KEY, music: MUSIC_KEY };
-const SETTING_DEFAULTS: Record<Setting, boolean> = { haptics: true, sound: true, music: false };
+type Setting = 'haptics' | 'sound' | 'music' | 'reminders';
+const SETTING_KEYS: Record<Setting, string> = { haptics: HAPTICS_KEY, sound: SOUND_KEY, music: MUSIC_KEY, reminders: 'crystalien.reminders' };
+/** Reminders are opt-in: off until the player says yes. */
+const SETTING_DEFAULTS: Record<Setting, boolean> = { haptics: true, sound: true, music: false, reminders: false };
 function setting(k: Setting): boolean {
   try { const v = localStorage.getItem(SETTING_KEYS[k]); return v === null ? SETTING_DEFAULTS[k] : v === 'on'; } catch { return SETTING_DEFAULTS[k]; }
 }
+/** Player progress cleared by Reset progress. Hints, purchases and settings are kept. */
+const PROGRESS_KEYS = [SAVE_KEY, SAVE_NUM_KEY, MAX_LEVEL_KEY, 'crystalien.streak.v1', 'crystalien.daily.v1', 'crystalien.dailyPrompt', GUIDE_KEY, COLLECTION_KEY, GOALS_KEY, 'crystalien.remindAsked'];
+/** The level 1 guide has been finished or skipped (or the player was already past level 1 before it existed). */
+function guideDone(): boolean {
+  try { return localStorage.getItem(GUIDE_KEY) === 'done' || maxLevel() >= 1; } catch { return true; }
+}
+function setGuideDone() { try { localStorage.setItem(GUIDE_KEY, 'done'); } catch { /* private mode */ } }
 function savedLevel(): number {
   try {
     const id = localStorage.getItem(SAVE_KEY);
@@ -140,6 +155,21 @@ export class App {
   private nudgedThisAttempt = false;
   private movedThisAttempt = false;
 
+  /** Aliens found per species, and today's and this week's goals. */
+  readonly collection = new Collection();
+  readonly goals = new Goals();
+  /** Species of alien on the board in play. */
+  private speciesIdx = 0;
+
+  /** Level 1 first-time guide: on for this attempt, the stage on show, and its timers. */
+  private guideOn = false;
+  private guideStage: GuideStage = 'red';
+  private rulesShown = false;
+  private guideTimers: number[] = [];
+  private guideIdleTimer = 0;
+  /** Show guide was pressed: the next start of level 1 runs the guide even though it's done. */
+  private guideForced = false;
+
   constructor() {
     this.view = new BoardView($<HTMLCanvasElement>('board'));
     this.state = new PuzzleState(LEVELS[0]);
@@ -147,6 +177,7 @@ export class App {
     this.gestures = new BoardGestures(() => this.state, {
       mark: (cell, on) => {
         this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); sfx(on ? 'mark' : 'unmark'); this.movedThisAttempt = true;
+        if (this.guideOn) this.view.stopGhost();
         this.hintProgress(cell, on);
         if (on) { if (this.gestures.dragging) this.strokeMarks.push(cell); else this.affirm([cell]); }
         this.syncHud(); this.wake();
@@ -230,7 +261,7 @@ export class App {
     $('shopRestore').addEventListener('click', () => this.restore());
     $('setHowto').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openSheet('howtoSheet'); });
     $('adShop').addEventListener('click', () => { $('adCancel').click(); this.openShop(); });
-    for (const id of ['settingsSheet', 'shopSheet', 'howtoSheet']) {
+    for (const id of ['settingsSheet', 'shopSheet', 'howtoSheet', 'resetSheet', 'goalsSheet', 'gallerySheet']) {
       const sheet = $(id);
       sheet.addEventListener('click', (e) => { const t = e.target as Element; if (t === sheet || t.closest('[data-close]')) sheet.hidden = true; });
     }
@@ -263,7 +294,24 @@ export class App {
     this.paintAlienIcon();
     // Any touch anywhere is activity: it hides the nudge and restarts the idle clock.
     $('app').addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest?.('#nudge')) this.activity(); }, { capture: true });
-    $('nudge').addEventListener('click', () => { this.hideNudge(); this.hint('eliminate'); });
+    $('nudge').addEventListener('click', () => { this.hideNudge(); if (this.guideOn) this.freeTip(); else this.hint('eliminate'); });
+    $('guideSkip').addEventListener('click', () => this.skipGuide());
+    $('guideOpen').addEventListener('click', () => this.reopenGuide());
+    $('setReset').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openSheet('resetSheet'); });
+    $('resetYes').addEventListener('click', () => this.resetProgress());
+    $('homeGoals').addEventListener('click', () => this.openGoals());
+    $('homeAliens').addEventListener('click', () => this.openGallery());
+    $('homeReminders').addEventListener('click', () => this.toggleReminders('settings'));
+    $('remindYes').addEventListener('click', () => { $('remindSheet').hidden = true; this.toggleReminders('ask', true); });
+    $('remindNo').addEventListener('click', () => { $('remindSheet').hidden = true; logEvent({ type: 'reminders', on: false, from: 'ask' }); });
+    onReminderTap(() => { this.closeHome(); this.openDaily(); });
+    // Quit points: leaving the app with a board unfinished. And each new day the app opens, for D1/D7/D30.
+    document.addEventListener('visibilitychange', () => {
+      const st = this.state;
+      if (document.hidden) {
+        if (!st.over && !st.complete && this.movedThisAttempt) logEvent({ type: 'leave', screen: !$('home').hidden ? 'home' : 'board', board: st.board.id, found: st.foundCount, misses: st.missCount, ms: Math.round(performance.now() - st.startedAt) });
+      } else { this.newDay(); this.scheduleReminders(); }
+    });
     document.addEventListener('visibilitychange', () => this.activity());
     $('wordmark').addEventListener('click', () => this.wordmarkTap());
     $('ptClose').addEventListener('click', () => { $('playtest').hidden = true; });
@@ -296,6 +344,8 @@ export class App {
     this.load(savedLevel());
     this.layout();
     this.syncDailyBtn();
+    this.newDay();
+    this.scheduleReminders();
     // The game opens on the main menu; the once-a-day Daily prompt sits on top of it.
     this.openHome();
     this.promptDaily();
@@ -332,9 +382,19 @@ export class App {
     this.praise.reset();
     this.movedThisAttempt = false;
     this.nudgedThisAttempt = false;
-    this.activity();
     this.view.resetFx();
+    this.stopGuideTimers();
+    this.guideOn = !this.dailyLvl && b.id === GUIDE_LEVEL_ID && (this.guideForced || !guideDone());
+    this.guideForced = false;
+    if (this.guideOn) logEvent({ type: 'guide', stage: 'red', found: 0, misses: 0 });
+    this.guideStage = 'red';
+    this.rulesShown = false;
+    this.activity();
     this.view.setSize(b.n);
+    // Each block of ten levels hides its own species; the Daily hides the newest one discovered.
+    this.speciesIdx = this.dailyLvl ? unlockedCount(maxLevel()) - 1 : speciesForLevel(b.number);
+    this.view.species = SPECIES[this.speciesIdx].look;
+    this.swatches.setSpecies(SPECIES[this.speciesIdx].look);
     this.swatches.setColors(colorsOf(b.colors));
     this.showResults(false);
     $('failed').hidden = true;
@@ -347,7 +407,9 @@ export class App {
     tag.textContent = daily ? `DAILY · ${daily.label.toUpperCase()}` : 'BOSS · HARDER';
     tag.classList.toggle('daily', !!daily);
     this.view.setBoss(b.boss);
-    this.showBossIntro(b.boss);
+    // The boss banner waits for the board to be on screen (not under the main menu).
+    this.showBossIntro(!!b.boss && $('home').hidden === true);
+    setAnalyticsLevel(b);
     logEvent({ type: 'start', board: b.id });
     this.syncHud();
     this.wake();
@@ -364,6 +426,7 @@ export class App {
       this.swatches.flash(st.board.colors[cell]);
       haptic('record'); sfx('found', st.foundCount);
       logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
+      this.alienFound();
       if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
     } else if (result === 'empty') {
       this.tl += 'x';
@@ -371,6 +434,7 @@ export class App {
       this.float(cell, st.failed ? 'Empty · out of misses' : 'Empty', 'miss');
       haptic('invalid'); sfx('miss');
       this.bump('misses');
+      if (this.guideOn && !st.failed) this.guideHelpNow();
       const m = st.missLog[st.missLog.length - 1];
       logEvent({ type: 'miss', board: st.board.id, cell, at: m.at, gap: m.gap, found: m.found, misses: st.missCount });
       if (st.failed) {
@@ -403,11 +467,21 @@ export class App {
     haptic('levelup'); sfx('clear');
     this.wake();
     const ms = Math.round((st.finishedAt ?? performance.now()) - st.startedAt);
+    if (this.guideOn) {
+      setGuideDone();
+      this.guideOn = false;
+      this.stopGuideTimers();
+      this.view.clearGuide();
+      logEvent({ type: 'guide-done', ms, misses: st.missCount });
+    }
     if (this.dailyLvl) { this.finishDaily(ms); return; }
     $('finishGift').hidden = true; $('finishDailyNote').hidden = true; $('btnShare').hidden = true;
     $('btnNext').className = 'btn btn-primary'; $('btnReplay').hidden = false;
     $('finishTitle').textContent = 'Board cleared';
     const won = this.streak.win();
+    const prevMax = maxLevel();
+    const unlock = unlockedBy(st.board.number, prevMax);
+    const rewards = this.goals.record({ type: 'clear', misses: st.missCount, hints: st.hintsUsed, n: st.n });
     if (st.board.number > maxLevel()) { try { localStorage.setItem(MAX_LEVEL_KEY, String(st.board.number)); } catch { /* private mode */ } }
     this.postScores();
     logEvent({ type: 'finish', board: st.board.id, ms, misses: st.missCount, undos: this.undos, hints: st.hintsUsed, streak: won.count, continues: st.continues });
@@ -422,6 +496,8 @@ export class App {
       $('btnNext').textContent = !next ? 'BACK TO LEVEL 1' : next.boss ? 'NEXT: BOSS LEVEL' : 'NEXT PUZZLE';
       $('finishNext').hidden = !next?.boss;
       this.showStreak(won.count, won.newBest);
+      this.showUnlock(unlock);
+      this.showGoalRewards(rewards);
       this.syncHud();
       this.showResults(true);
     }, RESULTS_DELAY_MS);
@@ -510,7 +586,16 @@ export class App {
     this.swatches.update(st.foundColors, this.selected);
     $('foundLive').textContent = `Found ${st.foundCount} of ${st.n}`;
 
-    // Inline lesson: one step at a time, moving on when the player does what it asks.
+    $('guideSkip').hidden = !this.guideOn || st.over;
+    $('guideOpen').hidden = this.guideOn || !!this.dailyLvl || st.board.id !== GUIDE_LEVEL_ID || st.complete;
+    if (this.guideOn) this.syncGuide();
+    else this.syncLesson();
+    this.syncRest();
+  }
+
+  /** Inline lesson: one step at a time, moving on when the player does what it asks. */
+  private syncLesson() {
+    const st = this.state;
     const lesson = st.board.lesson;
     const next = lessonStep(st.board, st, this.selected, this.step);
     const hint = $('boardHint');
@@ -527,6 +612,11 @@ export class App {
       ...(hl.cols ?? []).map((c) => ({ type: 'col' as const, index: c - 1 })),
     ]);
     hint.classList.toggle('boss', this.level.boss && this.step === 0);
+    hint.classList.remove('guide');
+  }
+
+  private syncRest() {
+    const st = this.state;
 
     // Gentle cue for a group with no possible alien left (from the visible board only).
     const groups = st.over ? [] : st.emptyGroups();
@@ -586,12 +676,11 @@ export class App {
    * the tiles it rules out get a dashed ring until the player crosses them out, and a forced alien gets a glow for the
    * player to reveal. Nothing is marked for them.
    */
-  private useEliminate() {
+  private useEliminate(free = false) {
     const st = this.state;
     const h = eliminateHint(st);
-    if (!h) { this.wallet.refund('eliminate'); return; }
-    st.hintPointed();
-    this.tl += 'h';
+    if (!h) { if (!free) this.wallet.refund('eliminate'); return; }
+    if (!free) { st.hintPointed(); this.tl += 'h'; }
     const now = performance.now();
     this.view.setTargets(h.cells, now);
     this.hintFocus = h.focus ?? -1;
@@ -603,7 +692,7 @@ export class App {
       ? (n ? ` Cross out the ringed tile${n > 1 ? 's' : ''}, then double-tap the glowing one.` : ' Double-tap it to reveal.')
       : ` Cross out the ${n > 1 ? `${n} ringed tiles` : 'ringed tile'}.`;
     this.lastHintText = h.text + todo;
-    this.showTip('Hint', this.lastHintText);
+    this.showTip(free ? 'Free tip' : 'Hint', this.lastHintText);
   }
   private lastHintText = '';
 
@@ -630,6 +719,7 @@ export class App {
     this.swatches.flash(st.board.colors[cell]);
     haptic('record'); sfx('found', st.foundCount);
     logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
+    this.alienFound();
     this.showTip('Reveal', 'Found one! Tap Hint to clear around it.');
     if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
   }
@@ -688,6 +778,294 @@ export class App {
     }
   }
 
+  // ---- collection, goals, reminders ----
+
+  /** An alien was found (by the player or a Reveal): counts toward its species and the goals. */
+  private alienFound() {
+    this.collection.add(this.speciesIdx);
+    this.showGoalRewards(this.goals.record({ type: 'found' }), true);
+  }
+
+  /** A new day (or week): today's goals, and the D1/D7/D30 retention event. */
+  private newDay() {
+    const today = this.today();
+    this.goals.roll(today, weekStart(today, dayDate(today).weekday), maxLevel());
+    const n = visit(today);
+    if (n !== null) logEvent({ type: 'app-day', day: n });
+  }
+
+  /** The finish panel's "new alien discovered" row, after clearing a boss for the first time. */
+  private showUnlock(k: number | null) {
+    $('finishUnlock').hidden = k === null;
+    if (k === null) return;
+    const sp = SPECIES[k];
+    $('unlockName').textContent = sp.name;
+    $('unlockNote').textContent = sp.blurb;
+    this.paintAlien($<HTMLCanvasElement>('unlockAlien'), 52, { smile: 0 }, 0.92, 0.8, k);
+    sfx('streak'); haptic('levelup');
+    logEvent({ type: 'unlock', species: k, name: sp.name });
+  }
+
+  /** Goal rewards just earned: into the wallet, with a line on the results panel (or a toast mid-board). */
+  private showGoalRewards(rewards: GoalReward[], toast = false) {
+    if (!rewards.length) { if (!toast) $('finishGoal').hidden = true; return; }
+    const parts: string[] = [];
+    for (const r of rewards) {
+      this.wallet.grant(r.gift);
+      logEvent({ type: 'goal', kind: r.kind });
+      parts.push(r.kind === 'daily' ? `Today's goals done: ${giftText(r.gift).replace(/^a free /, '+1 ')}` : `Weekly goal done: ${giftText(r.gift).replace(/^a free /, '+1 ')}`);
+    }
+    const text = `🎯 ${parts.join(' · ')}`;
+    if (toast) this.toast(text);
+    else { $('finishGoal').textContent = text; $('finishGoal').hidden = false; }
+    this.syncHud();
+  }
+
+  private syncHomeMeta() {
+    const today = this.today();
+    this.goals.roll(today, weekStart(today, dayDate(today).weekday), maxLevel());
+    const done = this.goals.dailyDone;
+    $('homeGoalsCount').textContent = `${done}/3`;
+    $('homeGoalsDot').hidden = done >= 3;
+    $('homeAliensCount').textContent = `${unlockedCount(maxLevel())}/${SPECIES.length}`;
+    this.paintAlien($<HTMLCanvasElement>('homeAliensIco'), 26, undefined, 0.92, 0.78, unlockedCount(maxLevel()) - 1);
+  }
+
+  private openGoals() {
+    const today = this.today();
+    this.goals.roll(today, weekStart(today, dayDate(today).weekday), maxLevel());
+    const row = (g: GoalView) => {
+      const el = document.createElement('div');
+      el.className = `goal${g.done ? ' done' : ''}`;
+      el.innerHTML = '<span class="goal-check" aria-hidden="true"></span><span class="goal-text"><b></b><span class="goal-bar"><i></i></span></span><small></small>';
+      el.querySelector('b')!.textContent = g.def.text;
+      (el.querySelector('.goal-bar i') as HTMLElement).style.width = `${Math.round((100 * g.progress) / g.def.target)}%`;
+      el.querySelector('small')!.textContent = g.done ? 'Done' : `${g.progress}/${g.def.target}`;
+      el.setAttribute('aria-label', `${g.def.text}: ${g.done ? 'done' : `${g.progress} of ${g.def.target}`}`);
+      return el;
+    };
+    $('goalsToday').replaceChildren(...this.goals.today.map(row));
+    $('goalsWeek').replaceChildren(row(this.goals.week));
+    const done = this.goals.dailyDone;
+    $('goalsDayReward').classList.toggle('got', done >= 3);
+    $('goalsDayReward').textContent = done >= 3 ? 'All 3 done: +1 Hint collected' : 'All 3: +1 Hint';
+    $('goalsWeekReward').classList.toggle('got', this.goals.week.done);
+    $('goalsWeekReward').textContent = this.goals.week.done ? '+1 Reveal collected' : '+1 Reveal';
+    logEvent({ type: 'goals-open', done });
+    this.openSheet('goalsSheet');
+  }
+
+  private openGallery() {
+    const have = unlockedCount(maxLevel());
+    const cards = SPECIES.map((sp, k) => {
+      const open = k < have;
+      const el = document.createElement('div');
+      el.className = `gal${open ? '' : ' locked'}`;
+      el.innerHTML = '<canvas aria-hidden="true"></canvas><b></b><small></small>';
+      el.querySelector('b')!.textContent = open ? sp.name : '???';
+      el.querySelector('small')!.textContent = open ? `Found ${this.collection.count(k)}` : `Clear level ${k * 10}`;
+      el.setAttribute('aria-label', open ? `${sp.name}. ${sp.blurb} Found ${this.collection.count(k)}.` : `Undiscovered. Clear level ${k * 10} to discover it.`);
+      if (open) el.title = sp.blurb;
+      const c = el.querySelector('canvas')!;
+      this.paintAlien(c, 54, k % 3 === 0 ? { smile: 1 } : undefined, 0.94, 0.8, k, !open);
+      return el;
+    });
+    $('galleryGrid').replaceChildren(...cards);
+    $('galleryNote').textContent = `${this.collection.total} aliens found · ${have} of ${SPECIES.length} species discovered. Every boss you clear discovers a new one.`;
+    logEvent({ type: 'gallery-open', found: this.collection.total });
+    this.openSheet('gallerySheet');
+  }
+
+  /** After the first Daily solve, offer the daily reminder once (never on launch). */
+  private askReminders() {
+    let asked = false;
+    try { asked = localStorage.getItem('crystalien.remindAsked') === '1'; } catch { /* ignore */ }
+    if (asked || setting('reminders') || $('finish').hidden) return;
+    notifyPermission().then((p) => {
+      if (p === 'unavailable' || p === 'denied') return;
+      try { localStorage.setItem('crystalien.remindAsked', '1'); } catch { /* ignore */ }
+      this.paintAlien($<HTMLCanvasElement>('remindAlien'), 64, { smile: 1 }, 0.92, 0.8);
+      $('remindSheet').hidden = false;
+    });
+  }
+
+  /** Turns the daily reminder on (asking iOS for permission if needed) or off. */
+  private async toggleReminders(from: 'settings' | 'ask', want = !setting('reminders')) {
+    let granted: boolean | undefined;
+    if (want) {
+      const p = await notifyPermission();
+      granted = p === 'granted' || (p === 'prompt' && await requestNotify());
+      if (!granted) {
+        this.toast(p === 'unavailable' ? 'Reminders work in the iPhone app' : 'Allow notifications for Crystalien in iPhone Settings');
+        logEvent({ type: 'reminders', on: false, granted: false, from });
+        return;
+      }
+    }
+    try { localStorage.setItem(SETTING_KEYS.reminders, want ? 'on' : 'off'); } catch { /* private mode */ }
+    logEvent({ type: 'reminders', on: want, granted, from });
+    if (want) this.toast("Reminder on. We'll nudge you once a day.");
+    this.syncSettings();
+    this.scheduleReminders();
+  }
+
+  /** Rebuilds the notification plan for today (opt-in only). */
+  private scheduleReminders() {
+    if (!setting('reminders')) { setReminders([]); return; }
+    const today = this.today();
+    setReminders(planReminders({
+      now: new Date(), today, solvedToday: this.daily.solved(today), streak: this.daily.streak(today),
+      endsTonight: this.daily.endsTonight(today), dailyNumber: (d) => dailyLevel(d).number,
+    }));
+  }
+
+  // ---- level 1 guide ----
+
+  /** Moves the guide on when the player has done what the stage asks, and keeps the stage's highlights current. */
+  private syncGuide() {
+    const st = this.state;
+    const hint = $('boardHint');
+    hint.classList.remove('after', 'boss');
+    hint.classList.add('guide');
+    if (st.over) { this.view.clearGuide(); this.view.setFocus([]); return; }
+    const next = guideStage(st, this.guideStage, this.rulesShown);
+    if (next !== this.guideStage || hint.textContent !== GUIDE_TEXT[next]) this.enterGuide(next);
+    // Rings stay on only the squares still to cross out.
+    if (['row', 'col', 'touch', 'greenClear'].includes(this.guideStage)) this.view.setGuideCells(stageTodo(this.guideStage, st));
+  }
+
+  private enterGuide(stage: GuideStage) {
+    const st = this.state, n = st.n, v = this.view;
+    const changed = stage !== this.guideStage;
+    this.guideStage = stage;
+    this.stopGuideTimers();
+    const hint = $('boardHint');
+    hint.textContent = GUIDE_TEXT[stage];
+    hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash');
+    if (changed) logEvent({ type: 'guide', stage, found: st.foundCount, misses: st.missCount });
+    v.clearGuide();
+    v.setFocus([]);
+    const row = { type: 'row' as const, index: rowOf(RED_ALIEN, n) }, col = { type: 'col' as const, index: colOf(RED_ALIEN, n) };
+    switch (stage) {
+      case 'red':
+        v.setGuidePulse(RED_ALIEN);
+        break;
+      case 'rules': {
+        // After the alien pops out: its row lights, then its column, then the squares touching it.
+        const later = (ms: number, fn: () => void) => this.guideTimers.push(window.setTimeout(() => { if (this.guideStage === 'rules') { fn(); this.wake(); } }, ms));
+        const t0 = 700;
+        later(t0, () => v.setFocus([row]));
+        later(t0 + RULES_BEAT_MS, () => v.setFocus([col]));
+        later(t0 + RULES_BEAT_MS * 2, () => { v.setFocus([]); v.setGuideSpokes(RED_ALIEN); v.setGuideCells(neighbours8(RED_ALIEN, n)); });
+        later(t0 + RULES_MS, () => { this.rulesShown = true; this.syncHud(); });
+        break;
+      }
+      case 'row':
+        v.setFocus([row]);
+        v.setGuideCells(stageTodo('row', st));
+        // A brief ghost swipe shows the move; the player then makes it.
+        this.guideTimers.push(window.setTimeout(() => { if (this.guideStage === 'row') { v.playGhostSwipe([...rowCells(RED_ALIEN, n), RED_ALIEN].sort((a, b) => a - b)); this.wake(); } }, 350));
+        break;
+      case 'col':
+        v.setFocus([col]);
+        v.setGuideCells(stageTodo('col', st));
+        break;
+      case 'touch':
+        v.setGuideSpokes(RED_ALIEN);
+        v.setGuideCells(stageTodo('touch', st));
+        break;
+      case 'green':
+        // Give the player a chance to spot it: the green swatch winks, and the crystal pulses only if they pause.
+        this.swatches.flash(st.board.colors[GREEN_ALIEN]);
+        break;
+      case 'greenClear':
+        v.setFocus([{ type: 'color', index: st.board.colors[GREEN_ALIEN] }]);
+        v.setGuideCells(stageTodo('greenClear', st));
+        break;
+      case 'free':
+        break;
+    }
+    this.guideIdle();
+    this.wake();
+  }
+
+  /** Restarts the guide's pause clock: Green pulses after a pause; after the hand-over, a free nudge. */
+  private guideIdle() {
+    window.clearTimeout(this.guideIdleTimer);
+    if (!this.guideOn) return;
+    if (this.guideStage === 'free') this.hideNudge();
+    const ms = this.guideStage === 'green' ? GREEN_PAUSE_MS : this.guideStage === 'free' ? FREE_NUDGE_MS : 0;
+    if (ms) this.guideIdleTimer = window.setTimeout(() => this.guideHelpNow(), ms);
+  }
+
+  /** The player paused or missed: point at Green, or offer the free nudge after the hand-over. */
+  private guideHelpNow() {
+    const st = this.state;
+    if (!this.guideOn || st.over || document.hidden || !$('home').hidden) return;
+    if (this.guideStage === 'green') { this.view.setGuidePulse(GREEN_ALIEN); this.wake(); return; }
+    if (this.guideStage !== 'free' || !$('tipCard').hidden || eliminateHint(st) === null) return;
+    $('nudgeText').textContent = 'Stuck? Here\'s a free tip for what to look at next.';
+    const act = $('nudgeAct');
+    act.textContent = 'Free tip';
+    act.classList.remove('ad');
+    $('nudge').setAttribute('aria-label', 'Stuck? Tap for a free tip for what to look at next.');
+    $('howto').hidden = true;
+    $('nudge').hidden = false;
+  }
+
+  /** The guide's nudge: a Hint that costs nothing and doesn't count as one. */
+  private freeTip() {
+    if (this.state.over) return;
+    this.gestures.flush();
+    logEvent({ type: 'guide-tip', found: this.state.foundCount });
+    this.useEliminate(true);
+    this.syncHud(); this.wake();
+  }
+
+  private stopGuideTimers() {
+    for (const t of this.guideTimers) window.clearTimeout(t);
+    this.guideTimers = [];
+    window.clearTimeout(this.guideIdleTimer);
+  }
+
+  /** Skip guide: the regular board from here on, now and on every replay. */
+  private skipGuide() {
+    logEvent({ type: 'guide-skip', stage: this.guideStage });
+    setGuideDone();
+    this.guideOn = false;
+    this.stopGuideTimers();
+    this.hideNudge();
+    this.view.clearGuide();
+    this.view.setFocus([]);
+    this.step = 0;
+    $('boardHint').textContent = '';
+    this.syncHud(); this.wake();
+  }
+
+  /** Show guide (level 1 replays): the walkthrough again, on a fresh board if this one is under way. */
+  private reopenGuide() {
+    const st = this.state;
+    const fresh = !this.movedThisAttempt && st.foundCount === 0 && st.missCount === 0 && !st.over;
+    logEvent({ type: 'guide-open', restarted: !fresh });
+    if (fresh) {
+      this.guideOn = true;
+      this.guideStage = 'red';
+      this.rulesShown = false;
+      $('boardHint').textContent = '';
+      this.syncHud(); this.wake();
+      return;
+    }
+    // Same rules as Restart (a restart after a miss ends the streak), then the guide on the new board.
+    this.guideForced = true;
+    $('btnRestart').click();
+  }
+
+  /** Settings > Reset progress: back to level 1 as a new player. Hints, purchases and settings stay. */
+  private resetProgress() {
+    for (const k of PROGRESS_KEYS) { try { localStorage.removeItem(k); } catch { /* blocked */ } }
+    logEvent({ type: 'setting', key: 'progress', on: false });
+    location.reload();
+  }
+
   // ---- idle nudge ----
 
   /** The player did something: hide any nudge and start the idle clock again. */
@@ -695,6 +1073,7 @@ export class App {
     this.hideNudge();
     window.clearTimeout(this.idleNudgeTimer);
     this.idleNudgeTimer = window.setTimeout(() => this.nudge(), idleNudgeMs(this.state.n));
+    if (this.guideOn) this.guideIdle();
   }
 
   /**
@@ -702,6 +1081,7 @@ export class App {
    * never before the first move of an attempt, while a hint card, sheet or end card is up, or in the background.
    */
   private nudge() {
+    if (this.guideOn) return; // the guide offers its own free nudge instead
     const st = this.state;
     const blocked = st.over || !this.movedThisAttempt || this.nudgedThisAttempt || document.hidden || !$('tipCard').hidden
       || !$('adSheet').hidden || !$('dailySheet').hidden || !$('playtest').hidden || !$('finish').hidden || !$('home').hidden || $('controls').hidden
@@ -714,6 +1094,7 @@ export class App {
     const act = $('nudgeAct');
     act.textContent = n > 0 ? `Use a Hint · ${n} left` : '▶ Video for a Hint';
     act.classList.toggle('ad', n <= 0);
+    $('nudgeText').textContent = 'Stuck? A hint can show you what to look for next.';
     $('nudge').setAttribute('aria-label', `Stuck? A hint can show you what to look for next. ${n > 0 ? `Tap to use a Hint, ${n} left.` : 'Tap to watch a short video for a Hint.'}`);
     $('howto').hidden = true;
     $('nudge').hidden = false;
@@ -776,12 +1157,18 @@ export class App {
     this.paintAlien($<HTMLCanvasElement>('icoAlien'), 26);
   }
 
-  private paintAlien(c: HTMLCanvasElement, size: number, mood?: { smile: number }, base = 0.92, scale = 0.78) {
+  private paintAlien(c: HTMLCanvasElement, size: number, mood?: { smile: number }, base = 0.92, scale = 0.78, species = 0, silhouette = false) {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     c.width = size * dpr; c.height = size * dpr;
     const g = c.getContext('2d')!;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawAlien(g, size / 2, size * base, size * scale, 1, 0, mood);
+    drawAlien(g, size / 2, size * base, size * scale, 1, 0, { ...mood, species: SPECIES[species]?.look });
+    if (silhouette) {
+      // Undiscovered: a dark shape with a faint rim, so the gallery hints at what's coming.
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = '#1B2233'; g.fillRect(0, 0, size, size);
+      g.globalCompositeOperation = 'source-over';
+    }
   }
 
   // ---- Daily Puzzle ----
@@ -847,9 +1234,16 @@ export class App {
     $('dailySay').textContent = !clockOk
       ? 'Your device date looks earlier than your last visit, so today won\'t count toward your streak.'
       : res ? `Nice solve! A new puzzle lands in ${left}. Come back to keep your streak.`
+      : streak && this.daily.frozenDays(today)[0] === today - 1 ? `Your streak freeze saved your ${streak}-day streak yesterday! Solve today to keep it going.`
       : streak ? `Keep your ${streak}-day streak going! Solve today's puzzle for ${giftText(nextGift)}.`
       : `A new puzzle every day, the same for every player. Solve it for ${giftText(nextGift)}.`;
     $('dailyStreakNum').textContent = String(streak);
+    const fz = $('dailyFreeze');
+    fz.hidden = streak === 0;
+    const ready = this.daily.freezeReady(today);
+    fz.textContent = ready ? '❄ Freeze ready' : '❄ Freeze used';
+    fz.classList.toggle('used', !ready);
+    fz.title = ready ? 'Miss a day and your streak is safe. One freeze a week.' : 'Your streak freeze covered a missed day. A new one is ready a week later.';
     $('dailyBest').textContent = `Best ${Math.max(this.daily.best, streak)}`;
     $('dailyStreakNum').parentElement!.classList.toggle('on', streak > 0);
     this.renderCalendar(today);
@@ -872,6 +1266,7 @@ export class App {
     const first = dayOf(y, m, 1);
     const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const lead = dayDate(first).weekday;
+    const frozen = new Set(this.daily.frozenDays(today));
     const cells: HTMLElement[] = [];
     for (let i = 0; i < lead; i++) cells.push(document.createElement('span'));
     for (let d = 1; d <= days; d++) {
@@ -881,6 +1276,7 @@ export class App {
       el.textContent = String(d);
       const solved = this.daily.solved(day);
       if (solved) el.classList.add('solved');
+      if (frozen.has(day)) el.classList.add('frozen');
       if (day === today) el.classList.add('today');
       if (day > today || day < 0) el.classList.add('off');
       else if (!solved && day < today) el.classList.add('missed');
@@ -938,6 +1334,8 @@ export class App {
       hints: [...this.tl].filter((c) => c === 'h').length, reveals: [...this.tl].filter((c) => c === 'r').length,
     });
     if (fresh) this.wallet.grant(fresh.gift);
+    const rewards = [...this.goals.record({ type: 'clear', misses: st.missCount, hints: st.hintsUsed, n: st.n }), ...(fresh ? this.goals.record({ type: 'daily' }) : [])];
+    this.scheduleReminders();
     const res = this.daily.result(day);
     logEvent({ type: 'daily-solve', day, ms, misses: st.missCount, counted: !!fresh, streak: res?.streak ?? 0 });
     this.endTimer = window.setTimeout(() => {
@@ -958,6 +1356,10 @@ export class App {
         $('finishDailyNote').textContent = res ? 'Already solved today. Your first solve is the one that counts.' : 'Your device date looks changed, so this solve doesn\'t count.';
       }
       $('btnShare').hidden = !res;
+      this.showUnlock(null);
+      this.showGoalRewards(rewards);
+      // After the first Daily solve: the moment to offer a daily reminder (once).
+      if (fresh) window.setTimeout(() => this.askReminders(), 1600);
       $('btnNext').textContent = `BACK TO LEVEL ${LEVELS[this.index].number}`;
       $('btnNext').className = 'btn btn-secondary';
       $('btnReplay').hidden = true;
@@ -1030,6 +1432,7 @@ export class App {
   /** Main menu: over the board, which keeps its attempt; Play picks up right where the player left it. */
   private openHome() {
     this.gestures.flush();
+    window.clearTimeout(this.bossTimer); $('bossIntro').hidden = true;
     this.hideNudge();
     window.clearTimeout(this.idleNudgeTimer);
     const st = this.state, b = this.level;
@@ -1049,6 +1452,7 @@ export class App {
     const best = this.streak.best;
     $('homeBest').hidden = best < 2;
     $('homeBest').innerHTML = `Best level streak <b>${best}</b>`;
+    this.syncHomeMeta();
     if ($('home').hidden) this.homeOpenedAt = performance.now();
     $('home').hidden = false;
     this.drawHomeTitle();
@@ -1063,6 +1467,7 @@ export class App {
     const st = this.state;
     if (!st.over && !st.complete && this.homeOpenedAt) st.startedAt += performance.now() - this.homeOpenedAt;
     this.homeOpenedAt = 0;
+    if (!!this.level.boss && !this.movedThisAttempt && !st.over) this.showBossIntro(true);
     this.activity();
     this.wake();
   }
@@ -1172,7 +1577,7 @@ export class App {
   }
 
   private syncSettings() {
-    for (const k of ['haptics', 'sound', 'music'] as const) {
+    for (const k of ['haptics', 'sound', 'music', 'reminders'] as const) {
       const el = $(`home${k[0].toUpperCase()}${k.slice(1)}`), on = setting(k);
       el.setAttribute('aria-pressed', String(on));
       el.querySelector('b')!.textContent = on ? 'On' : 'Off';

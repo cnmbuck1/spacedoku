@@ -5,7 +5,7 @@
 import type { Group, PuzzleState } from '../game/state';
 import { colOf, rowOf } from '../puzzle/rules';
 import type { GridGeom } from '../ui/path';
-import { brightenGem, drawAlien, drawCrystal, drawGem, drawSoftMark, drawMissMark, paintBoard8, paintFrame, roundRect, setRenderScale, type AlienMood } from './crystal';
+import { brightenGem, drawAlien, drawCrystal, drawGem, drawSoftMark, drawMissMark, paintBoard8, paintFrame, roundRect, setRenderScale, type AlienLook, type AlienMood } from './crystal';
 import { compartmentImage, gemImage, gemRect, gemsReady } from './gems';
 import { CRYSTALS, THEME, rgba } from './theme';
 
@@ -18,6 +18,9 @@ const MARK_MS = 130;
 /** The cyan glow on tiles a hint changed, and the longer pulse on a tile a hint points at. */
 export const HINT_MS = 1600;
 const POINT_MS = 3600;
+/** The guide's ghost swipe: one pass, a pause, a second pass, then gone. */
+const GHOST_PASS_MS = 1300;
+const GHOST_MS = GHOST_PASS_MS * 2 + 500;
 const HINT_GLOW = '#5CF2FF';
 /** Outline on the group a hint's reasoning is about: warm white marching ants, apart from the cyan glow on the X's. */
 const REASON = '#FFF3C4';
@@ -152,7 +155,10 @@ export class BoardView {
   /** Drops any hint glow on a tile (it was just revealed). */
   clearGlow(cell: number) { this.fx = this.fx.filter((f) => !(f.cell === cell && (f.kind === 'hint' || f.kind === 'point'))); }
   playFinish(now = performance.now()) { this.finishStart = now; }
-  resetFx() { this.targets = new Set(); this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; this.focus = []; }
+  resetFx() { this.targets = new Set(); this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; this.focus = []; this.clearGuide(); }
+
+  /** The species of alien hiding on this board (the collection), or undefined for Blip. */
+  species: AlienLook | undefined;
 
   /** Rows, columns or colors a hint's reasoning is about: they pulse, then keep a glow until the hint card closes. */
   reason: Group[] = [];
@@ -174,6 +180,28 @@ export class BoardView {
   private targetStart = 0;
   setTargets(cells: number[], now = performance.now()) { this.targets = new Set(cells); this.targetStart = now; }
 
+  // ---- level 1 guide ----
+  /** A crystal the guide wants revealed: a steady breathing ring until it's opened (-1 for none). */
+  guidePulse = -1;
+  private guidePulseStart = 0;
+  setGuidePulse(cell: number, now = performance.now()) { if (cell !== this.guidePulse) { this.guidePulse = cell; this.guidePulseStart = now; } }
+  /** Squares the guide asks the player to cross out: a dashed ring each, like a Hint's, until crossed. */
+  guideCells: number[] = [];
+  private guideCellsStart = 0;
+  setGuideCells(cells: number[], now = performance.now()) {
+    if (cells.join() === this.guideCells.join()) return;
+    this.guideCells = cells; this.guideCellsStart = now;
+  }
+  /** An alien whose eight touching squares the guide is explaining: spokes from it to each neighbour (-1 for none). */
+  guideSpokes = -1;
+  private spokesStart = 0;
+  setGuideSpokes(cell: number, now = performance.now()) { if (cell !== this.guideSpokes) { this.guideSpokes = cell; this.spokesStart = now; } }
+  /** A demonstration swipe: a ghost fingertip slides across these cells leaving faint X's, twice, then fades. */
+  private ghost: { cells: number[]; start: number } | null = null;
+  playGhostSwipe(cells: number[], now = performance.now()) { this.ghost = { cells, start: now }; }
+  stopGhost() { this.ghost = null; }
+  clearGuide() { this.guidePulse = -1; this.guideCells = []; this.guideSpokes = -1; this.ghost = null; }
+
   /** Sets the empty-group cue; a newly flagged group fades in. */
   setWarn(groups: Group[], now = performance.now()) {
     const key = (gs: Group[]) => gs.map((x) => `${x.type}${x.index}`).join();
@@ -183,7 +211,7 @@ export class BoardView {
 
   /** True while something is moving (the caller keeps drawing frames). */
   busy(now: number) {
-    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || ((this.reason.length > 0 || this.reasonWhere.length > 0) && now - this.reasonStart < 4000) || this.targets.size > 0 || (this.focus.length > 0 && now - this.focusStart < 1700);
+    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || ((this.reason.length > 0 || this.reasonWhere.length > 0) && now - this.reasonStart < 4000) || this.targets.size > 0 || this.guidePulse >= 0 || this.guideCells.length > 0 || this.guideSpokes >= 0 || (this.ghost !== null && now - this.ghost.start < GHOST_MS) || (this.focus.length > 0 && now - this.focusStart < 1700);
   }
 
   draw(state: PuzzleState, now: number) {
@@ -307,6 +335,8 @@ export class BoardView {
       g.restore();
     }
 
+    this.drawGuide(g, state, now);
+
     // A lesson's focus: the rows or columns it talks about, lit softly while the step shows (two pulses to start).
     if (this.focus.length && !this.reason.length && !this.reasonWhere.length) {
       const t = now - this.focusStart;
@@ -405,6 +435,98 @@ export class BoardView {
     }
   }
 
+  /** The level 1 guide's marks: rings to cross out, spokes to touching squares, the pulse, and the ghost swipe. */
+  private drawGuide(g: CanvasRenderingContext2D, state: PuzzleState, now: number) {
+    const { x: gx, y: gy, pitch: p, n } = this.geom;
+    const at = (cell: number) => ({ x: gx + colOf(cell, n) * p, y: gy + rowOf(cell, n) * p });
+    g.save();
+    if (this.guideSpokes >= 0) {
+      // Spokes from the alien to all eight neighbours; the corner ones are what new players miss.
+      const t = now - this.spokesStart;
+      const a = clamp01(t / 300), k = 0.5 - 0.5 * Math.cos((t / 1200) * Math.PI * 2);
+      const o = at(this.guideSpokes);
+      const cx = o.x + p / 2, cy = o.y + p / 2;
+      g.lineCap = 'round';
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const r = rowOf(this.guideSpokes, n) + dr, c = colOf(this.guideSpokes, n) + dc;
+        if ((!dr && !dc) || r < 0 || r >= n || c < 0 || c >= n) continue;
+        const grow = clamp01((t - (dr && dc ? 350 : 0)) / 450);
+        const diag = dr !== 0 && dc !== 0;
+        const ex = cx + dc * p * 0.78 * grow, ey = cy + dr * p * 0.78 * grow;
+        g.strokeStyle = `rgba(2,4,8,${0.7 * a})`; g.lineWidth = Math.max(4, p * 0.1);
+        g.beginPath(); g.moveTo(cx + dc * p * 0.32, cy + dr * p * 0.32); g.lineTo(ex, ey); g.stroke();
+        g.strokeStyle = rgba(diag ? REASON : HINT_GLOW, (0.75 + 0.25 * k) * a); g.lineWidth = Math.max(2, p * 0.05);
+        g.shadowColor = rgba(diag ? REASON : HINT_GLOW, 0.9); g.shadowBlur = p * 0.15;
+        g.beginPath(); g.moveTo(cx + dc * p * 0.32, cy + dr * p * 0.32); g.lineTo(ex, ey); g.stroke();
+        g.shadowBlur = 0;
+        if (grow >= 1) { g.fillStyle = rgba(diag ? REASON : HINT_GLOW, a); g.beginPath(); g.arc(ex, ey, Math.max(2.2, p * 0.06), 0, Math.PI * 2); g.fill(); }
+      }
+    }
+    if (this.guideCells.length) {
+      const t = now - this.guideCellsStart;
+      const a = clamp01(t / 250), k = 0.5 - 0.5 * Math.cos((t / 1100) * Math.PI * 2);
+      for (const cell of this.guideCells) {
+        if (state.marks[cell] || state.isRevealed(cell)) continue;
+        const { x, y } = at(cell);
+        g.fillStyle = `rgba(140,240,255,${(0.1 + 0.12 * k) * a})`;
+        roundRect(g, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8, p * 0.12); g.fill();
+        g.strokeStyle = `rgba(140,240,255,${(0.65 + 0.35 * k) * a})`;
+        g.lineWidth = Math.max(1.6, p * 0.05);
+        g.setLineDash([p * 0.1, p * 0.07]); g.lineDashOffset = -t / 60;
+        roundRect(g, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8, p * 0.12); g.stroke();
+      }
+      g.setLineDash([]);
+    }
+    if (this.guidePulse >= 0 && !state.isRevealed(this.guidePulse)) {
+      // A crystal to double-tap: a ring that breathes, with a soft halo, until it's opened.
+      const t = now - this.guidePulseStart;
+      const k = 0.5 - 0.5 * Math.cos((t / 1000) * Math.PI * 2);
+      const a = clamp01(t / 300);
+      const { x, y } = at(this.guidePulse);
+      g.shadowColor = rgba(HINT_GLOW, 0.95 * a); g.shadowBlur = p * (0.2 + 0.35 * k);
+      g.strokeStyle = rgba(HINT_GLOW, (0.7 + 0.3 * k) * a); g.lineWidth = Math.max(2.6, p * (0.07 + 0.03 * k));
+      const inset = p * (0.04 - 0.05 * k);
+      roundRect(g, x + inset, y + inset, p - inset * 2, p - inset * 2, p * 0.14); g.stroke();
+      g.shadowBlur = 0;
+      g.fillStyle = `rgba(200,250,255,${0.1 + 0.16 * k})`;
+      roundRect(g, x + p * 0.06, y + p * 0.06, p * 0.88, p * 0.88, p * 0.12); g.fill();
+    }
+    if (this.ghost) {
+      const t = now - this.ghost.start;
+      if (t >= GHOST_MS) this.ghost = null;
+      else {
+        const pass = t < GHOST_PASS_MS ? 0 : t >= GHOST_PASS_MS + 500 ? 1 : -1;
+        if (pass >= 0) {
+          const u = (t - pass * (GHOST_PASS_MS + 500)) / GHOST_PASS_MS;
+          const cells = this.ghost.cells;
+          const first = at(cells[0]), last = at(cells[cells.length - 1]);
+          // Ease in and out along the line, a little past each end so the first and last squares are crossed too.
+          const e = 0.5 - 0.5 * Math.cos(clamp01((u - 0.08) / 0.8) * Math.PI);
+          const fx = first.x + p / 2 + (last.x - first.x) * e, fy = first.y + p / 2 + (last.y - first.y) * e;
+          const fade = u < 0.08 ? u / 0.08 : u > 0.9 ? (1 - u) / 0.1 : 1;
+          const along = cells.length > 1 ? e * (cells.length - 1) : 0;
+          cells.forEach((cell, i) => {
+            if (i > along + 0.25 || state.marks[cell] || state.isRevealed(cell)) return;
+            const { x, y } = at(cell);
+            drawSoftMark(g, x, y, p, 0.95, 0.55 * fade);
+          });
+          // Trail, then the fingertip.
+          const grad = g.createLinearGradient(first.x + p / 2, first.y + p / 2, fx, fy);
+          grad.addColorStop(0, 'rgba(255,255,255,0)'); grad.addColorStop(1, `rgba(255,255,255,${0.45 * fade})`);
+          g.strokeStyle = grad; g.lineCap = 'round'; g.lineWidth = p * 0.22;
+          g.beginPath(); g.moveTo(first.x + p / 2, first.y + p / 2); g.lineTo(fx, fy); g.stroke();
+          g.shadowColor = 'rgba(255,255,255,0.9)'; g.shadowBlur = p * 0.3;
+          g.fillStyle = `rgba(255,255,255,${0.78 * fade})`;
+          g.beginPath(); g.arc(fx, fy, p * 0.2, 0, Math.PI * 2); g.fill();
+          g.shadowBlur = 0;
+          g.strokeStyle = `rgba(92,242,255,${0.9 * fade})`; g.lineWidth = Math.max(1.5, p * 0.04);
+          g.beginPath(); g.arc(fx, fy, p * 0.26, 0, Math.PI * 2); g.stroke();
+        }
+      }
+    }
+    g.restore();
+  }
+
   /**
    * A found alien: it pops out of the crystal in a burst of sparkles, hops, waves with a big smile, then does one
    * last expression (a blink, an antenna wiggle or a look around, picked per tile) and settles. Afterwards it
@@ -455,7 +577,7 @@ export class BoardView {
       ({ mood, blink } = this.idleMood(cell, now));
     }
     // drawAlien draws the head above `rimY`, clipped there, so it appears to climb out of the stone.
-    drawAlien(g, cx, cy + s * 0.36 - hop * p, s, rise, blink, mood);
+    drawAlien(g, cx, cy + s * 0.36 - hop * p, s, rise, blink, { ...mood, species: this.species });
   }
 
   /** A short burst of four-point sparkles from the tile's centre. */
