@@ -21,7 +21,7 @@ const seedStart = Number(opt('seed', '500000'));
 const out = opt('out', 'src/puzzle/catalog/daily.json');
 
 const seen = new Set(LEVELS.map((l) => canonicalKey(l.colors)));
-for (const f of ['src/puzzle/catalog/sample.json', 'src/puzzle/catalog/expansion.json', 'src/puzzle/catalog/hard.json']) {
+for (const f of ['src/puzzle/catalog/sample.json', 'src/puzzle/catalog/expansion.json', 'src/puzzle/catalog/hard.json', 'src/puzzle/catalog/summit.json']) {
   for (const r of (JSON.parse(readFileSync(f, 'utf8')) as { puzzles: PuzzleRecord[] }).puzzles) seen.add(canonicalKey(parseColorArt(r.art)));
 }
 

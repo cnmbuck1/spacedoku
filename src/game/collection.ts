@@ -7,7 +7,7 @@ import type { AlienLook } from '../render/crystal';
 
 export interface Species { name: string; blurb: string; look?: AlienLook }
 
-/** Twenty species, one per block of ten levels (200 levels). Species 0, Blip, is the original alien. */
+/** Thirty species, one per block of ten levels (300 levels). Species 0, Blip, is the original alien. */
 export const SPECIES: Species[] = [
   { name: 'Blip', blurb: 'The first alien anyone found. Curious, friendly, always waving.' },
   { name: 'Zuzu', blurb: 'Two eyes, twice the curiosity.', look: { body: ['#E4F2FF', '#8FC4FF', '#3F72B8'], eyes: 2, antenna: 'bobble', tip: '#FFE48A' } },
@@ -28,7 +28,18 @@ export const SPECIES: Species[] = [
   { name: 'Drift', blurb: 'Floats more than it walks.', look: { body: ['#E4FBFF', '#A9E9F5', '#4F9AAD'], eyes: 2, antenna: 'curl', tip: '#FFFFFF', ears: true } },
   { name: 'Onyx', blurb: 'Rare, dark and secretly very shy.', look: { body: ['#9BA3B5', '#4A5163', '#1E2230'], eyes: 1, antenna: 'horns', tip: '#B79BFF', blush: 'rgba(183,155,255,0.45)' } },
   { name: 'Prism', blurb: 'Every eye a different color of light.', look: { body: ['#F6E6FF', '#E0A6FF', '#8A4CB8'], eyes: 3, antenna: 'stalks', tip: '#7DF0FF', ears: true } },
-  { name: 'Nova', blurb: 'The last and brightest of the crystal aliens.', look: { body: ['#FFFFFF', '#FFE9A8', '#C79A2E'], eyes: 2, antenna: 'bobble', tip: '#FF8FB4', spots: true, ears: true } },
+  { name: 'Nova', blurb: 'The brightest of the crystal aliens, so far.', look: { body: ['#FFFFFF', '#FFE9A8', '#C79A2E'], eyes: 2, antenna: 'bobble', tip: '#FF8FB4', spots: true, ears: true } },
+  // Levels 201–300 (the summit): ten more species, Chris 2026-12-08.
+  { name: 'Glint', blurb: 'Catches the light and never lets it go.', look: { body: ['#E8FDFF', '#8FE3FF', '#2D7FA6'], eyes: 1, antenna: 'single', tip: '#FFFFFF', spots: true } },
+  { name: 'Wisp', blurb: 'Half alien, half daydream.', look: { body: ['#F4F0FF', '#CFC2F5', '#7B6AAE'], eyes: 2, antenna: 'curl', tip: '#B2FFF0', blush: 'rgba(190,150,255,0.45)' } },
+  { name: 'Pebble', blurb: 'Patient as a stone, twice as stubborn.', look: { body: ['#EFEDE8', '#B9B2A4', '#6B6457'], eyes: 2, antenna: 'none', wide: 1.2, spots: true } },
+  { name: 'Halo', blurb: 'Wears its antenna like a tiny crown.', look: { body: ['#FFF8DE', '#FFE08A', '#B8902A'], eyes: 1, antenna: 'bobble', tip: '#FFFFFF', ears: true } },
+  { name: 'Sprout', blurb: 'Plants a seed in every crystal it visits.', look: { body: ['#ECFFE0', '#9BE87A', '#3F8A2B'], eyes: 3, antenna: 'curl', tip: '#FFB2D9' } },
+  { name: 'Tidal', blurb: 'Moves in waves, sleeps in pools.', look: { body: ['#DDF6FF', '#5CC8F0', '#1E6E99'], eyes: 2, antenna: 'stalks', tip: '#E8FFF9', wide: 1.15 } },
+  { name: 'Flick', blurb: 'Blinks faster than you can see.', look: { body: ['#FFEEDD', '#FFB36B', '#B06420'], eyes: 3, antenna: 'horns', tip: '#7DF0FF', blush: 'rgba(255,140,90,0.45)' } },
+  { name: 'Rumble', blurb: 'Big voice, gentle heart.', look: { body: ['#F3E3E8', '#C98A9E', '#7A3F52'], eyes: 2, antenna: 'horns', tip: '#FFE48A', wide: 1.28, ears: true } },
+  { name: 'Aurora', blurb: 'Shimmers green, pink and blue by turns.', look: { body: ['#E8FFF6', '#9AF0D0', '#B05FC8'], eyes: 2, antenna: 'stalks', tip: '#FF8FD8', spots: true, ears: true } },
+  { name: 'Zenith', blurb: 'Found only at the very top of the climb.', look: { body: ['#FFFFFF', '#D8E6FF', '#5B6FC8'], eyes: 3, antenna: 'bobble', tip: '#FFE48A', ears: true, blush: 'rgba(160,180,255,0.5)' } },
 ];
 
 /** Levels per species. */

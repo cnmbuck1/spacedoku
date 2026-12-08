@@ -75,23 +75,29 @@ describe('goals', () => {
 });
 
 describe('alien collection', () => {
-  it('has 20 species for 200 levels, one more per boss cleared', () => {
-    expect(SPECIES).toHaveLength(20);
-    expect(new Set(SPECIES.map((s) => s.name)).size).toBe(20);
+  it('has 30 species for 300 levels, one more per boss cleared', () => {
+    expect(SPECIES).toHaveLength(30);
+    expect(new Set(SPECIES.map((s) => s.name)).size).toBe(30);
     expect(speciesForLevel(1)).toBe(0);
     expect(speciesForLevel(10)).toBe(0);
     expect(speciesForLevel(11)).toBe(1);
     expect(speciesForLevel(200)).toBe(19);
+    expect(speciesForLevel(201)).toBe(20);
+    expect(speciesForLevel(300)).toBe(29);
     expect(unlockedCount(0)).toBe(1);
     expect(unlockedCount(10)).toBe(2);
     expect(nextUnlock(0)).toEqual({ species: 1, level: 10, done: 0, of: 10 });
     expect(nextUnlock(24)).toEqual({ species: 3, level: 30, done: 4, of: 10 });
     expect(nextUnlock(189)).toEqual({ species: 19, level: 190, done: 9, of: 10 });
-    expect(nextUnlock(190)).toBeNull();
-    expect(unlockedCount(200)).toBe(20);
+    expect(nextUnlock(190)).toEqual({ species: 20, level: 200, done: 0, of: 10 });
+    expect(nextUnlock(289)).toEqual({ species: 29, level: 290, done: 9, of: 10 });
+    expect(nextUnlock(290)).toBeNull();
+    expect(unlockedCount(200)).toBe(21);
+    expect(unlockedCount(300)).toBe(30);
+    expect(unlockedBy(200, 199)).toBe(20); // clearing level 200 now finds the first summit species
     expect(unlockedBy(10, 9)).toBe(1);
     expect(unlockedBy(10, 10)).toBeNull(); // replaying a cleared boss
-    expect(unlockedBy(200, 199)).toBeNull(); // the last boss has no next species
+    expect(unlockedBy(300, 299)).toBeNull(); // the last boss has no next species
     expect(unlockedBy(15, 14)).toBeNull();
   });
 

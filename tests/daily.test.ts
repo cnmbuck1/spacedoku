@@ -5,7 +5,7 @@ import { DailyProgress, giftFor, nextBigGift } from '../src/game/dailyProgress';
 import { formatTime, shareResult } from '../src/game/dailyShare';
 import { HintWallet, StubRewardedAds } from '../src/game/wallet';
 import { LEVELS } from '../src/puzzle/boards';
-import { EXPANSION, HARD, SAMPLE } from '../src/puzzle/campaign';
+import { EXPANSION, HARD, SAMPLE, SUMMIT } from '../src/puzzle/campaign';
 import { canonicalKey, validateRecord } from '../src/puzzle/catalog';
 import { DAILY_POOL, DAILY_SLOTS, dailyLevel, dailyRecord, dayDate, dayNumber, dayOf, slotKey } from '../src/puzzle/daily';
 import { checkSolution, parseColorArt } from '../src/puzzle/rules';
@@ -24,7 +24,7 @@ describe('daily pool', () => {
   }, 120000);
 
   it('has no duplicates, among dailies or with any campaign level', () => {
-    const campaign = new Set([...LEVELS.map((l) => canonicalKey(l.colors)), ...[...SAMPLE, ...EXPANSION, ...HARD].map((r) => canonicalKey(parseColorArt(r.art)))]);
+    const campaign = new Set([...LEVELS.map((l) => canonicalKey(l.colors)), ...[...SAMPLE, ...EXPANSION, ...HARD, ...SUMMIT].map((r) => canonicalKey(parseColorArt(r.art)))]);
     const seen = new Set<string>();
     for (const r of DAILY_POOL) {
       const k = canonicalKey(parseColorArt(r.art));
