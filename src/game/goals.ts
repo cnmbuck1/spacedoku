@@ -71,7 +71,9 @@ function counts(g: GoalDef, e: GoalEvent): number {
   }
 }
 
-interface Saved { day: number; prog: number[]; paid: boolean; week: number; wprog: number; wpaid: boolean }
+/** paid/wpaid: the reward was earned (counted once). unclaimed: earned rewards the player hasn't collected yet; they
+ *  outlive the day, so a reward earned late at night can still be claimed tomorrow. */
+interface Saved { day: number; prog: number[]; paid: boolean; week: number; wprog: number; wpaid: boolean; unclaimed: GoalReward[] }
 interface Storage { getItem(k: string): string | null; setItem(k: string, v: string): void }
 export const GOALS_KEY = 'crystalien.goals.v1';
 
@@ -79,13 +81,13 @@ export interface GoalView { def: GoalDef; progress: number; done: boolean }
 export interface GoalReward { kind: 'daily' | 'weekly'; gift: HintCounts }
 
 export class Goals {
-  private s: Saved = { day: -1, prog: [0, 0, 0], paid: false, week: -1, wprog: 0, wpaid: false };
+  private s: Saved = { day: -1, prog: [0, 0, 0], paid: false, week: -1, wprog: 0, wpaid: false, unclaimed: [] };
   private maxLevel = 0;
 
   constructor(private store: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null) {
     try {
       const s = JSON.parse(this.store?.getItem(GOALS_KEY) ?? 'null');
-      if (s && Array.isArray(s.prog)) this.s = { ...this.s, ...s };
+      if (s && Array.isArray(s.prog)) this.s = { ...this.s, ...s, unclaimed: Array.isArray(s.unclaimed) ? s.unclaimed : [] };
     } catch { /* fresh */ }
   }
 
@@ -107,7 +109,20 @@ export class Goals {
   }
   get dailyDone() { return this.today.filter((g) => g.done).length; }
 
-  /** Counts an event. Returns the rewards it just earned (each paid once). */
+  /** Rewards earned and waiting in Goals for the player to claim. */
+  get unclaimed(): GoalReward[] { return this.s.unclaimed.slice(); }
+  /** Whether a reward of this kind sits unclaimed. */
+  waiting(kind: GoalReward['kind']) { return this.s.unclaimed.some((r) => r.kind === kind); }
+
+  /** Collects every waiting reward and returns them (the caller grants them). */
+  claim(): GoalReward[] {
+    const out = this.s.unclaimed;
+    this.s.unclaimed = [];
+    if (out.length) this.save();
+    return out;
+  }
+
+  /** Counts an event. Returns the rewards it just earned (each earned once); they wait in Goals until claimed. */
   record(e: GoalEvent): GoalReward[] {
     const out: GoalReward[] = [];
     const goals = dailyGoals(this.s.day, this.maxLevel);
@@ -115,6 +130,7 @@ export class Goals {
     this.s.wprog += counts(weeklyGoal(this.s.week), e);
     if (!this.s.paid && goals.every((g, i) => this.s.prog[i] >= g.target)) { this.s.paid = true; out.push({ kind: 'daily', gift: DAILY_REWARD }); }
     if (!this.s.wpaid && this.s.wprog >= weeklyGoal(this.s.week).target) { this.s.wpaid = true; out.push({ kind: 'weekly', gift: WEEKLY_REWARD }); }
+    this.s.unclaimed.push(...out);
     this.save();
     return out;
   }

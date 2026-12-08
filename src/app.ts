@@ -18,7 +18,7 @@ import { Purchases, SHOP, shopItem } from './game/shop';
 import { HomeHero } from './ui/homeHero';
 import { drawCrystal } from './render/crystal';
 import { setAnalyticsLevel } from './platform/analytics';
-import { COLLECTION_KEY, Collection, SPECIES, speciesForLevel, unlockedBy, unlockedCount } from './game/collection';
+import { COLLECTION_KEY, Collection, SPECIES, speciesForLevel, nextUnlock, unlockedBy, unlockedCount } from './game/collection';
 import { GOALS_KEY, Goals, weekStart, type GoalReward, type GoalView } from './game/goals';
 import { visit } from './game/retention';
 import { planReminders } from './game/reminders';
@@ -84,6 +84,14 @@ function savedLevel(): number {
 }
 
 /** "+1 Hint", "+1 Reveal and 2 Hints". */
+/** "+1 Hint", "+2 Hints + 1 Reveal": goal rewards in short form. */
+function rewardText(g: HintCounts) {
+  const parts: string[] = [];
+  if (g.eliminate) parts.push(`+${g.eliminate} Hint${g.eliminate > 1 ? 's' : ''}`);
+  if (g.alien) parts.push(`+${g.alien} Reveal${g.alien > 1 ? 's' : ''}`);
+  return parts.join(' ');
+}
+
 function giftText(g: HintCounts) {
   const parts: string[] = [];
   if (g.alien) parts.push(`${g.alien} Reveal${g.alien > 1 ? 's' : ''}`);
@@ -276,7 +284,6 @@ export class App {
       this.reload();
     });
     $('tipCard').addEventListener('click', () => this.hideTip());
-    $('dailyBtn').addEventListener('click', () => this.openDaily());
     $('dailyClose').addEventListener('click', () => { $('dailySheet').hidden = true; });
     $('dailySheet').addEventListener('click', (e) => { if (e.target === $('dailySheet')) $('dailySheet').hidden = true; });
     $('dailyPlay').addEventListener('click', () => this.playDaily());
@@ -300,6 +307,7 @@ export class App {
     $('setReset').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openSheet('resetSheet'); });
     $('resetYes').addEventListener('click', () => this.resetProgress());
     $('homeGoals').addEventListener('click', () => this.openGoals());
+    $('goalsClaim').addEventListener('click', () => this.claimGoals());
     $('homeAliens').addEventListener('click', () => this.openGallery());
     $('homeReminders').addEventListener('click', () => this.toggleReminders('settings'));
     $('remindYes').addEventListener('click', () => { $('remindSheet').hidden = true; this.toggleReminders('ask', true); });
@@ -560,7 +568,7 @@ export class App {
     if (count < 2) return;
     const big = isMilestone(count);
     row.classList.toggle('milestone', big);
-    $('streakText').textContent = big ? `${count} in a row!` : `Streak ${count}`;
+    $('streakText').textContent = big ? `${count} in a row!` : `Win streak ${count}`;
     $('streakBest').hidden = !newBest;
     if (big) { haptic('levelup'); sfx('streak'); }
   }
@@ -572,16 +580,6 @@ export class App {
     const pips = Array.from({ length: st.maxMisses }, (_, k) => `<i class="pip${k < st.missCount ? ' used' : ''}"></i>`).join('');
     if (m.dataset.k !== `${st.missCount}/${st.maxMisses}`) { m.dataset.k = `${st.missCount}/${st.maxMisses}`; m.innerHTML = pips; }
     m.setAttribute('aria-label', `Misses: ${st.missCount} of ${st.maxMisses}`);
-    const pill = $('streakPill');
-    const shown = this.streak.count >= 2 ? this.streak.count : 0;
-    if (String(shown) !== pill.dataset.n) {
-      const up = shown > Number(pill.dataset.n || 0) && pill.dataset.n !== undefined;
-      pill.dataset.n = String(shown);
-      pill.hidden = shown === 0;
-      $('streakCount').textContent = String(shown);
-      pill.setAttribute('aria-label', `Win streak: ${shown} levels in a row`);
-      if (up) { pill.classList.remove('up'); void pill.offsetWidth; pill.classList.add('up'); }
-    }
     this.swatches.update(st.foundColors, this.selected);
     $('foundLive').textContent = `Found ${st.foundCount} of ${st.n}`;
 
@@ -809,16 +807,17 @@ export class App {
     logEvent({ type: 'unlock', species: k, name: sp.name });
   }
 
-  /** Goal rewards just earned: into the wallet, with a line on the results panel (or a toast mid-board). */
+  /** Goal rewards just earned: they wait in Goals to be claimed (amber dot on the menu tile); say so on the results panel
+   *  (or a toast mid-board). */
   private showGoalRewards(rewards: GoalReward[], toast = false) {
     if (!rewards.length) { if (!toast) $('finishGoal').hidden = true; return; }
     const parts: string[] = [];
     for (const r of rewards) {
-      this.wallet.grant(r.gift);
       logEvent({ type: 'goal', kind: r.kind });
-      parts.push(r.kind === 'daily' ? `Today's goals done: ${giftText(r.gift).replace(/^a free /, '+1 ')}` : `Weekly goal done: ${giftText(r.gift).replace(/^a free /, '+1 ')}`);
+      parts.push(r.kind === 'daily' ? "Today's goals done" : 'Weekly goal done');
     }
-    const text = `🎯 ${parts.join(' · ')}`;
+    const gift = rewards.reduce((a, r) => ({ eliminate: a.eliminate + r.gift.eliminate, alien: a.alien + r.gift.alien }), { eliminate: 0, alien: 0 });
+    const text = `🎯 ${parts.join(' · ')}! Claim ${rewardText(gift)} in Goals`;
     if (toast) this.toast(text);
     else { $('finishGoal').textContent = text; $('finishGoal').hidden = false; }
     this.syncHud();
@@ -829,7 +828,9 @@ export class App {
     this.goals.roll(today, weekStart(today, dayDate(today).weekday), maxLevel());
     const done = this.goals.dailyDone;
     $('homeGoalsCount').textContent = `${done}/3`;
-    $('homeGoalsDot').hidden = done >= 3;
+    // Amber dot only while a reward waits to be claimed (Chris, 2026-12-08).
+    $('homeGoalsDot').hidden = this.goals.unclaimed.length === 0;
+    $('homeGoals').setAttribute('aria-label', `Goals: ${done} of 3 done today${this.goals.unclaimed.length ? '. Reward ready to claim' : ''}`);
     $('homeAliensCount').textContent = `${unlockedCount(maxLevel())}/${SPECIES.length}`;
     this.paintAlien($<HTMLCanvasElement>('homeAliensIco'), 26, undefined, 0.92, 0.78, unlockedCount(maxLevel()) - 1);
   }
@@ -850,12 +851,32 @@ export class App {
     $('goalsToday').replaceChildren(...this.goals.today.map(row));
     $('goalsWeek').replaceChildren(row(this.goals.week));
     const done = this.goals.dailyDone;
-    $('goalsDayReward').classList.toggle('got', done >= 3);
-    $('goalsDayReward').textContent = done >= 3 ? 'All 3 done: +1 Hint collected' : 'All 3: +1 Hint';
-    $('goalsWeekReward').classList.toggle('got', this.goals.week.done);
-    $('goalsWeekReward').textContent = this.goals.week.done ? '+1 Reveal collected' : '+1 Reveal';
+    const label = (id: string, done: boolean, kind: 'daily' | 'weekly', gift: string) => {
+      const el = $(id);
+      const ready = this.goals.waiting(kind);
+      el.classList.toggle('got', done && !ready);
+      el.classList.toggle('ready', ready);
+      el.textContent = ready ? `${gift} ready` : done ? `${gift} collected` : (kind === 'daily' ? `All 3: ${gift}` : gift);
+    };
+    label('goalsDayReward', done >= 3, 'daily', '+1 Hint');
+    label('goalsWeekReward', this.goals.week.done, 'weekly', '+1 Reveal');
+    const waiting = this.goals.unclaimed;
+    const gift = waiting.reduce((a, r) => ({ eliminate: a.eliminate + r.gift.eliminate, alien: a.alien + r.gift.alien }), { eliminate: 0, alien: 0 });
+    $('goalsClaim').hidden = waiting.length === 0;
+    $('goalsClaim').textContent = `CLAIM ${rewardText(gift).toUpperCase()}`;
     logEvent({ type: 'goals-open', done });
     this.openSheet('goalsSheet');
+  }
+
+  /** Collects every waiting goal reward into the wallet, then refreshes the sheet and the menu tile's dot. */
+  private claimGoals() {
+    const got = this.goals.claim();
+    if (!got.length) return;
+    for (const r of got) { this.wallet.grant(r.gift); logEvent({ type: 'goal-claim', kind: r.kind }); }
+    sfx('streak'); haptic('levelup');
+    this.syncHud();
+    this.syncHomeMeta();
+    this.openGoals();
   }
 
   private openGallery() {
@@ -874,7 +895,22 @@ export class App {
       return el;
     });
     $('galleryGrid').replaceChildren(...cards);
-    $('galleryNote').textContent = `${this.collection.total} aliens found · ${have} of ${SPECIES.length} species discovered. Every boss you clear discovers a new one.`;
+    // The next discovery, using the existing rule: clearing each boss (every 10th level) discovers the next species.
+    const next = nextUnlock(maxLevel());
+    if (next) {
+      const left = next.of - next.done;
+      $('galleryNextText').textContent = `Clear boss level ${next.level}`;
+      $('galleryNextSub').textContent = left === 0 ? 'Ready to discover' : `${next.done} of ${next.of} levels cleared · ${left} to go`;
+      $('galleryNextBar').style.width = `${Math.round((100 * next.done) / next.of)}%`;
+      this.paintAlien($<HTMLCanvasElement>('galleryNextIco'), 40, undefined, 0.94, 0.8, next.species, true);
+      $('galleryNext').setAttribute('aria-label', `Next alien: clear boss level ${next.level}. ${next.done} of ${next.of} levels cleared.`);
+    } else {
+      $('galleryNextText').textContent = 'Every species discovered';
+      $('galleryNextSub').textContent = 'You found them all!';
+      $('galleryNextBar').style.width = '100%';
+      this.paintAlien($<HTMLCanvasElement>('galleryNextIco'), 40, { smile: 1 }, 0.94, 0.8, SPECIES.length - 1);
+    }
+    $('galleryNote').textContent = `${this.collection.total} aliens found · ${have} of ${SPECIES.length} species discovered. Clear a boss to discover the next one.`;
     logEvent({ type: 'gallery-open', found: this.collection.total });
     this.openSheet('gallerySheet');
   }
@@ -1187,16 +1223,18 @@ export class App {
 
   private today() { return dayNumber(new Date()); }
 
-  /** The header button: a dot while today's Daily is unsolved, and the daily streak once it is 1 or more. */
+  /** The Daily Puzzle button on the main menu: a dot and "Today's puzzle is ready" until today's Daily is solved,
+   *  then "Completed today" with the daily streak. (The header has no Daily button any more: Chris, 2026-12-08.) */
   private syncDailyBtn() {
     const today = this.today();
     this.daily.check(today);
     const n = this.daily.streak(today);
     const done = this.daily.solved(today);
-    $('dailyCount').hidden = n === 0;
-    $('dailyCount').textContent = String(n);
     $('dailyDot').hidden = done;
-    $('dailyBtn').setAttribute('aria-label', `Daily puzzle${done ? ', solved today' : ', ready'}${n ? `. ${n}-day streak` : ''}`);
+    $('homeDailyNote').innerHTML = done
+      ? `<span class="done">✓ Completed today</span>${n >= 1 ? ` · <span class="streak">${n}-day streak</span>` : ''}`
+      : '<span class="ready">Today\'s puzzle is ready</span>';
+    $('homeDaily').setAttribute('aria-label', `Daily puzzle${done ? `, completed today${n ? `. ${n}-day streak` : ''}` : ", today's puzzle is ready"}`);
   }
 
   /** Once a day, on launch, past the first lessons: open the Daily sheet if today's puzzle is waiting. */
@@ -1451,14 +1489,7 @@ export class App {
     const mid = !st.over && !st.complete && this.movedThisAttempt;
     $('homeLevel').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · ${b.n}×${b.n}` : `Level ${b.number} · ${b.name}`;
     $('homePlay').textContent = mid || st.failed ? 'CONTINUE' : (this.dailyLvl ? 'PLAY DAILY' : `PLAY LEVEL ${b.number}`);
-    const solved = this.daily.solved(this.today());
-    $('homeDaily').textContent = 'DAILY PUZZLE';
-    const dStreak = this.daily.streak(this.today());
-    const parts: string[] = [];
-    if (solved) parts.push('<span class="done">✓ Completed today</span>');
-    if (dStreak >= 1) parts.push(`<span class="streak">${dStreak}-day streak</span>`);
-    if (!parts.length) parts.push('A new puzzle every day');
-    $('homeDailyNote').innerHTML = parts.join(' · ');
+    this.syncDailyBtn();
     this.syncSettings();
     // Streak.best counts levels cleared in a row without running out of misses.
     const best = this.streak.best;
@@ -1621,7 +1652,7 @@ export class App {
     let fs = r.height * 0.5;
     const w = nameWidth(g, fs);
     if (w > r.width - 12) fs *= (r.width - 12) / w;
-    drawName(g, nameWidth(g, fs) / 2 + 6, r.height / 2, fs);
+    drawName(g, r.width / 2, r.height / 2, fs);
   }
 
   layout() {

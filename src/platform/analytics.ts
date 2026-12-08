@@ -51,6 +51,7 @@ export function toAnalytics(e: PlaytestEvent, ctx: LevelContext | null = current
     // Quit points: the app went to the background or the menu with a board unfinished.
     case 'leave': return { name: 'level_quit', params: { ...lvl, screen: e.screen, found: e.found, misses: e.misses, seconds: secs(e.ms) } };
     case 'goal': return { name: 'goal_complete', params: { kind: e.kind } };
+    case 'goal-claim': return { name: 'goal_claim', params: { kind: e.kind } };
     case 'unlock': return { name: 'alien_unlock', params: { species: e.species, name: e.name } };
     case 'reminders': return { name: 'reminders', params: { on: e.on ? 1 : 0, from: e.from, granted: e.granted === undefined ? -1 : e.granted ? 1 : 0 } };
     default: return null;

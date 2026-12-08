@@ -40,6 +40,7 @@ export type PlaytestEvent =
   | { type: 'app-day'; day: number }
   | { type: 'leave'; screen: string; board: string; found: number; misses: number; ms: number }
   | { type: 'goal'; kind: 'daily' | 'weekly' }
+  | { type: 'goal-claim'; kind: 'daily' | 'weekly' }
   | { type: 'unlock'; species: number; name: string }
   | { type: 'gallery-open'; found: number }
   | { type: 'goals-open'; done: number }

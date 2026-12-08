@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { visit } from '../src/game/retention';
 import { DAILY_REWARD, Goals, WEEKLY_REWARD, dailyGoals, weekStart } from '../src/game/goals';
-import { Collection, SPECIES, speciesForLevel, unlockedBy, unlockedCount } from '../src/game/collection';
+import { Collection, SPECIES, speciesForLevel, nextUnlock, unlockedBy, unlockedCount } from '../src/game/collection';
 import { CAMPAIGN } from '../src/puzzle/campaign';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } }; };
@@ -46,6 +46,32 @@ describe('goals', () => {
     expect(g.dailyDone).toBe(0);
     expect(g.week.done).toBe(true); // same week
   });
+
+  it('keeps earned rewards waiting until claimed, across days, and claims each once', () => {
+    const store = mem();
+    const g = new Goals(store);
+    g.roll(10, weekStart(10, 3), 50);
+    expect(g.unclaimed).toEqual([]);
+    for (let i = 0; i < 200 && g.dailyDone < 3; i++) g.record({ type: 'clear', misses: 0, hints: 0, n: 9 }), g.record({ type: 'found' }), g.record({ type: 'daily' });
+    expect(g.waiting('daily')).toBe(true);
+    // Still waiting the next day, and after a reload.
+    g.roll(11, weekStart(11, 4), 50);
+    const again = new Goals(store);
+    again.roll(11, weekStart(11, 4), 50);
+    expect(again.waiting('daily')).toBe(true);
+    const got = again.claim();
+    expect(got.filter((r) => r.kind === 'daily')).toEqual([{ kind: 'daily', gift: DAILY_REWARD }]);
+    expect(again.unclaimed).toEqual([]);
+    expect(again.claim()).toEqual([]);
+  });
+
+  it('reads saves from before claiming existed as already collected', () => {
+    const store = mem();
+    store.setItem('crystalien.goals.v1', JSON.stringify({ day: 10, prog: [9, 9, 9], paid: true, week: 7, wprog: 0, wpaid: false }));
+    const g = new Goals(store);
+    g.roll(10, 7, 50);
+    expect(g.unclaimed).toEqual([]);
+  });
 });
 
 describe('alien collection', () => {
@@ -58,6 +84,10 @@ describe('alien collection', () => {
     expect(speciesForLevel(200)).toBe(19);
     expect(unlockedCount(0)).toBe(1);
     expect(unlockedCount(10)).toBe(2);
+    expect(nextUnlock(0)).toEqual({ species: 1, level: 10, done: 0, of: 10 });
+    expect(nextUnlock(24)).toEqual({ species: 3, level: 30, done: 4, of: 10 });
+    expect(nextUnlock(189)).toEqual({ species: 19, level: 190, done: 9, of: 10 });
+    expect(nextUnlock(190)).toBeNull();
     expect(unlockedCount(200)).toBe(20);
     expect(unlockedBy(10, 9)).toBe(1);
     expect(unlockedBy(10, 10)).toBeNull(); // replaying a cleared boss

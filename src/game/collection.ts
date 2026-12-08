@@ -51,6 +51,15 @@ export function unlockedBy(levelNumber: number, previousMax: number): number | n
   return k < SPECIES.length ? k : null;
 }
 
+/** The next species to discover after clearing up to level `maxLevel`: clear its boss level (`level`), and `done` of
+ *  the `of` levels leading up to it are already cleared. Null once every species is found. */
+export function nextUnlock(maxLevel: number): { species: number; level: number; done: number; of: number } | null {
+  const k = unlockedCount(maxLevel);
+  if (k >= SPECIES.length) return null;
+  const level = k * LEVELS_PER_SPECIES;
+  return { species: k, level, done: Math.max(0, Math.min(LEVELS_PER_SPECIES, maxLevel - (level - LEVELS_PER_SPECIES))), of: LEVELS_PER_SPECIES };
+}
+
 interface Storage { getItem(k: string): string | null; setItem(k: string, v: string): void }
 export const COLLECTION_KEY = 'crystalien.collection.v1';
 
