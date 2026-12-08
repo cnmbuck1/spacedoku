@@ -5,7 +5,7 @@
 import type { Group, PuzzleState } from '../game/state';
 import { colOf, rowOf } from '../puzzle/rules';
 import type { GridGeom } from '../ui/path';
-import { brightenGem, drawAlien, drawCrystal, drawGem, drawSoftMark, drawMissMark, paintBoard8, paintFrame, roundRect, setRenderScale, type AlienMood } from './crystal';
+import { brightenGem, drawAlien, drawCrystal, drawGem, drawSoftMark, drawMissMark, paintBoard8, paintFrame, roundRect, setRenderScale, type AlienLook, type AlienMood } from './crystal';
 import { compartmentImage, gemImage, gemRect, gemsReady } from './gems';
 import { CRYSTALS, THEME, rgba } from './theme';
 
@@ -156,6 +156,9 @@ export class BoardView {
   clearGlow(cell: number) { this.fx = this.fx.filter((f) => !(f.cell === cell && (f.kind === 'hint' || f.kind === 'point'))); }
   playFinish(now = performance.now()) { this.finishStart = now; }
   resetFx() { this.targets = new Set(); this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; this.focus = []; this.clearGuide(); }
+
+  /** The species of alien hiding on this board (the collection), or undefined for Blip. */
+  species: AlienLook | undefined;
 
   /** Rows, columns or colors a hint's reasoning is about: they pulse, then keep a glow until the hint card closes. */
   reason: Group[] = [];
@@ -574,7 +577,7 @@ export class BoardView {
       ({ mood, blink } = this.idleMood(cell, now));
     }
     // drawAlien draws the head above `rimY`, clipped there, so it appears to climb out of the stone.
-    drawAlien(g, cx, cy + s * 0.36 - hop * p, s, rise, blink, mood);
+    drawAlien(g, cx, cy + s * 0.36 - hop * p, s, rise, blink, { ...mood, species: this.species });
   }
 
   /** A short burst of four-point sparkles from the tile's centre. */

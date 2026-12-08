@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { setAnalyticsLevel, toAnalytics } from '../src/platform/analytics';
+import { milestoneEvent, setAnalyticsLevel, toAnalytics } from '../src/platform/analytics';
 
 describe('analytics mapping', () => {
   setAnalyticsLevel({ id: 'c-123', number: 140, n: 9, grade: 4, boss: true });
@@ -26,5 +26,19 @@ describe('analytics mapping', () => {
     setAnalyticsLevel({ id: 'd-30', number: 30, n: 8, grade: 2, boss: false, daily: { day: 30 } });
     expect(toAnalytics({ type: 'daily-solve', day: 30, ms: 90_000, misses: 0, counted: true, streak: 3 })?.params)
       .toMatchObject({ mode: 'daily', size: 8, seconds: 90, counted: 1 });
+  });
+});
+
+describe('funnel events', () => {
+  it('maps the first-time guide, retention days and quit points', () => {
+    expect(toAnalytics({ type: 'guide', stage: 'red', found: 0, misses: 0 })?.name).toBe('tutorial_begin');
+    expect(toAnalytics({ type: 'guide', stage: 'row', found: 1, misses: 0 })).toEqual({ name: 'tutorial_step', params: { step: 'row', found: 1, misses: 0 } });
+    expect(toAnalytics({ type: 'guide-done', ms: 61_000, misses: 1 })?.name).toBe('tutorial_complete');
+    expect(toAnalytics({ type: 'guide-skip', stage: 'green' })?.params).toEqual({ step: 'green' });
+    expect(toAnalytics({ type: 'app-day', day: 7 })?.params).toEqual({ day: 7 });
+    expect(milestoneEvent(7)).toBe('retention_d7');
+    expect(milestoneEvent(30)).toBe('retention_d30');
+    expect(milestoneEvent(5)).toBeNull();
+    expect(toAnalytics({ type: 'leave', screen: 'board', board: 'x', found: 2, misses: 1, ms: 30_000 })?.name).toBe('level_quit');
   });
 });

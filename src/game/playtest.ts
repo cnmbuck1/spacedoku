@@ -13,7 +13,7 @@ export type PlaytestEvent =
   | { type: 'purchase'; id: string; state: string }
   | { type: 'restore'; count: number }
   | { type: 'interstitial'; board: string }
-  | { type: 'setting'; key: 'haptics' | 'sound' | 'music' | 'progress'; on: boolean }
+  | { type: 'setting'; key: 'haptics' | 'sound' | 'music' | 'reminders' | 'progress'; on: boolean }
   | { type: 'retry'; board: string; streakLost?: number }
   | { type: 'restart'; board: string; found: number; streakLost?: number }
   | { type: 'finish'; board: string; ms: number; misses: number; undos: number; hints?: number; streak?: number; continues?: number }
@@ -36,7 +36,14 @@ export type PlaytestEvent =
   | { type: 'guide-skip'; stage: string }
   | { type: 'guide-open'; restarted: boolean }
   | { type: 'guide-tip'; found: number }
-  | { type: 'guide-done'; ms: number; misses: number };
+  | { type: 'guide-done'; ms: number; misses: number }
+  | { type: 'app-day'; day: number }
+  | { type: 'leave'; screen: string; board: string; found: number; misses: number; ms: number }
+  | { type: 'goal'; kind: 'daily' | 'weekly' }
+  | { type: 'unlock'; species: number; name: string }
+  | { type: 'gallery-open'; found: number }
+  | { type: 'goals-open'; done: number }
+  | { type: 'reminders'; on: boolean; granted?: boolean; from: string };
 
 const KEY = 'spacedoku.playtest.v1';
 const MAX = 2000;
