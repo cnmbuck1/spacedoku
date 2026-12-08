@@ -19,6 +19,7 @@ import { parseColorArt } from './rules';
 import sample from './catalog/sample.json';
 import expansion from './catalog/expansion.json';
 import hard from './catalog/hard.json';
+import summit from './catalog/summit.json';
 
 export const BLOCK = 10;
 
@@ -210,15 +211,63 @@ export function orderDeep(pool: readonly PuzzleRecord[], blocks: number, firstLe
   return result;
 }
 
+/** Levels 201–300 (the summit, Chris 2026-12-08): positions 1–9 of every block, mostly Hard and Expert. */
+const SUMMIT_GRADES: Grade[] = [4, 5, 3, 4, 4, 3, 5, 4, 4];
+export const SUMMIT_FIRST = 201;
+
+/**
+ * The summit: `blocks` blocks of ten, each 2 Medium, 5 Hard and 2 Expert boards, then an Expert boss. The bosses
+ * are the hardest Experts in the pool (by how hard they reason), rising block by block, so each boss still tops its
+ * block. Within each grade, boards are handed out easiest first. Pure and deterministic; throws if the pool is short.
+ */
+export function orderSummit(pool: readonly PuzzleRecord[], blocks: number): PuzzleRecord[] {
+  const byScore = (a: PuzzleRecord, b: PuzzleRecord) => a.score - b.score || a.n - b.n || (a.id < b.id ? -1 : 1);
+  const of = (g: Grade, want: number) => {
+    const xs = pool.filter((r) => r.grade === g).sort(byScore);
+    if (xs.length < want) throw new Error(`summit: needs ${want} grade ${g} boards, has ${xs.length}`);
+    return xs.slice(xs.length - want);
+  };
+  const count = (g: Grade) => SUMMIT_GRADES.filter((x) => x === g).length * blocks;
+  const experts = of(EXPERT_GRADE, count(EXPERT_GRADE) + blocks);
+  const bosses = experts.slice(-blocks);
+  const deal: Record<number, PuzzleRecord[]> = { 3: of(3, count(3)), 4: of(4, count(4)), 5: experts.slice(0, -blocks) };
+  const result: PuzzleRecord[] = [];
+  const perms = (xs: PuzzleRecord[]): PuzzleRecord[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])));
+  for (let b = 0; b < blocks; b++) {
+    const boss = bosses[b];
+    // This block's boards of each grade: the next easiest ones.
+    const mine = ([3, 4, 5] as Grade[]).map((g) => deal[g].splice(0, SUMMIT_GRADES.filter((x) => x === g).length));
+    // Order them so as few sizes as possible repeat three in a row.
+    let best: PuzzleRecord[] = [];
+    let bestCost = Infinity;
+    const [p3, p4, p5] = mine.map(perms);
+    for (const a of p3) for (const c of p4) for (const d of p5) {
+      const t = { 3: [...a], 4: [...c], 5: [...d] } as Record<number, PuzzleRecord[]>;
+      const seq = SUMMIT_GRADES.map((g) => t[g].shift()!);
+      const ns = [...result.slice(-2), ...seq, boss].map((r) => r.n);
+      let cost = 0;
+      for (let i = 2; i < ns.length; i++) if (ns[i] === ns[i - 1] && ns[i] === ns[i - 2]) cost += i > 2 && ns[i] === ns[i - 3] ? 3 : 1;
+      if (cost < bestCost) { bestCost = cost; best = seq; if (cost === 0) break; }
+    }
+    result.push(...best, boss);
+  }
+  return result;
+}
+
 /**
  * The whole campaign: pack levels first (never bosses), then the ordered sample up to level 100, then the deep
  * end built from what's left of the sample plus the other catalogs.
  */
-export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], deepPool: readonly PuzzleRecord[] = [], total = 200): CampaignLevel[] {
+export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], deepPool: readonly PuzzleRecord[] = [], total = 200, summitPool: readonly PuzzleRecord[] = []): CampaignLevel[] {
   const climb = orderRecords(records).slice(0, CLIMB_LEVELS - pack.length);
   const rest = orderRecords(records).slice(CLIMB_LEVELS - pack.length);
-  const deepBlocks = Math.floor((total - CLIMB_LEVELS) / BLOCK);
-  const ordered = [...climb, ...(deepBlocks > 0 ? orderDeep([...rest, ...deepPool], deepBlocks) : [])];
+  const deepBlocks = Math.max(0, Math.min(total, SUMMIT_FIRST - 1) - CLIMB_LEVELS) / BLOCK;
+  const summitBlocks = Math.max(0, total - (SUMMIT_FIRST - 1)) / BLOCK;
+  const ordered = [
+    ...climb,
+    ...(deepBlocks > 0 ? orderDeep([...rest, ...deepPool], deepBlocks) : []),
+    ...(summitBlocks > 0 ? orderSummit(summitPool, summitBlocks) : []),
+  ];
   // Unique names from the word lists, in a fixed shuffled order.
   const rand = rng(77);
   const names: string[] = [];
@@ -237,4 +286,6 @@ export const SAMPLE = (sample as { puzzles: PuzzleRecord[] }).puzzles;
 export const EXPANSION = (expansion as { puzzles: PuzzleRecord[] }).puzzles;
 /** Hard and Expert boards authored for the deep end (levels 101–200). */
 export const HARD = (hard as { puzzles: PuzzleRecord[] }).puzzles;
-export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD]);
+/** Medium, Hard and Expert boards authored for the summit (levels 201–300). */
+export const SUMMIT = (summit as { puzzles: PuzzleRecord[] }).puzzles;
+export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 300, SUMMIT);
