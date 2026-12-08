@@ -11,7 +11,7 @@ export type PlaytestEvent =
   | { type: 'purchase'; id: string; state: string }
   | { type: 'restore'; count: number }
   | { type: 'interstitial'; board: string }
-  | { type: 'setting'; key: 'haptics' | 'sound' | 'music'; on: boolean }
+  | { type: 'setting'; key: 'haptics' | 'sound' | 'music' | 'progress'; on: boolean }
   | { type: 'retry'; board: string; streakLost?: number }
   | { type: 'restart'; board: string; found: number; streakLost?: number }
   | { type: 'finish'; board: string; ms: number; misses: number; undos: number; hints?: number; streak?: number; continues?: number }
@@ -29,7 +29,12 @@ export type PlaytestEvent =
   | { type: 'daily-open'; day: number; solved: boolean }
   | { type: 'daily-start'; day: number; board: string }
   | { type: 'daily-solve'; day: number; ms: number; misses: number; counted: boolean; streak: number }
-  | { type: 'daily-share'; day: number; how: string };
+  | { type: 'daily-share'; day: number; how: string }
+  | { type: 'guide'; stage: string; found: number; misses: number }
+  | { type: 'guide-skip'; stage: string }
+  | { type: 'guide-open'; restarted: boolean }
+  | { type: 'guide-tip'; found: number }
+  | { type: 'guide-done'; ms: number; misses: number };
 
 const KEY = 'spacedoku.playtest.v1';
 const MAX = 2000;

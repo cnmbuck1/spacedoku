@@ -6,6 +6,7 @@ import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playt
 import { alienHint, eliminateHint, trickyMarks, type HintKind } from './game/hints';
 import { PraisePolicy, idleNudgeMs } from './game/praise';
 import { lessonStep } from './game/lesson';
+import { FREE_NUDGE_MS, GREEN_ALIEN, GREEN_PAUSE_MS, GUIDE_KEY, GUIDE_LEVEL_ID, GUIDE_TEXT, RED_ALIEN, RULES_BEAT_MS, RULES_MS, guideStage, rowCells, stageTodo, type GuideStage } from './game/guide';
 import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement, type InterstitialAds } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
@@ -22,7 +23,7 @@ import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
 import { formatTime, shareResult } from './game/dailyShare';
 import { shareText } from './platform/share';
 import type { HintCounts } from './game/wallet';
-import { COLORS, colorsOf } from './puzzle/rules';
+import { COLORS, colOf, colorsOf, neighbours8, rowOf } from './puzzle/rules';
 import { BoardView, FINISH_MS, FOUND_MS, MISS_MS } from './render/boardView';
 import { drawAlien } from './render/crystal';
 import { preloadGems } from './render/gems';
@@ -57,6 +58,13 @@ const SETTING_DEFAULTS: Record<Setting, boolean> = { haptics: true, sound: true,
 function setting(k: Setting): boolean {
   try { const v = localStorage.getItem(SETTING_KEYS[k]); return v === null ? SETTING_DEFAULTS[k] : v === 'on'; } catch { return SETTING_DEFAULTS[k]; }
 }
+/** Player progress cleared by Reset progress. Hints, purchases and settings are kept. */
+const PROGRESS_KEYS = [SAVE_KEY, SAVE_NUM_KEY, MAX_LEVEL_KEY, 'crystalien.streak.v1', 'crystalien.daily.v1', 'crystalien.dailyPrompt', GUIDE_KEY];
+/** The level 1 guide has been finished or skipped (or the player was already past level 1 before it existed). */
+function guideDone(): boolean {
+  try { return localStorage.getItem(GUIDE_KEY) === 'done' || maxLevel() >= 1; } catch { return true; }
+}
+function setGuideDone() { try { localStorage.setItem(GUIDE_KEY, 'done'); } catch { /* private mode */ } }
 function savedLevel(): number {
   try {
     const id = localStorage.getItem(SAVE_KEY);
@@ -140,6 +148,15 @@ export class App {
   private nudgedThisAttempt = false;
   private movedThisAttempt = false;
 
+  /** Level 1 first-time guide: on for this attempt, the stage on show, and its timers. */
+  private guideOn = false;
+  private guideStage: GuideStage = 'red';
+  private rulesShown = false;
+  private guideTimers: number[] = [];
+  private guideIdleTimer = 0;
+  /** Show guide was pressed: the next start of level 1 runs the guide even though it's done. */
+  private guideForced = false;
+
   constructor() {
     this.view = new BoardView($<HTMLCanvasElement>('board'));
     this.state = new PuzzleState(LEVELS[0]);
@@ -147,6 +164,7 @@ export class App {
     this.gestures = new BoardGestures(() => this.state, {
       mark: (cell, on) => {
         this.view.play(on ? 'mark' : 'unmark', cell); haptic('select'); sfx(on ? 'mark' : 'unmark'); this.movedThisAttempt = true;
+        if (this.guideOn) this.view.stopGhost();
         this.hintProgress(cell, on);
         if (on) { if (this.gestures.dragging) this.strokeMarks.push(cell); else this.affirm([cell]); }
         this.syncHud(); this.wake();
@@ -230,7 +248,7 @@ export class App {
     $('shopRestore').addEventListener('click', () => this.restore());
     $('setHowto').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openSheet('howtoSheet'); });
     $('adShop').addEventListener('click', () => { $('adCancel').click(); this.openShop(); });
-    for (const id of ['settingsSheet', 'shopSheet', 'howtoSheet']) {
+    for (const id of ['settingsSheet', 'shopSheet', 'howtoSheet', 'resetSheet']) {
       const sheet = $(id);
       sheet.addEventListener('click', (e) => { const t = e.target as Element; if (t === sheet || t.closest('[data-close]')) sheet.hidden = true; });
     }
@@ -263,7 +281,11 @@ export class App {
     this.paintAlienIcon();
     // Any touch anywhere is activity: it hides the nudge and restarts the idle clock.
     $('app').addEventListener('pointerdown', (e) => { if (!(e.target as Element).closest?.('#nudge')) this.activity(); }, { capture: true });
-    $('nudge').addEventListener('click', () => { this.hideNudge(); this.hint('eliminate'); });
+    $('nudge').addEventListener('click', () => { this.hideNudge(); if (this.guideOn) this.freeTip(); else this.hint('eliminate'); });
+    $('guideSkip').addEventListener('click', () => this.skipGuide());
+    $('guideOpen').addEventListener('click', () => this.reopenGuide());
+    $('setReset').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openSheet('resetSheet'); });
+    $('resetYes').addEventListener('click', () => this.resetProgress());
     document.addEventListener('visibilitychange', () => this.activity());
     $('wordmark').addEventListener('click', () => this.wordmarkTap());
     $('ptClose').addEventListener('click', () => { $('playtest').hidden = true; });
@@ -332,8 +354,13 @@ export class App {
     this.praise.reset();
     this.movedThisAttempt = false;
     this.nudgedThisAttempt = false;
-    this.activity();
     this.view.resetFx();
+    this.stopGuideTimers();
+    this.guideOn = !this.dailyLvl && b.id === GUIDE_LEVEL_ID && (this.guideForced || !guideDone());
+    this.guideForced = false;
+    this.guideStage = 'red';
+    this.rulesShown = false;
+    this.activity();
     this.view.setSize(b.n);
     this.swatches.setColors(colorsOf(b.colors));
     this.showResults(false);
@@ -371,6 +398,7 @@ export class App {
       this.float(cell, st.failed ? 'Empty · out of misses' : 'Empty', 'miss');
       haptic('invalid'); sfx('miss');
       this.bump('misses');
+      if (this.guideOn && !st.failed) this.guideHelpNow();
       const m = st.missLog[st.missLog.length - 1];
       logEvent({ type: 'miss', board: st.board.id, cell, at: m.at, gap: m.gap, found: m.found, misses: st.missCount });
       if (st.failed) {
@@ -403,6 +431,13 @@ export class App {
     haptic('levelup'); sfx('clear');
     this.wake();
     const ms = Math.round((st.finishedAt ?? performance.now()) - st.startedAt);
+    if (this.guideOn) {
+      setGuideDone();
+      this.guideOn = false;
+      this.stopGuideTimers();
+      this.view.clearGuide();
+      logEvent({ type: 'guide-done', ms, misses: st.missCount });
+    }
     if (this.dailyLvl) { this.finishDaily(ms); return; }
     $('finishGift').hidden = true; $('finishDailyNote').hidden = true; $('btnShare').hidden = true;
     $('btnNext').className = 'btn btn-primary'; $('btnReplay').hidden = false;
@@ -510,7 +545,16 @@ export class App {
     this.swatches.update(st.foundColors, this.selected);
     $('foundLive').textContent = `Found ${st.foundCount} of ${st.n}`;
 
-    // Inline lesson: one step at a time, moving on when the player does what it asks.
+    $('guideSkip').hidden = !this.guideOn || st.over;
+    $('guideOpen').hidden = this.guideOn || !!this.dailyLvl || st.board.id !== GUIDE_LEVEL_ID || st.complete;
+    if (this.guideOn) this.syncGuide();
+    else this.syncLesson();
+    this.syncRest();
+  }
+
+  /** Inline lesson: one step at a time, moving on when the player does what it asks. */
+  private syncLesson() {
+    const st = this.state;
     const lesson = st.board.lesson;
     const next = lessonStep(st.board, st, this.selected, this.step);
     const hint = $('boardHint');
@@ -527,6 +571,11 @@ export class App {
       ...(hl.cols ?? []).map((c) => ({ type: 'col' as const, index: c - 1 })),
     ]);
     hint.classList.toggle('boss', this.level.boss && this.step === 0);
+    hint.classList.remove('guide');
+  }
+
+  private syncRest() {
+    const st = this.state;
 
     // Gentle cue for a group with no possible alien left (from the visible board only).
     const groups = st.over ? [] : st.emptyGroups();
@@ -586,12 +635,11 @@ export class App {
    * the tiles it rules out get a dashed ring until the player crosses them out, and a forced alien gets a glow for the
    * player to reveal. Nothing is marked for them.
    */
-  private useEliminate() {
+  private useEliminate(free = false) {
     const st = this.state;
     const h = eliminateHint(st);
-    if (!h) { this.wallet.refund('eliminate'); return; }
-    st.hintPointed();
-    this.tl += 'h';
+    if (!h) { if (!free) this.wallet.refund('eliminate'); return; }
+    if (!free) { st.hintPointed(); this.tl += 'h'; }
     const now = performance.now();
     this.view.setTargets(h.cells, now);
     this.hintFocus = h.focus ?? -1;
@@ -603,7 +651,7 @@ export class App {
       ? (n ? ` Cross out the ringed tile${n > 1 ? 's' : ''}, then double-tap the glowing one.` : ' Double-tap it to reveal.')
       : ` Cross out the ${n > 1 ? `${n} ringed tiles` : 'ringed tile'}.`;
     this.lastHintText = h.text + todo;
-    this.showTip('Hint', this.lastHintText);
+    this.showTip(free ? 'Free tip' : 'Hint', this.lastHintText);
   }
   private lastHintText = '';
 
@@ -688,6 +736,154 @@ export class App {
     }
   }
 
+  // ---- level 1 guide ----
+
+  /** Moves the guide on when the player has done what the stage asks, and keeps the stage's highlights current. */
+  private syncGuide() {
+    const st = this.state;
+    const hint = $('boardHint');
+    hint.classList.remove('after', 'boss');
+    hint.classList.add('guide');
+    if (st.over) { this.view.clearGuide(); this.view.setFocus([]); return; }
+    const next = guideStage(st, this.guideStage, this.rulesShown);
+    if (next !== this.guideStage || hint.textContent !== GUIDE_TEXT[next]) this.enterGuide(next);
+    // Rings stay on only the squares still to cross out.
+    if (['row', 'col', 'touch', 'greenClear'].includes(this.guideStage)) this.view.setGuideCells(stageTodo(this.guideStage, st));
+  }
+
+  private enterGuide(stage: GuideStage) {
+    const st = this.state, n = st.n, v = this.view;
+    const changed = stage !== this.guideStage;
+    this.guideStage = stage;
+    this.stopGuideTimers();
+    const hint = $('boardHint');
+    hint.textContent = GUIDE_TEXT[stage];
+    hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash');
+    if (changed) logEvent({ type: 'guide', stage, found: st.foundCount, misses: st.missCount });
+    v.clearGuide();
+    v.setFocus([]);
+    const row = { type: 'row' as const, index: rowOf(RED_ALIEN, n) }, col = { type: 'col' as const, index: colOf(RED_ALIEN, n) };
+    switch (stage) {
+      case 'red':
+        v.setGuidePulse(RED_ALIEN);
+        break;
+      case 'rules': {
+        // After the alien pops out: its row lights, then its column, then the squares touching it.
+        const later = (ms: number, fn: () => void) => this.guideTimers.push(window.setTimeout(() => { if (this.guideStage === 'rules') { fn(); this.wake(); } }, ms));
+        const t0 = 700;
+        later(t0, () => v.setFocus([row]));
+        later(t0 + RULES_BEAT_MS, () => v.setFocus([col]));
+        later(t0 + RULES_BEAT_MS * 2, () => { v.setFocus([]); v.setGuideSpokes(RED_ALIEN); v.setGuideCells(neighbours8(RED_ALIEN, n)); });
+        later(t0 + RULES_MS, () => { this.rulesShown = true; this.syncHud(); });
+        break;
+      }
+      case 'row':
+        v.setFocus([row]);
+        v.setGuideCells(stageTodo('row', st));
+        // A brief ghost swipe shows the move; the player then makes it.
+        this.guideTimers.push(window.setTimeout(() => { if (this.guideStage === 'row') { v.playGhostSwipe([...rowCells(RED_ALIEN, n), RED_ALIEN].sort((a, b) => a - b)); this.wake(); } }, 350));
+        break;
+      case 'col':
+        v.setFocus([col]);
+        v.setGuideCells(stageTodo('col', st));
+        break;
+      case 'touch':
+        v.setGuideSpokes(RED_ALIEN);
+        v.setGuideCells(stageTodo('touch', st));
+        break;
+      case 'green':
+        // Give the player a chance to spot it: the green swatch winks, and the crystal pulses only if they pause.
+        this.swatches.flash(st.board.colors[GREEN_ALIEN]);
+        break;
+      case 'greenClear':
+        v.setFocus([{ type: 'color', index: st.board.colors[GREEN_ALIEN] }]);
+        v.setGuideCells(stageTodo('greenClear', st));
+        break;
+      case 'free':
+        break;
+    }
+    this.guideIdle();
+    this.wake();
+  }
+
+  /** Restarts the guide's pause clock: Green pulses after a pause; after the hand-over, a free nudge. */
+  private guideIdle() {
+    window.clearTimeout(this.guideIdleTimer);
+    if (!this.guideOn) return;
+    if (this.guideStage === 'free') this.hideNudge();
+    const ms = this.guideStage === 'green' ? GREEN_PAUSE_MS : this.guideStage === 'free' ? FREE_NUDGE_MS : 0;
+    if (ms) this.guideIdleTimer = window.setTimeout(() => this.guideHelpNow(), ms);
+  }
+
+  /** The player paused or missed: point at Green, or offer the free nudge after the hand-over. */
+  private guideHelpNow() {
+    const st = this.state;
+    if (!this.guideOn || st.over || document.hidden || !$('home').hidden) return;
+    if (this.guideStage === 'green') { this.view.setGuidePulse(GREEN_ALIEN); this.wake(); return; }
+    if (this.guideStage !== 'free' || !$('tipCard').hidden || eliminateHint(st) === null) return;
+    $('nudgeText').textContent = 'Stuck? Here\'s a free tip for what to look at next.';
+    const act = $('nudgeAct');
+    act.textContent = 'Free tip';
+    act.classList.remove('ad');
+    $('nudge').setAttribute('aria-label', 'Stuck? Tap for a free tip for what to look at next.');
+    $('howto').hidden = true;
+    $('nudge').hidden = false;
+  }
+
+  /** The guide's nudge: a Hint that costs nothing and doesn't count as one. */
+  private freeTip() {
+    if (this.state.over) return;
+    this.gestures.flush();
+    logEvent({ type: 'guide-tip', found: this.state.foundCount });
+    this.useEliminate(true);
+    this.syncHud(); this.wake();
+  }
+
+  private stopGuideTimers() {
+    for (const t of this.guideTimers) window.clearTimeout(t);
+    this.guideTimers = [];
+    window.clearTimeout(this.guideIdleTimer);
+  }
+
+  /** Skip guide: the regular board from here on, now and on every replay. */
+  private skipGuide() {
+    logEvent({ type: 'guide-skip', stage: this.guideStage });
+    setGuideDone();
+    this.guideOn = false;
+    this.stopGuideTimers();
+    this.hideNudge();
+    this.view.clearGuide();
+    this.view.setFocus([]);
+    this.step = 0;
+    $('boardHint').textContent = '';
+    this.syncHud(); this.wake();
+  }
+
+  /** Show guide (level 1 replays): the walkthrough again, on a fresh board if this one is under way. */
+  private reopenGuide() {
+    const st = this.state;
+    const fresh = !this.movedThisAttempt && st.foundCount === 0 && st.missCount === 0 && !st.over;
+    logEvent({ type: 'guide-open', restarted: !fresh });
+    if (fresh) {
+      this.guideOn = true;
+      this.guideStage = 'red';
+      this.rulesShown = false;
+      $('boardHint').textContent = '';
+      this.syncHud(); this.wake();
+      return;
+    }
+    // Same rules as Restart (a restart after a miss ends the streak), then the guide on the new board.
+    this.guideForced = true;
+    $('btnRestart').click();
+  }
+
+  /** Settings > Reset progress: back to level 1 as a new player. Hints, purchases and settings stay. */
+  private resetProgress() {
+    for (const k of PROGRESS_KEYS) { try { localStorage.removeItem(k); } catch { /* blocked */ } }
+    logEvent({ type: 'setting', key: 'progress', on: false });
+    location.reload();
+  }
+
   // ---- idle nudge ----
 
   /** The player did something: hide any nudge and start the idle clock again. */
@@ -695,6 +891,7 @@ export class App {
     this.hideNudge();
     window.clearTimeout(this.idleNudgeTimer);
     this.idleNudgeTimer = window.setTimeout(() => this.nudge(), idleNudgeMs(this.state.n));
+    if (this.guideOn) this.guideIdle();
   }
 
   /**
@@ -702,6 +899,7 @@ export class App {
    * never before the first move of an attempt, while a hint card, sheet or end card is up, or in the background.
    */
   private nudge() {
+    if (this.guideOn) return; // the guide offers its own free nudge instead
     const st = this.state;
     const blocked = st.over || !this.movedThisAttempt || this.nudgedThisAttempt || document.hidden || !$('tipCard').hidden
       || !$('adSheet').hidden || !$('dailySheet').hidden || !$('playtest').hidden || !$('finish').hidden || !$('home').hidden || $('controls').hidden
@@ -714,6 +912,7 @@ export class App {
     const act = $('nudgeAct');
     act.textContent = n > 0 ? `Use a Hint · ${n} left` : '▶ Video for a Hint';
     act.classList.toggle('ad', n <= 0);
+    $('nudgeText').textContent = 'Stuck? A hint can show you what to look for next.';
     $('nudge').setAttribute('aria-label', `Stuck? A hint can show you what to look for next. ${n > 0 ? `Tap to use a Hint, ${n} left.` : 'Tap to watch a short video for a Hint.'}`);
     $('howto').hidden = true;
     $('nudge').hidden = false;

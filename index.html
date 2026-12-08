@@ -28,7 +28,7 @@
     <span class="sr-only" id="foundLive" aria-live="polite"></span>
 
     <div class="board-title">
-      <span class="board-name"><span id="boardName">1 · First Light</span> <span class="board-size" id="boardSize">6×6</span> <span class="board-tag" id="boardTag" hidden>BOSS · HARDER</span></span>
+      <span class="board-name"><span id="boardName">1 · First Light</span> <span class="board-size" id="boardSize">6×6</span> <span class="board-tag" id="boardTag" hidden>BOSS · HARDER</span><button class="guide-chip" id="guideSkip" type="button" hidden>Skip guide</button><button class="guide-chip" id="guideOpen" type="button" hidden>Show guide</button></span>
       <span class="board-hint" id="boardHint"></span>
       <div class="tip-card" id="tipCard" role="status" aria-live="polite" hidden>
         <span class="tip-kicker" id="tipKicker">Hint</span>
@@ -52,7 +52,7 @@
     </div>
     <button class="nudge" id="nudge" type="button" hidden>
       <canvas id="nudgeAlien" class="praise-alien" aria-hidden="true"></canvas>
-      <span class="nudge-text">Stuck? A hint can show you what to look for next.</span>
+      <span class="nudge-text" id="nudgeText">Stuck? A hint can show you what to look for next.</span>
       <span class="nudge-act" id="nudgeAct">Use a Hint</span>
     </button>
     <p class="rule" id="status" aria-live="polite">One alien per row, column and color. Aliens never touch.</p>
@@ -153,7 +153,18 @@
         <button class="btn btn-secondary btn-small" id="setRestore">RESTORE PURCHASES</button>
         <p class="menu-label">Help</p>
         <button class="btn btn-secondary btn-small" id="setHowto">HOW TO PLAY</button>
+        <p class="menu-label">Progress</p>
+        <button class="btn btn-ghost btn-small reset-btn" id="setReset">Reset progress</button>
         <p class="sheet-note menu-foot" id="setVersion">Crystalien</p>
+      </div>
+    </div>
+
+    <div class="sheet" id="resetSheet" hidden>
+      <div class="sheet-card menu-sheet" role="alertdialog" aria-labelledby="resetTitle" aria-describedby="resetNote">
+        <h2 id="resetTitle">Start over as a new player?</h2>
+        <p class="sheet-note" id="resetNote">This takes you back to level 1 with the first-time guide and clears your level streak, Daily Puzzle streak and calendar. Your Hints, Reveals, purchases and settings stay. This can't be undone.</p>
+        <button class="btn btn-primary reset-confirm" id="resetYes">RESET PROGRESS</button>
+        <button class="btn btn-ghost" id="resetNo" data-close>Cancel</button>
       </div>
     </div>
 
