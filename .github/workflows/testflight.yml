@@ -10,7 +10,9 @@
 #                                With it the build sends anonymous play analytics; without it analytics stay off.
 #
 # Signing is automatic: Xcode uses the API key to create or fetch the distribution certificate and profile,
-# so no certificate or profile secrets are needed. The build number is the workflow run number plus
+# so no certificate or profile secrets are needed. The archive step also needs a development certificate; a fresh
+# runner has none, and Xcode used to make a new one every run until Apple's limit stopped the build. Now
+# tools/ci/devcert.mjs makes one through the API into a temporary keychain and revokes it when the run ends. The build number is the workflow run number plus
 # BUILD_OFFSET, so every upload gets a new, higher number.
 name: TestFlight
 
@@ -71,6 +73,12 @@ jobs:
           printf '%s\n' "$API_KEY" > "$KEY_PATH"
           echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
 
+      - name: Development certificate for this run
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: node tools/ci/devcert.mjs create
+
       - name: Archive
         env:
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -108,6 +116,13 @@ jobs:
             -authenticationKeyPath "$KEY_PATH" \
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID"
+
+      - name: Revoke this run's development certificate
+        if: always()
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: if [ -f "$KEY_PATH" ]; then node tools/ci/devcert.mjs revoke; fi
 
       - name: Remove API key
         if: always()
