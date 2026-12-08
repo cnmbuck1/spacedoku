@@ -15,8 +15,6 @@
       <button class="pill menu-btn" id="menuBtn" aria-label="Main menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
       <canvas id="wordmark" class="wordmark" role="img" aria-label="Crystalien"></canvas>
       <div class="hud-pills">
-        <button class="pill daily-btn" id="dailyBtn" aria-label="Daily puzzle"><svg class="cal-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><b id="dailyCount" hidden>0</b><i class="daily-dot" id="dailyDot" hidden></i></button>
-        <div class="pill streak" id="streakPill" hidden><svg class="shard" viewBox="0 0 16 20" aria-hidden="true"><path d="M8 0.8 14.6 7.2 8 19.2 1.4 7.2Z" fill="url(#shardFill)"/><path d="M1.4 7.2h13.2M8 0.8 5.2 7.2 8 19.2 10.8 7.2Z" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="0.8"/></svg><b id="streakCount">0</b></div>
         <div class="pill misses" id="misses" role="img" aria-live="polite" aria-label="Misses: 0 of 3"></div>
       </div>
     </header>
@@ -138,7 +136,7 @@
         <div class="home-main">
           <p class="home-level" id="homeLevel">Level 1 · First Light</p>
           <button class="btn btn-primary" id="homePlay">PLAY</button>
-          <button class="btn btn-secondary" id="homeDaily">DAILY PUZZLE</button>
+          <button class="btn btn-secondary daily-home-btn" id="homeDaily">DAILY PUZZLE<i class="daily-dot" id="dailyDot" hidden></i></button>
           <p class="home-daily" id="homeDailyNote"></p>
         </div>
         <div class="home-row home-meta" role="group" aria-label="Goals and aliens">
@@ -178,6 +176,7 @@
       <div class="sheet-card menu-sheet" role="dialog" aria-labelledby="goalsTitle">
         <button class="daily-close" data-close aria-label="Close">×</button>
         <h2 id="goalsTitle">Goals</h2>
+        <button class="btn btn-primary goals-claim" id="goalsClaim" hidden>CLAIM</button>
         <p class="menu-label">Today <span class="goal-reward" id="goalsDayReward">All 3: +1 Hint</span></p>
         <div class="goal-list" id="goalsToday"></div>
         <p class="menu-label">This week <span class="goal-reward" id="goalsWeekReward">+1 Reveal</span></p>
@@ -191,6 +190,10 @@
         <button class="daily-close" data-close aria-label="Close">×</button>
         <h2 id="galleryTitle">Aliens</h2>
         <p class="sheet-note" id="galleryNote">Every boss you clear discovers a new alien.</p>
+        <div class="next-unlock" id="galleryNext">
+          <canvas class="next-unlock-ico" id="galleryNextIco" aria-hidden="true"></canvas>
+          <div class="next-unlock-text"><small>Next alien</small><b id="galleryNextText">Clear level 10</b><span class="goal-bar"><i id="galleryNextBar"></i></span><span class="next-unlock-sub" id="galleryNextSub">0 of 10 levels</span></div>
+        </div>
         <div class="gallery" id="galleryGrid"></div>
       </div>
     </div>

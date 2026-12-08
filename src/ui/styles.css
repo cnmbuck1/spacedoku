@@ -569,3 +569,28 @@ button { font: inherit; color: inherit; }
 .btn-showme { grid-column: span 2; flex-direction: row; gap: 8px; font-size: 14px; }
 .btn-showme.nudged { animation: hintPulse 1.6s ease-in-out infinite; }
 .hint-count.free { font-size: 10px; letter-spacing: 0.06em; color: #06242A; }
+
+/* ---- Header polish (Chris, 2026-12-08): menu, wordmark, misses only. The wordmark sits centred between equal sides. ---- */
+.hud-top { display: grid; grid-template-columns: 1fr auto 1fr; }
+.hud-top > .menu-btn { justify-self: start; }
+.hud-top > .wordmark { justify-self: center; width: 200px; max-width: 200px; }
+.hud-top > .hud-pills { justify-self: end; }
+@media (max-height: 700px), (max-width: 380px) { .hud-top > .wordmark { width: 180px; } }
+
+/* The Daily Puzzle reminder lives on the main menu now: a dot on the button until today's puzzle is solved. */
+.daily-home-btn { position: relative; }
+.daily-home-btn .daily-dot { top: -4px; right: -4px; width: 12px; height: 12px; }
+.daily-home-btn .daily-dot[hidden] { display: none; }
+.home-daily .ready { color: #8AF0FA; }
+/* Goals: rewards wait to be claimed. */
+.goals-claim { margin: 2px 0 4px; }
+.goals-claim[hidden] { display: none; }
+.goal-reward.ready { color: #FFB547; font-weight: 800; }
+/* Aliens: the next discovery and progress toward it. */
+.next-unlock { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 2px 0 10px; border-radius: 12px; border: 1px solid rgba(155,123,255,0.55); background: linear-gradient(180deg, rgba(30,30,58,0.92), rgba(20,26,44,0.92)); }
+.next-unlock-ico { width: 40px; height: 40px; flex: none; }
+.next-unlock-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.next-unlock-text small { color: var(--dim); font-size: 10.5px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; }
+.next-unlock-text b { font-size: 15px; color: var(--text); }
+.next-unlock-text .goal-bar i { background: var(--streak); }
+.next-unlock-sub { color: #C9B8FF; font-size: 12px; font-weight: 700; }
