@@ -1,12 +1,19 @@
 // Playtest record, kept on the device (localStorage). Answers the playtest questions: are misses accidental
 // double-taps or guesses, and do players choose Next Puzzle after finishing a board?
 
+import { track } from '../platform/analytics';
+
 export type PlaytestEvent =
   | { type: 'start'; board: string }
   | { type: 'found'; board: string; cell: number; at: number }
   | { type: 'miss'; board: string; cell: number; at: number; gap: number; found: number; misses: number }
   | { type: 'clear-by-double-tap'; board: string; cell: number }
   | { type: 'fail'; board: string; ms: number; found: number }
+  | { type: 'menu'; from: 'finish' | 'fail' | 'game'; board: string; afterMs?: number }
+  | { type: 'purchase'; id: string; state: string }
+  | { type: 'restore'; count: number }
+  | { type: 'interstitial'; board: string }
+  | { type: 'setting'; key: 'haptics' | 'sound' | 'music' | 'reminders' | 'progress'; on: boolean }
   | { type: 'retry'; board: string; streakLost?: number }
   | { type: 'restart'; board: string; found: number; streakLost?: number }
   | { type: 'finish'; board: string; ms: number; misses: number; undos: number; hints?: number; streak?: number; continues?: number }
@@ -24,7 +31,20 @@ export type PlaytestEvent =
   | { type: 'daily-open'; day: number; solved: boolean }
   | { type: 'daily-start'; day: number; board: string }
   | { type: 'daily-solve'; day: number; ms: number; misses: number; counted: boolean; streak: number }
-  | { type: 'daily-share'; day: number; how: string };
+  | { type: 'daily-share'; day: number; how: string }
+  | { type: 'guide'; stage: string; found: number; misses: number }
+  | { type: 'guide-skip'; stage: string }
+  | { type: 'guide-open'; restarted: boolean }
+  | { type: 'guide-tip'; found: number }
+  | { type: 'guide-done'; ms: number; misses: number }
+  | { type: 'app-day'; day: number }
+  | { type: 'leave'; screen: string; board: string; found: number; misses: number; ms: number }
+  | { type: 'goal'; kind: 'daily' | 'weekly' }
+  | { type: 'goal-claim'; kind: 'daily' | 'weekly' }
+  | { type: 'unlock'; species: number; name: string }
+  | { type: 'gallery-open'; found: number }
+  | { type: 'goals-open'; done: number }
+  | { type: 'reminders'; on: boolean; granted?: boolean; from: string };
 
 const KEY = 'spacedoku.playtest.v1';
 const MAX = 2000;
@@ -37,6 +57,7 @@ export function logEvent(e: PlaytestEvent) {
   const all = load();
   all.push({ ...e, t: new Date().toISOString() });
   try { localStorage.setItem(KEY, JSON.stringify(all.slice(-MAX))); } catch { /* storage full or blocked */ }
+  track(e);
 }
 
 export function playtestLog() { return load(); }

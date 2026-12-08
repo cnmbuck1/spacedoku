@@ -64,14 +64,34 @@ describe('day numbers', () => {
 });
 
 describe('daily progress', () => {
-  it('counts days in a row, breaks on a missed day, and keeps the best', () => {
+  it('counts days in a row, breaks on two missed days, and keeps the best', () => {
     const p = new DailyProgress(mem());
     expect(p.solve(10, result())!.streak).toBe(1);
     expect(p.solve(11, result())!.streak).toBe(2);
     expect(p.streak(12)).toBe(2); // today not solved yet: the streak still stands
-    expect(p.streak(13)).toBe(0); // a whole day missed
-    expect(p.solve(13, result())!.streak).toBe(1);
+    expect(p.streak(14)).toBe(0); // two whole days missed
+    expect(p.solve(14, result())!.streak).toBe(1);
     expect(p.best).toBe(2);
+  });
+
+  it('forgives one missed day a week (streak freeze)', () => {
+    const p = new DailyProgress(mem());
+    for (const d of [10, 11]) p.solve(d, result());
+    expect(p.endsTonight(12)).toBe(false); // a freeze would cover today
+    expect(p.streak(13)).toBe(2); // day 12 missed, frozen
+    expect(p.frozenDays(13)).toEqual([12]);
+    expect(p.freezeReady(13)).toBe(false);
+    expect(p.endsTonight(13)).toBe(true); // yesterday used the freeze
+    expect(p.solve(13, result())!.streak).toBe(3); // frozen days don't count
+    for (const d of [14, 15, 16, 17, 18]) p.solve(d, result());
+    expect(p.streak(18)).toBe(8);
+    expect(p.freezeReady(19)).toBe(true); // a week since the last freeze
+    // Another miss within a week of a freeze ends it.
+    const q = new DailyProgress(mem());
+    for (const d of [1, 2, 4, 5]) q.solve(d, result()); // 3 frozen
+    expect(q.streak(6)).toBe(4);
+    expect(q.streak(7)).toBe(0); // day 6 missed too, only 3 days after the last freeze
+    expect(q.solve(7, result())!.streak).toBe(1);
   });
 
   it('records a day once; a replay changes nothing', () => {

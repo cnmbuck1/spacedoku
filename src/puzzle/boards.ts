@@ -19,6 +19,8 @@ export type LessonGoal =
 
 export interface LessonStep {
   text: string;
+  /** Rows or columns (1-based) to light up on the board while this step shows, so the player sees where it applies. */
+  highlight?: { rows?: number[]; cols?: number[] };
   /** Omitted on the last step, which stays up until the board is finished. */
   until?: LessonGoal;
 }
@@ -56,12 +58,10 @@ export const LEVELS: Level[] = [
     n: 6,
     seed: 12,
     goal: 'A color with one crystal gives the first reveal. Crossing out its row, column, color and the crystals touching it leaves one crystal for the next color.',
+    // The first-time walkthrough lives in src/game/guide.ts. Replays open on this regular board, with Show guide to
+    // bring the walkthrough back.
     lesson: [
-      { text: 'Red has only one crystal. Double-tap it to reveal its alien.', until: { find: [1, 3] } },
-      { text: 'Aliens never share a row, column or color, and never touch. Tap or drag to cross out the rest of row 1, column 3 and the crystals touching the alien.', until: { crossOut: [1, 3] } },
-      { text: "Now Green has just one crystal left that isn't crossed out. Double-tap it.", until: { find: [2, 5] } },
-      { text: 'Cross out its row, column, the rest of Green and the crystals touching it.', until: { crossOut: [2, 5] } },
-      { text: 'Keep going: find a color with one open crystal, reveal it, cross out.' },
+      { text: 'Find a color with just one open crystal. Double-tap it to find its alien.' },
     ],
     colors: parseColorArt([
       'WWRGGG',
@@ -241,7 +241,11 @@ export const LEVELS: Level[] = [
     seed: 62,
     goal: 'Two colors that fit inside the same two rows use both rows up.',
     lesson: [
-      { text: 'Find two colors that fit inside the same two rows. Their two aliens use up both rows.', until: { found: 1 } },
+      {
+        text: 'If two colors can only place aliens in these two rows, cross out all other colors in those rows.',
+        highlight: { rows: [4, 5] }, // Orange and Teal both sit only in rows 4 and 5
+        until: { found: 1 },
+      },
       { text: 'Pairs, single-line colors, touching crystals and last crystals all work together now.' },
     ],
     colors: parseColorArt([

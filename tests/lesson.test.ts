@@ -7,37 +7,11 @@ import { LEVELS } from '../src/puzzle/boards';
 
 const cell = (n: number, r: number, c: number) => (r - 1) * n + (c - 1);
 
-describe('level 1 lesson', () => {
-  const lv = LEVELS[0];
-  const at = (r: number, c: number) => cell(6, r, c);
-
-  it('walks reveal, cross out (row, column and neighbours), reveal, cross out, then lets go', () => {
-    const s = new PuzzleState(lv, () => 0);
-    let step = lessonStep(lv, s, -1, 0);
-    expect(step).toBe(0);
-    s.reveal(at(1, 3));
-    step = lessonStep(lv, s, -1, step);
-    expect(step).toBe(1);
-    for (const c of [1, 2, 4, 5, 6]) s.toggleMark(at(1, c));
-    for (let r = 2; r <= 6; r++) s.toggleMark(at(r, 3));
-    expect(lessonStep(lv, s, -1, step)).toBe(1); // the neighbours in row 2 are still open
-    s.toggleMark(at(2, 2)); s.toggleMark(at(2, 4));
-    step = lessonStep(lv, s, -1, step);
-    expect(step).toBe(2);
-    s.reveal(at(2, 5));
-    step = lessonStep(lv, s, -1, step);
-    expect(step).toBe(3);
-    expect(lv.lesson[step].text).toMatch(/neighbou|touching/);
-  });
-
-  it('skips a step the player has already passed, and never goes back on Undo', () => {
-    const s = new PuzzleState(lv, () => 0);
-    s.reveal(at(1, 3));
-    s.reveal(at(2, 5)); // found Green without crossing out first
-    const step = lessonStep(lv, s, -1, 0);
-    expect(step).toBe(3);
-    s.undo();
-    expect(lessonStep(lv, s, -1, step)).toBe(3);
+describe('level 1 regular board', () => {
+  it('has one line that lets the player play (the walkthrough is in tests/guide.test.ts)', () => {
+    const lv = LEVELS[0];
+    expect(lv.lesson).toHaveLength(1);
+    expect(lessonStep(lv, new PuzzleState(lv, () => 0), -1, 0)).toBe(0);
   });
 });
 

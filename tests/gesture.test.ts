@@ -153,3 +153,69 @@ describe('double-tap reveals', () => {
     expect(state.marks[20]).toBe(false);
   });
 });
+
+describe('swipe to unmark (Chris, 2026-12-07)', () => {
+  it('a swipe that starts on an X erases, fixed to the end, and one Undo restores it', () => {
+    drag([6, 7, 8, 9, 10, 11]);
+    expect([6, 7, 8, 9, 10, 11].every((c) => state.marks[c])).toBe(true);
+    // Back over a subset, crossing an open tile (12) on the way: erase only, never mark.
+    drag([10, 9, 8, 12]);
+    expect([6, 7, 11].every((c) => state.marks[c])).toBe(true);
+    expect([8, 9, 10, 12].some((c) => state.marks[c])).toBe(false);
+    state.undo();
+    expect([6, 7, 8, 9, 10, 11].every((c) => state.marks[c])).toBe(true);
+    expect(state.marks[12]).toBe(false);
+  });
+
+  it('a swipe that starts on an open tile marks, passing over X\'s without clearing them', () => {
+    tap(8); wait(DOUBLE_TAP_MS + 10);
+    drag([7, 8, 9]);
+    expect([7, 8, 9].every((c) => state.marks[c])).toBe(true);
+  });
+
+  it('erasing leaves revealed aliens and hint X\'s alone', () => {
+    state.hintMarks([13]);
+    drag([12, 13, 14]); // marks 12 and 14; 13 already a hint X
+    drag([12, 13, 14]); // starts on the player's X: erase
+    expect(state.marks[12]).toBe(false);
+    expect(state.marks[13]).toBe(true);
+    expect(state.marks[14]).toBe(false);
+  });
+
+  it('a swipe started on a hint X marks, never erases', () => {
+    state.hintMarks([13]);
+    drag([13, 14]);
+    expect(state.marks[14]).toBe(true);
+  });
+
+  it('on a heavily marked 9×9, one Undo restores every mark a single swipe erased (Chris, 2026-12-07)', () => {
+    const nine = BOARDS.find((b) => b.n === 9)!;
+    state = new PuzzleState(nine, () => now);
+    const N = 9;
+    // Mark every non-alien tile in rows 1–6 with row swipes: ~45 X's, a partly solved board.
+    for (let r = 0; r < 6; r++) {
+      const row = Array.from({ length: N }, (_, c) => r * N + c).filter((k) => !nine.creatures.includes(k));
+      drag(row);
+    }
+    const before = state.marks.slice();
+    const marked = before.filter(Boolean).length;
+    expect(marked).toBeGreaterThan(40);
+    // One long zig-zag swipe back across three rows, starting on an X: erase only.
+    const path = [0, 1, 2, 3, 4, 5, 6, 7, 8, 17, 16, 15, 14, 13, 12, 11, 10, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26]
+      .filter((k) => before[k]);
+    drag(path);
+    expect(path.every((k) => !state.marks[k])).toBe(true);
+    expect(state.marks.filter(Boolean).length).toBe(marked - path.length);
+    state.undo();
+    expect(state.marks).toEqual(before);
+  });
+
+  it('a tap then a swipe from the same tile acts on the tile as it was before the tap', () => {
+    tap(20); wait(DOUBLE_TAP_MS + 10); // 20 has an X
+    tap(20); wait(100);                 // a tap to clear it is pending...
+    drag([20, 21]);                     // ...but the finger swipes instead: erase from an X
+    expect(state.marks[20]).toBe(false);
+    state.undo();
+    expect(state.marks[20]).toBe(true);
+  });
+});

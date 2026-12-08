@@ -142,6 +142,21 @@ export function drawMark(g: CanvasRenderingContext2D, x: number, y: number, s: n
   g.restore();
 }
 
+/**
+ * The board's X on an eliminated tile: thinner and softer than the bold X, so open crystals stand out, but still a
+ * clear X on a phone (a dark hairline keeps it readable on white quartz).
+ */
+export function drawSoftMark(g: CanvasRenderingContext2D, x: number, y: number, s: number, scale = 1, alpha = 1) {
+  const cx = x + s / 2, cy = y + s / 2, d = s * 0.2 * scale;
+  g.save();
+  g.globalAlpha = alpha;
+  g.lineCap = 'round';
+  const path = () => { g.beginPath(); g.moveTo(cx - d, cy - d); g.lineTo(cx + d, cy + d); g.moveTo(cx + d, cy - d); g.lineTo(cx - d, cy + d); };
+  g.strokeStyle = 'rgba(6,10,18,0.55)'; g.lineWidth = Math.max(2.2, s * 0.085); path(); g.stroke();
+  g.strokeStyle = 'rgba(232,240,250,0.8)'; g.lineWidth = Math.max(1.2, s * 0.042); path(); g.stroke();
+  g.restore();
+}
+
 /** A tile a reveal opened and found empty: a small hollow ring under the X. */
 export function drawEmptyRing(g: CanvasRenderingContext2D, x: number, y: number, s: number) {
   g.save();
@@ -174,10 +189,28 @@ export interface AlienMood {
   waveAngle?: number;
   /** A happy closed-eye smile instead of the open eye, 0..1. */
   smile?: number;
+  /** Which alien (the collection's species look). Omitted: Blip, the original green one-eyed alien. */
+  species?: AlienLook;
+}
+
+/** How a species of alien looks: body colors, eyes, antennae and extras. All drawn in code (original art). */
+export interface AlienLook {
+  /** Highlight, body and shade colors. */
+  body: [string, string, string];
+  eyes: 1 | 2 | 3;
+  antenna: 'bobble' | 'single' | 'horns' | 'none' | 'curl' | 'stalks';
+  /** Antenna tip color. */
+  tip?: string;
+  ears?: boolean;
+  spots?: boolean;
+  /** Head width relative to Blip's (1). */
+  wide?: number;
+  /** Cheek blush color. */
+  blush?: string;
 }
 
 export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number, s: number, rise: number, blink = 0, mood: AlienMood = {}) {
-  const wiggle = mood.wiggle ?? 0, startle = mood.startle ?? 0, look = mood.look ?? 0, squash = mood.squash ?? 1;
+  const wiggle = mood.wiggle ?? 0, startle = mood.startle ?? 0, look0 = mood.look ?? 0, squash = mood.squash ?? 1;
   const smile = mood.smile ?? 0, wave = mood.wave ?? 0;
   if (rise <= 0) return;
   const hr = s * 0.3; // head radius
@@ -187,34 +220,74 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
   g.beginPath(); g.rect(cx - s * 2, rimY - s * 3, s * 4, s * 3 + 0.5); g.clip();
   // Squash, stretch and tilt about the point where the body meets the rim.
   g.translate(cx, rimY); g.rotate(mood.tilt ?? 0); g.scale(1 / Math.sqrt(squash), squash); g.translate(-cx, -rimY);
-  // Antennae.
-  g.strokeStyle = THEME.alienShade; g.lineWidth = Math.max(1.2, s * 0.045); g.lineCap = 'round';
-  for (const side of [-1, 1]) {
-    const tx = cx + side * hr * (0.6 + 0.12 * startle) + wiggle * hr * 0.42, ty = headY - hr * (1.35 + 0.15 * startle) + Math.abs(wiggle) * hr * 0.1;
-    g.beginPath(); g.moveTo(cx + side * hr * 0.35, headY - hr * 0.8); g.lineTo(tx, ty); g.stroke();
-    g.fillStyle = '#E8FF8A';
-    g.beginPath(); g.arc(tx, ty - hr * 0.03, s * 0.05, 0, Math.PI * 2); g.fill();
+  const look = mood.species;
+  const [cLight, cMid, cShade] = look?.body ?? ['#D8FFE2', THEME.alien, THEME.alienShade];
+  const hw = hr * 1.08 * (look?.wide ?? 1);
+  // Antennae (Blip: two with bobbles).
+  const kind = look?.antenna ?? 'bobble';
+  g.strokeStyle = cShade; g.lineWidth = Math.max(1.2, s * 0.045); g.lineCap = 'round'; g.lineJoin = 'round';
+  const tip = look?.tip ?? '#E8FF8A';
+  if (kind === 'bobble' || kind === 'stalks') {
+    for (const side of [-1, 1]) {
+      const reach = kind === 'stalks' ? 1.75 : 1.35;
+      const tx = cx + side * hr * (0.6 + 0.12 * startle) + wiggle * hr * 0.42, ty = headY - hr * (reach + 0.15 * startle) + Math.abs(wiggle) * hr * 0.1;
+      g.beginPath(); g.moveTo(cx + side * hr * 0.35, headY - hr * 0.8); g.lineTo(tx, ty); g.stroke();
+      g.fillStyle = tip;
+      g.beginPath(); g.arc(tx, ty - hr * 0.03, s * (kind === 'stalks' ? 0.065 : 0.05), 0, Math.PI * 2); g.fill();
+      if (kind === 'stalks') { g.fillStyle = '#16233A'; g.beginPath(); g.arc(tx, ty - hr * 0.03, s * 0.028, 0, Math.PI * 2); g.fill(); }
+    }
+  } else if (kind === 'single' || kind === 'curl') {
+    const tx = cx + wiggle * hr * 0.5, ty = headY - hr * (1.5 + 0.15 * startle);
+    g.beginPath(); g.moveTo(cx, headY - hr * 0.9);
+    if (kind === 'curl') g.quadraticCurveTo(cx + hr * 0.7 + wiggle * hr * 0.3, headY - hr * 1.3, tx, ty);
+    else g.lineTo(tx, ty);
+    g.stroke();
+    g.fillStyle = tip;
+    if (kind === 'curl') { g.beginPath(); g.arc(tx - hr * 0.12, ty, hr * 0.16, 0, Math.PI * 2); g.fill(); }
+    else { g.beginPath(); g.arc(tx, ty - hr * 0.03, s * 0.06, 0, Math.PI * 2); g.fill(); }
+  } else if (kind === 'horns') {
+    g.fillStyle = tip;
+    for (const side of [-1, 1]) {
+      const bx = cx + side * hr * 0.5, by = headY - hr * 0.78;
+      g.beginPath(); g.moveTo(bx - side * hr * 0.2, by + hr * 0.1); g.lineTo(bx + side * hr * (0.25 + wiggle * 0.1 * side), by - hr * (0.55 + 0.1 * startle)); g.lineTo(bx + side * hr * 0.2, by + hr * 0.12); g.closePath(); g.fill();
+    }
+  }
+  // Ears: small points on each side.
+  if (look?.ears) {
+    g.fillStyle = cMid;
+    for (const side of [-1, 1]) {
+      g.beginPath(); g.moveTo(cx + side * hw * 0.8, headY - hr * 0.35); g.lineTo(cx + side * hw * 1.32, headY - hr * 0.62 + wiggle * hr * 0.1); g.lineTo(cx + side * hw * 0.92, headY + hr * 0.12); g.closePath(); g.fill();
+    }
   }
   // Head.
   const head = g.createRadialGradient(cx - hr * 0.35, headY - hr * 0.45, hr * 0.1, cx, headY, hr * 1.1);
-  head.addColorStop(0, '#D8FFE2'); head.addColorStop(0.55, THEME.alien); head.addColorStop(1, THEME.alienShade);
+  head.addColorStop(0, cLight); head.addColorStop(0.55, cMid); head.addColorStop(1, cShade);
   g.fillStyle = head;
-  g.beginPath(); g.ellipse(cx, headY, hr * 1.08, hr, 0, 0, Math.PI * 2); g.fill();
-  // Eye.
-  const ey = headY - hr * 0.05, er = hr * 0.48 * (1 + 0.22 * startle);
-  if (smile > 0.5) {
-    // Happy closed eye: an upturned arc.
-    g.strokeStyle = '#16233A'; g.lineWidth = Math.max(1.4, er * 0.28); g.lineCap = 'round';
-    g.beginPath(); g.arc(cx, ey + er * 0.35, er * 0.62, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
-  } else {
-    g.fillStyle = '#FFFFFF';
-    g.beginPath(); g.ellipse(cx, ey, er, er * Math.max(0.08, 1 - blink), 0, 0, Math.PI * 2); g.fill();
-    if (blink < 0.7) {
-      const px = cx + er * (0.12 * (1 - startle) + 0.38 * look), py = ey + er * 0.08 * (1 - startle);
-      g.fillStyle = '#16233A';
-      g.beginPath(); g.arc(px, py, er * 0.55 * (1 - 0.4 * startle), 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(cx, headY, hw, hr, 0, 0, Math.PI * 2); g.fill();
+  if (look?.spots) {
+    g.fillStyle = cShade; g.globalAlpha = 0.55;
+    for (const [dx, dy, r] of [[-0.55, -0.55, 0.13], [0.5, -0.62, 0.1], [0.72, -0.2, 0.08]] as const) { g.beginPath(); g.arc(cx + dx * hw, headY + dy * hr, r * hr, 0, Math.PI * 2); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  // Eyes: Blip has one big eye; other species have two or three smaller ones.
+  const eyeCount = look?.eyes ?? 1;
+  const eyeSpots: [number, number, number][] = eyeCount === 1 ? [[0, -0.05, 0.48]] : eyeCount === 2 ? [[-0.36, -0.05, 0.3], [0.36, -0.05, 0.3]] : [[-0.42, 0.02, 0.24], [0.42, 0.02, 0.24], [0, -0.36, 0.27]];
+  for (const [dx, dy, rr] of eyeSpots) {
+    const ex = cx + dx * hw, ey = headY + dy * hr, er = hr * rr * (1 + 0.22 * startle);
+    if (smile > 0.5) {
+      // Happy closed eye: an upturned arc.
+      g.strokeStyle = '#16233A'; g.lineWidth = Math.max(1.2, er * 0.28); g.lineCap = 'round';
+      g.beginPath(); g.arc(ex, ey + er * 0.35, er * 0.62, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+    } else {
       g.fillStyle = '#FFFFFF';
-      g.beginPath(); g.arc(px + er * 0.18, py - er * 0.26, er * 0.18, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(ex, ey, er, er * Math.max(0.08, 1 - blink), 0, 0, Math.PI * 2); g.fill();
+      if (blink < 0.7) {
+        const px = ex + er * (0.12 * (1 - startle) + 0.38 * look0), py = ey + er * 0.08 * (1 - startle);
+        g.fillStyle = '#16233A';
+        g.beginPath(); g.arc(px, py, er * 0.55 * (1 - 0.4 * startle), 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#FFFFFF';
+        g.beginPath(); g.arc(px + er * 0.18, py - er * 0.26, er * 0.18, 0, Math.PI * 2); g.fill();
+      }
     }
   }
   // Mouth: a small smile, wider when happy, an "o" when startled.
@@ -222,20 +295,20 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
   if (startle > 0.35) { g.fillStyle = 'rgba(22,35,58,0.8)'; g.beginPath(); g.ellipse(cx, headY + hr * 0.62, hr * 0.1, hr * 0.13 * startle, 0, 0, Math.PI * 2); g.fill(); }
   else { const w = hr * (0.18 + 0.14 * smile); g.beginPath(); g.arc(cx, headY + hr * 0.5, w, Math.PI * 0.2, Math.PI * 0.8); g.stroke(); }
   // Cheeks.
-  g.fillStyle = 'rgba(255,140,170,0.35)';
-  for (const side of [-1, 1]) { g.beginPath(); g.arc(cx + side * hr * 0.68, headY + hr * 0.4, hr * 0.14, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = look?.blush ?? 'rgba(255,140,170,0.35)';
+  for (const side of [-1, 1]) { g.beginPath(); g.arc(cx + side * hw * 0.63, headY + hr * 0.4, hr * 0.14, 0, Math.PI * 2); g.fill(); }
   g.restore();
   // Hands on the rim (drawn unclipped, over the pod's edge). The right one can come up and wave.
   if (rise > 0.45) {
-    g.fillStyle = THEME.alien;
-    g.strokeStyle = THEME.alienShade; g.lineWidth = 1;
+    g.fillStyle = cMid;
+    g.strokeStyle = cShade; g.lineWidth = 1;
     g.beginPath(); g.ellipse(cx - hr * 0.78, rimY, hr * 0.24, hr * 0.17, 0, 0, Math.PI * 2); g.fill(); g.stroke();
     const hx0 = cx + hr * 0.78, hy0 = rimY;
     const a = (mood.waveAngle ?? 0) * 0.5;
     const hx1 = cx + hr * (1.25 + 0.25 * Math.sin(a)), hy1 = headY - hr * (0.55 + 0.2 * Math.cos(a));
     const hx = hx0 + (hx1 - hx0) * wave, hy = hy0 + (hy1 - hy0) * wave;
     if (wave > 0.05) {
-      g.lineWidth = Math.max(1.4, hr * 0.2); g.lineCap = 'round'; g.strokeStyle = THEME.alienShade;
+      g.lineWidth = Math.max(1.4, hr * 0.2); g.lineCap = 'round'; g.strokeStyle = cShade;
       g.beginPath(); g.moveTo(cx + hr * 0.7, rimY - hr * 0.15); g.lineTo(hx, hy); g.stroke();
       g.lineWidth = 1;
     }

@@ -6,9 +6,13 @@
 #   APP_STORE_CONNECT_ISSUER_ID  Issuer ID shown above the keys list
 #   APP_STORE_CONNECT_API_KEY    Full contents of the AuthKey_XXXX.p8 file, including the BEGIN/END lines
 #   APPLE_TEAM_ID                10-character Team ID (developer.apple.com > Membership)
+#   GOOGLE_SERVICE_INFO_PLIST    Optional. GoogleService-Info.plist from Firebase: its contents pasted as-is, or base64-encoded.
+#                                With it the build sends anonymous play analytics; without it analytics stay off.
 #
 # Signing is automatic: Xcode uses the API key to create or fetch the distribution certificate and profile,
-# so no certificate or profile secrets are needed. The build number is the workflow run number plus
+# so no certificate or profile secrets are needed. The archive step also needs a development certificate; a fresh
+# runner has none, and Xcode used to make a new one every run until Apple's limit stopped the build. Now
+# tools/ci/devcert.mjs makes one through the API into a temporary keychain and revokes it when the run ends. The build number is the workflow run number plus
 # BUILD_OFFSET, so every upload gets a new, higher number.
 name: TestFlight
 
@@ -39,6 +43,25 @@ jobs:
           npm ci
           npm test
 
+      - name: Firebase config
+        env:
+          PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          if [ -n "$PLIST_B64" ]; then
+            # The secret may hold the plist itself (pasted XML) or its base64; accept both.
+            if printf '%s' "$PLIST_B64" | grep -q '<plist'; then
+              printf '%s\n' "$PLIST_B64" > ios/App/App/GoogleService-Info.plist
+              echo "Secret holds plist XML"
+            else
+              printf '%s' "$PLIST_B64" | tr -d ' \r\n' | base64 --decode > ios/App/App/GoogleService-Info.plist
+            fi
+            plutil -lint ios/App/App/GoogleService-Info.plist
+            echo "VITE_ANALYTICS=1" >> "$GITHUB_ENV"
+            echo "Analytics on"
+          else
+            echo "::warning::GOOGLE_SERVICE_INFO_PLIST secret not set, building with analytics off"
+          fi
+
       - name: Web build and Capacitor sync
         run: npm run ios:sync
 
@@ -49,6 +72,12 @@ jobs:
           KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
           printf '%s\n' "$API_KEY" > "$KEY_PATH"
           echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      - name: Development certificate for this run
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: node tools/ci/devcert.mjs create
 
       - name: Archive
         env:
@@ -88,6 +117,13 @@ jobs:
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID"
 
+      - name: Revoke this run's development certificate
+        if: always()
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: if [ -f "$KEY_PATH" ]; then node tools/ci/devcert.mjs revoke; fi
+
       - name: Remove API key
         if: always()
-        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8" ios/App/App/GoogleService-Info.plist
