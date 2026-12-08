@@ -33,21 +33,23 @@ export function haptic(kind: HapticKind) {
       case 'pulse': pattern([[0, () => Haptics.impact({ style: impact(1) })], [70, () => Haptics.impact({ style: impact(0) })]]); return;
       case 'majorChain': pattern([[0, () => Haptics.impact({ style: impact(2) })], [90, () => Haptics.impact({ style: impact(1) })], [180, () => Haptics.impact({ style: impact(2) })]]); return;
       case 'overdrive': pattern([[0, () => Haptics.impact({ style: impact(2) })], [110, () => Haptics.notification({ type: NotificationType.Success })]]); return;
+      // Crystalien (Chris, 2026-12-08: "not feeling the vibration"): find and miss are double pulses, clear is a strong roll.
+      case 'record': pattern([[0, () => Haptics.notification({ type: NotificationType.Success })], [130, () => Haptics.impact({ style: ImpactStyle.Heavy })]]); return;
+      case 'invalid': pattern([[0, () => Haptics.impact({ style: ImpactStyle.Heavy })], [110, () => Haptics.notification({ type: NotificationType.Error })]]); return;
+      case 'levelup': pattern([[0, () => Haptics.impact({ style: ImpactStyle.Heavy })], [90, () => Haptics.impact({ style: ImpactStyle.Heavy })], [180, () => Haptics.impact({ style: ImpactStyle.Heavy })], [300, () => Haptics.notification({ type: NotificationType.Success })]]); return;
       case 'perfect': pattern([[0, () => Haptics.impact({ style: impact(1) })], [80, () => Haptics.impact({ style: impact(2) })], [200, () => Haptics.notification({ type: NotificationType.Success })]]); return;
       default: break;
     }
     const p = (() => {
       switch (kind) {
-        case 'select': return Haptics.selectionChanged();
+        // Never selectionChanged: Capacitor's iOS plugin drops it unless selectionStart ran first, so every tick was silent.
+        case 'select': return Haptics.impact({ style: impact(1) });
         case 'place': return Haptics.impact({ style: impact(0) });
-        case 'rotate': return Haptics.selectionChanged();
+        case 'rotate': return Haptics.impact({ style: impact(0) });
         case 'clear': return Haptics.impact({ style: impact(1) });
         case 'multi': return Haptics.impact({ style: impact(2) });
         case 'shield': return Haptics.impact({ style: impact(0) });
         case 'big': return Haptics.impact({ style: impact(2) });
-        case 'invalid': return Haptics.notification({ type: NotificationType.Warning });
-        case 'record': return Haptics.notification({ type: NotificationType.Success });
-        case 'levelup': return Haptics.notification({ type: NotificationType.Success });
         case 'unlock': return Haptics.impact({ style: impact(0) });
         default: return undefined;
       }
@@ -55,7 +57,7 @@ export function haptic(kind: HapticKind) {
     p?.catch(() => {});
     return;
   }
-  const ms = { select: 4, place: 8, rotate: 5, clear: 14, pulse: 18, big: [20, 40, 30], invalid: [6, 30, 6], record: [10, 50, 20], levelup: [12, 40, 12, 40, 24], unlock: 10,
+  const ms = { select: 4, place: 8, rotate: 5, clear: 14, pulse: 18, big: [20, 40, 30], invalid: [30, 60, 40], record: [20, 60, 30], levelup: [30, 50, 30, 50, 60], unlock: 10,
     multi: 22, majorChain: [24, 50, 16, 50, 28], overdrive: [30, 60, 14, 40, 20], perfect: [16, 40, 28, 60, 34], shield: 6 }[kind];
   try { navigator.vibrate?.(ms); } catch { /* unsupported */ }
 }
