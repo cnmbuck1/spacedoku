@@ -5,7 +5,9 @@
 //   npm run catalog -- generate --sizes 9 --per-size 1000 --out /tmp/big.json     (throughput run)
 //   npm run catalog -- generate --counts 8:8,9:10,10:12 --seed 1000 --min-grade 2 --exclude src/puzzle/catalog/sample.json \
 //     --out src/puzzle/catalog/expansion.json                                     (levels 171–200)
-//   npm run catalog -- validate src/puzzle/catalog/expansion.json src/puzzle/catalog/sample.json
+//   npm run catalog -- generate --counts 10:12 --seed 8000 --min-grade 4 --max-grade 4 --exclude ... (hard.json, Hard)
+//   npm run catalog -- generate --counts 10:6 --seed 7000 --min-grade 5 --exclude ...                (hard.json, Expert)
+//   npm run catalog -- validate src/puzzle/catalog/sample.json src/puzzle/catalog/expansion.json src/puzzle/catalog/hard.json
 //
 // Every admitted puzzle passed validateRecord (N colors, exhaustive uniqueness, a no-guess path at its grade, the
 // grade below fails) and is not a duplicate (recolor, rotation or mirror) of anything already admitted, including
@@ -31,8 +33,8 @@ function generateCmd() {
   const share = Number(opt('grade-share', '0.4'));
   // --min-grade 2 skips Intro boards (for late-game packs).
   const minGrade = Number(opt('min-grade', '1'));
-  // --max-grade 3 skips Hard boards (Hard is kept for the boss that ends each block of ten).
-  const maxGrade = Number(opt('max-grade', '4'));
+  // --max-grade 3 skips Hard and Expert boards (kept for bosses and the deep end).
+  const maxGrade = Number(opt('max-grade', '5'));
   const seen = new Set(LEVELS.map((l) => canonicalKey(l.colors)));
   // --exclude other catalogs, so a new pack never repeats a board already in the game.
   for (const f of opt('exclude', '').split(',').filter(Boolean)) {
@@ -55,13 +57,13 @@ function generateCmd() {
       const key = canonicalKey(grid);
       if (seen.has(key)) { dup++; continue; }
       const sameGrade = mine.filter((m) => m.grade === rec.grade).length;
-      if (sameGrade >= Math.ceil(perSize * share) && seed < seedStart + perSize * 60) { overShare++; continue; }
+      if (minGrade < maxGrade && sameGrade >= Math.ceil(perSize * share) && seed < seedStart + perSize * 60) { overShare++; continue; }
       seen.add(key);
       mine.push(rec);
     }
     mine.sort((a, b) => a.score - b.score);
     recs.push(...mine);
-    const grades = [1, 2, 3, 4].map((g) => `${g}:${mine.filter((m) => m.grade === g).length}`).join(' ');
+    const grades = [1, 2, 3, 4, 5].map((g) => `${g}:${mine.filter((m) => m.grade === g).length}`).join(' ');
     report.push(`${n}×${n}: ${mine.length} admitted from ${tried} seeds (${unique} unique-solution candidates, ${rejected} unsolvable without guessing, ${dup} duplicates, ${overShare} skipped for grade balance). Grades ${grades}. ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     console.log(report[report.length - 1]);
   }

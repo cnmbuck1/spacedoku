@@ -9,7 +9,7 @@ export const PRAISE_GAP_MS = 12_000;
 /** Most affirmations in one attempt. */
 export const PRAISE_PER_BOARD = 5;
 /** Techniques that earn an affirmation. */
-export const PRAISE_SKILLS: readonly MarkSkill[] = ['lock', 'touch', 'set', 'contradiction'];
+export const PRAISE_SKILLS: readonly MarkSkill[] = ['lock', 'touch', 'set', 'contradiction', 'chain'];
 
 /** Short and varied, by technique; never the same line twice in a row. */
 export const PRAISE: Record<MarkSkill, string[]> = {
@@ -17,6 +17,7 @@ export const PRAISE: Record<MarkSkill, string[]> = {
   touch: ['Smart, they\'d touch', 'Nice spacing logic', 'Clever squeeze'],
   set: ['Brilliant', 'Master logic', 'Big-brain move'],
   contradiction: ['Genius', 'Deep thinking', 'Stellar logic'],
+  chain: ['Chain master', 'Thinking moves ahead', 'Expert play'],
 };
 
 export class PraisePolicy {
