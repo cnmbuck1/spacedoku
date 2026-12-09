@@ -1,0 +1,7 @@
+{
+  "boards": [
+    { "id": "crystalien.beststreak", "name": "Best Level Streak", "format": "INTEGER", "sort": "DESC", "suffix": " in a row", "suffixOne": " in a row" },
+    { "id": "crystalien.levels", "name": "Highest Level", "format": "INTEGER", "sort": "DESC", "suffix": " levels", "suffixOne": " level" },
+    { "id": "crystalien.dailystreak", "name": "Daily Puzzle Streak", "format": "INTEGER", "sort": "DESC", "suffix": " days", "suffixOne": " day" }
+  ]
+}

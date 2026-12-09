@@ -1,0 +1,38 @@
+# Creates Crystalien's Game Center leaderboards in App Store Connect from tools/gamecenter/catalog.json
+# (same approach as Rack & Roll). Run it by hand: GitHub → Actions → "Set up Game Center" → Run workflow.
+# Leave "apply" unticked for a dry run that only lists what it would create. Safe to run again: anything that
+# already exists is skipped. Uses the TestFlight workflow's App Store Connect API key secrets.
+name: Set up Game Center
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Create them for real (unticked = dry run, nothing changes)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  gamecenter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Write the App Store Connect API key
+        env:
+          API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$API_KEY" > "$RUNNER_TEMP/keys/AuthKey.p8"
+      - name: Create leaderboards
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
+          "$RUNNER_TEMP/venv/bin/python" -u tools/gamecenter/setup.py "$RUNNER_TEMP/keys/AuthKey.p8" "$KEY_ID" "$ISSUER_ID" $APPLY
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
