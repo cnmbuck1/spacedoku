@@ -35,6 +35,14 @@ jobs:
           ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
           "$RUNNER_TEMP/venv/bin/python" -u tools/asc/iap_check.py "$RUNNER_TEMP/keys/AuthKey.p8" "$KEY_ID" "$ISSUER_ID"
+      - name: Draft submission (dry run unless the commit message has [submit])
+        if: always()
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APPLY: ${{ contains(github.event.head_commit.message, '[submit]') && '--apply' || '' }}
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -u tools/asc/submit.py "$RUNNER_TEMP/keys/AuthKey.p8" "$KEY_ID" "$ISSUER_ID" $APPLY
       - name: Remove the key
         if: always()
         run: rm -rf "$RUNNER_TEMP/keys"
