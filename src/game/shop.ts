@@ -20,7 +20,7 @@ export interface ShopItem {
   tag?: string;
 }
 
-export const REMOVE_ADS = 'com.cnmbuckstudios.crystalien.removeads';
+export const REMOVE_ADS = 'com.cnmbuckstudios.crystalien.noads';
 
 export const SHOP: readonly ShopItem[] = [
   { id: REMOVE_ADS, kind: 'nonconsumable', title: 'Remove Ads', blurb: 'No ads between levels. Plus 1 Hint and 1 Reveal.', fallbackPrice: '$2.99', grants: { eliminate: 1, alien: 1 }, icon: 6 },
