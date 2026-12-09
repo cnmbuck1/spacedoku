@@ -6,7 +6,7 @@ version page doesn't always offer a way to add them. This finds the draft submis
 on the version page, without submitting) and adds every leaderboard version that isn't live or in review, and
 every in-app purchase that is READY_TO_SUBMIT.
 
-Dry run by default: it lists what it would add. --apply adds them.
+Dry run by default: it lists what it would add. --apply adds them (it never presses Submit for Review).
 Usage: python submit.py <AuthKey.p8> <key id> <issuer id> [--apply]
 """
 import os
