@@ -56,6 +56,10 @@ def main() -> int:
         if state == "COMPLETE":
             print(f"= {product}: screenshot OK")
             continue
+        if state == "UPLOAD_COMPLETE" and "--force" not in sys.argv:
+            # Uploaded and still processing on Apple's side; this can take several minutes. Replace only with --force.
+            print(f"~ {product}: screenshot still processing at Apple (run with --force to replace it)")
+            continue
         path = os.path.join(HERE, "iap-screens", FILES.get(key, ""))
         print(f"+ {product}: screenshot {state or 'missing'} -> replace with {os.path.basename(path)}")
         if not apply:
