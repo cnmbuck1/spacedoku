@@ -4,7 +4,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 
 interface GameCenterPlugin {
-  signIn(): Promise<{ authenticated: boolean; name?: string }>;
+  signIn(): Promise<{ authenticated: boolean; name?: string; error?: string }>;
   submitScore(o: { leaderboardId: string; score: number }): Promise<void>;
   showLeaderboards(o: { leaderboardId?: string }): Promise<void>;
 }
@@ -22,13 +22,16 @@ export const LEADERBOARDS = {
 const native = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
 const GC = native ? registerPlugin<GameCenterPlugin>('GameCenter') : null;
 let signedIn = false;
+/** GameKit's reason for the last failed sign-in, shown to the player when Leaderboards can't open. */
+let gcError = '';
+export const gameCenterError = () => gcError;
 let signing: Promise<boolean> | null = null;
 
 /** Signs the player in to Game Center (iOS shows its own banner or sheet). Safe to call more than once. */
 export function gameCenterSignIn(): Promise<boolean> {
   if (!GC) return Promise.resolve(false);
   if (signedIn) return Promise.resolve(true);
-  signing ??= GC.signIn().then((r) => (signedIn = r.authenticated)).catch(() => false).finally(() => { signing = null; });
+  signing ??= GC.signIn().then((r) => { gcError = r.error ?? ''; return (signedIn = r.authenticated); }).catch((e) => { gcError = String(e?.message ?? e); return false; }).finally(() => { signing = null; });
   return signing;
 }
 

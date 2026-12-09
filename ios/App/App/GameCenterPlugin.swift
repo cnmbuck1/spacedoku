@@ -16,6 +16,8 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControll
     private var waiting: [CAPPluginCall] = []
     private var handlerSet = false
     private var showCall: CAPPluginCall?
+    /// GameKit's last sign-in error (for example "not recognized by Game Center" before the app's Game Center is set up).
+    private var lastError: String?
 
     @objc func signIn(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
@@ -25,20 +27,25 @@ public class GameCenterPlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterControll
                 return
             }
             self.waiting.append(call)
-            if self.handlerSet { return }
+            if self.handlerSet && self.waiting.count > 1 { return } // an attempt is already in flight
             self.handlerSet = true
-            // GameKit calls this now and again whenever the sign-in state changes.
-            player.authenticateHandler = { [weak self] viewController, _ in
+            // Setting the handler starts a sign-in attempt; GameKit also calls it whenever the sign-in state changes.
+            // Set it again on each new request so an earlier failure (e.g. before Game Center was enabled) is retried
+            // instead of leaving the call waiting forever.
+            player.authenticateHandler = { [weak self] viewController, error in
                 guard let self = self else { return }
                 if let vc = viewController {
                     self.bridge?.viewController?.present(vc, animated: true)
                     return
                 }
                 let ok = GKLocalPlayer.local.isAuthenticated
+                self.lastError = ok ? nil : (error?.localizedDescription ?? "Not signed in to Game Center")
                 let calls = self.waiting
                 self.waiting = []
                 for c in calls {
-                    c.resolve(ok ? ["authenticated": true, "name": GKLocalPlayer.local.displayName] : ["authenticated": false])
+                    var r: [String: Any] = ["authenticated": ok]
+                    if ok { r["name"] = GKLocalPlayer.local.displayName } else { r["error"] = self.lastError ?? "" }
+                    c.resolve(r)
                 }
             }
         }

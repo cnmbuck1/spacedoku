@@ -7,18 +7,24 @@
 import { Capacitor } from '@capacitor/core';
 import { AdMob, AdmobConsentStatus, InterstitialAdPluginEvents, RewardAdPluginEvents } from '@capacitor-community/admob';
 import type { AdPlacement, InterstitialAds, RewardedAds } from '../game/wallet';
+import { isTestFlight } from './store';
 
 /**
  * Crystalien's own AdMob ad units (Chris, 2026-12-09). The App ID they belong to is GADApplicationIdentifier in
- * ios/App/App/Info.plist. For Google's always-filling test units use ca-app-pub-3940256099942544/1712485313
- * (rewarded) and ca-app-pub-3940256099942544/4411468910 (interstitial).
+ * ios/App/App/Info.plist. App Store installs use these; TestFlight installs use Google's test units below.
  */
-export const AD_UNITS = {
+const REAL_UNITS = {
   rewarded: 'ca-app-pub-8965676427575286/2291626888',
   interstitial: 'ca-app-pub-8965676427575286/9303757790',
 };
-/** True while the ids above are Google's test units. */
-export const TEST_ADS = AD_UNITS.rewarded.startsWith('ca-app-pub-3940256099942544/');
+/** Google's always-filling test units. TestFlight copies use these so testers never tap real ads (AdMob suspends
+ *  accounts for that), and so ads can be checked before AdMob approves the app. */
+const TEST_UNITS = {
+  rewarded: 'ca-app-pub-3940256099942544/1712485313',
+  interstitial: 'ca-app-pub-3940256099942544/4411468910',
+};
+export let AD_UNITS = REAL_UNITS;
+export let TEST_ADS = false;
 
 const native = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
 export const hasAds = () => native;
@@ -30,6 +36,7 @@ export function startAds(): Promise<boolean> {
   if (!native) return Promise.resolve(false);
   return (started ??= (async () => {
     try {
+      if (await isTestFlight()) { AD_UNITS = TEST_UNITS; TEST_ADS = true; }
       let info = await AdMob.requestConsentInfo();
       if (info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) info = await AdMob.showConsentForm();
       if (!info.canRequestAds) return false;

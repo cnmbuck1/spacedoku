@@ -12,9 +12,9 @@ import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
 import { haptic, setHapticsEnabled } from './platform/haptics';
 import { setMusicEnabled, setSoundEnabled, sfx, unlockAudio } from './platform/audio';
-import { LEADERBOARDS, gameCenterSignIn, hasGameCenter, showLeaderboards, submitScore } from './platform/gameCenter';
+import { LEADERBOARDS, gameCenterError, gameCenterSignIn, hasGameCenter, showLeaderboards, submitScore } from './platform/gameCenter';
 import { AdMobInterstitial, AdMobRewarded, hasAds, privacyOptionsRequired, showPrivacyOptions } from './platform/ads';
-import { buy, hasStore, loadProducts, onTransaction, ownedProducts, restorePurchases, type StoreProduct } from './platform/store';
+import { buy, hasStore, loadProducts, productsProblem, onTransaction, ownedProducts, restorePurchases, type StoreProduct } from './platform/store';
 import { Purchases, REMOVE_ADS, SHOP as ALL_SHOP, shopItem } from './game/shop';
 
 /** What the Shop sells: Remove Ads only once there are ads to remove. */
@@ -1575,7 +1575,11 @@ export class App {
     logEvent({ type: 'menu', from: 'game', board: 'leaderboards' });
     if (!hasGameCenter()) { this.toast('Leaderboards open in the iPhone app'); return; }
     this.postScores();
-    if (!(await showLeaderboards())) this.toast('Sign in to Game Center in iPhone Settings to see leaderboards');
+    if (!(await showLeaderboards())) {
+      // Say what GameKit said, so a setup problem isn't mistaken for being signed out.
+      const why = gameCenterError();
+      this.toast(why && !/not (signed in|authenticated)/i.test(why) ? `Game Center: ${why}` : 'Sign in to Game Center in iPhone Settings to see leaderboards');
+    }
   }
 
   /** The bests Game Center keeps: longest level streak, highest level cleared, longest Daily streak. */
@@ -1590,9 +1594,11 @@ export class App {
   private openShop() {
     this.renderShop();
     this.openSheet('shopSheet');
-    if (hasStore() && this.storePrices.size === 0) {
-      loadProducts(SHOP.map((p) => p.id)).then((ps) => { for (const p of ps) this.storePrices.set(p.id, p); this.renderShop(); });
-    }
+    if (hasStore() && this.storePrices.size < SHOP.length) this.loadPrices();
+  }
+
+  private loadPrices() {
+    return loadProducts(SHOP.map((p) => p.id)).then((ps) => { for (const p of ps) this.storePrices.set(p.id, p); this.renderShop(); });
   }
 
   private renderShop() {
@@ -1608,7 +1614,8 @@ export class App {
       row.innerHTML = `<canvas class="shop-ico" aria-hidden="true"></canvas><span class="shop-text"><b>${h(item.title)}${item.tag ? ` <em class="shop-tag">${h(item.tag)}</em>` : ''}</b><small>${h(item.blurb)}</small></span>`
         + `<button class="btn ${owned ? 'btn-secondary' : 'btn-primary'} shop-buy">${owned ? 'OWNED' : h(p?.price ?? item.fallbackPrice)}</button>`;
       const btn = row.querySelector('button')!;
-      btn.disabled = owned || !hasStore() || (hasStore() && !p);
+      // Not loaded from the App Store yet: still tappable, so the tap retries and says what's wrong instead of nothing.
+      btn.disabled = owned || !hasStore();
       btn.setAttribute('aria-label', owned ? `${item.title}, owned` : `Buy ${item.title} for ${p?.price ?? item.fallbackPrice}`);
       btn.addEventListener('click', () => this.purchase(item.id, btn));
       const c = row.querySelector('canvas')!;
@@ -1623,6 +1630,15 @@ export class App {
 
   private async purchase(id: string, btn: HTMLButtonElement) {
     btn.disabled = true;
+    if (!this.storePrices.has(id)) {
+      await this.loadPrices();
+      if (!this.storePrices.has(id)) {
+        logEvent({ type: 'purchase', id, state: 'unavailable' });
+        this.toast(`The App Store couldn't load this item. Try again in a moment.${productsProblem ? ` (${productsProblem})` : ''}`);
+        this.renderShop();
+        return;
+      }
+    }
     const r = await buy(id);
     logEvent({ type: 'purchase', id, state: r.state });
     if (r.state === 'purchased') this.credit(r.id, r.transactionId);
