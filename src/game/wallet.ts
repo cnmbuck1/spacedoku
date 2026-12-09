@@ -31,10 +31,16 @@ export interface InterstitialAds {
   show(): Promise<void>;
 }
 
+/**
+ * Ads are switched on only once a real ad SDK is in. Version 1.0 ships with none (App Review rejects placeholder ads and
+ * selling Remove Ads with no ads), so the video offers, the streak continue and Remove Ads are hidden until this is true.
+ */
+export const ADS_ENABLED = false;
+
 /** Stand-in until an ad SDK is added: "plays" through a callback (the app shows a short placeholder) and always rewards. */
 export class StubRewardedAds implements RewardedAds {
   constructor(private play: (placement: AdPlacement) => Promise<boolean>) {}
-  ready() { return true; }
+  ready() { return ADS_ENABLED; }
   show(placement: AdPlacement) { return this.play(placement); }
 }
 

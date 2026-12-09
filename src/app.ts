@@ -7,14 +7,17 @@ import { alienHint, eliminateHint, trickyMarks, type HintKind } from './game/hin
 import { PraisePolicy, idleNudgeMs } from './game/praise';
 import { lessonStep } from './game/lesson';
 import { AFTER_FOUND_MS, FREE_NUDGE_MS, GREEN_ALIEN, GREEN_PAUSE_MS, GUIDE_KEY, GUIDE_LEVEL_ID, GUIDE_TEXT, RED_ALIEN, SHOW_ME_TEXT, STEP_PAUSE_MS, colCells, guideStage, rowCells, stageTodo, type GuideStage } from './game/guide';
-import { HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement, type InterstitialAds } from './game/wallet';
+import { ADS_ENABLED, HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement, type InterstitialAds } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
 import { haptic, setHapticsEnabled } from './platform/haptics';
 import { setMusicEnabled, setSoundEnabled, sfx, unlockAudio } from './platform/audio';
 import { LEADERBOARDS, gameCenterSignIn, hasGameCenter, showLeaderboards, submitScore } from './platform/gameCenter';
 import { buy, hasStore, loadProducts, onTransaction, ownedProducts, restorePurchases, type StoreProduct } from './platform/store';
-import { Purchases, SHOP, shopItem } from './game/shop';
+import { Purchases, REMOVE_ADS, SHOP as ALL_SHOP, shopItem } from './game/shop';
+
+/** What the Shop sells: Remove Ads only once there are ads to remove. */
+const SHOP = ALL_SHOP.filter((p) => ADS_ENABLED || p.id !== REMOVE_ADS);
 import { HomeHero } from './ui/homeHero';
 import { drawCrystal } from './render/crystal';
 import { setAnalyticsLevel } from './platform/analytics';
@@ -641,11 +644,11 @@ export class App {
       const label = kind === 'eliminate' ? 'Hint' : 'Reveal';
       const n = this.wallet.count(kind);
       const badge = $(`cnt${id}`);
-      badge.textContent = n > 0 ? String(n) : 'AD';
+      badge.textContent = n > 0 ? String(n) : ADS_ENABLED ? 'AD' : '+';
       badge.classList.toggle('ad', n <= 0);
       const btn = $<HTMLButtonElement>(`btn${id}`);
       btn.disabled = st.over;
-      btn.setAttribute('aria-label', `${label}, ${n > 0 ? `${n} left` : 'watch a video to earn one'}`);
+      btn.setAttribute('aria-label', `${label}, ${n > 0 ? `${n} left` : ADS_ENABLED ? 'watch a video to earn one' : 'none left, get more in the Shop'}`);
     }
   }
 
@@ -660,6 +663,7 @@ export class App {
     if (kind === 'eliminate' && this.view.targets.size && !$('tipCard').hidden) { this.showTip('Hint', $('tipText').textContent ?? ''); return; }
     if (kind === 'eliminate' && this.view.targets.size && this.lastHintText) { this.showTip('Hint', this.lastHintText); return; }
     if (!this.hasWork(kind)) { this.toast(kind === 'eliminate' ? 'Nothing left to cross out. Reveal an alien!' : 'Every alien is found.'); return; }
+    if (this.wallet.count(kind) <= 0 && !ADS_ENABLED) { this.offerShop(kind); return; }
     if (this.wallet.count(kind) <= 0) {
       logEvent({ type: 'hint-ad-offer', board: st.board.id, kind });
       const earned = await this.offerAd(kind);
@@ -1142,8 +1146,9 @@ export class App {
     if (blocked) return;
     // Once per attempt (Chris, 2026-12-07). It takes the tip line's place below the grid and says up front whether a
     // tap spends a Hint or plays a video.
-    this.nudgedThisAttempt = true;
     const n = this.wallet.count('eliminate');
+    if (n <= 0 && !ADS_ENABLED) return; // nothing to offer but the Shop, and the reminder isn't a sales pitch
+    this.nudgedThisAttempt = true;
     const act = $('nudgeAct');
     act.textContent = n > 0 ? `Use a Hint · ${n} left` : '▶ Video for a Hint';
     act.classList.toggle('ad', n <= 0);
@@ -1163,6 +1168,24 @@ export class App {
     $('btnEliminate').classList.remove('nudged');
   }
 
+  /** Out of a hint type with no ads: point to the Shop and the Daily's free Hint. */
+  private offerShop(kind: HintKind) {
+    const name = kind === 'eliminate' ? 'Hint' : 'Reveal';
+    logEvent({ type: 'hint-shop-offer', board: this.state.board.id, kind });
+    $('adKicker').textContent = `Out of ${name}s`;
+    $('adTitle').textContent = `Get more ${name}s?`;
+    $('adNote').textContent = kind === 'eliminate'
+      ? 'A Hint shows the next logical step and explains why. Get more in the Shop, or solve the Daily Puzzle for a free one.'
+      : 'A Reveal uncovers one alien for you, with no risk of a miss. Get more in the Shop, or from Daily Puzzle gifts.';
+    $('adPlay').hidden = true;
+    $('adWatch').hidden = true;
+    $('adCancel').hidden = false;
+    $('adShop').hidden = !hasStore();
+    $('adShop').className = 'btn btn-primary';
+    $('adSheet').hidden = false;
+    $('adCancel').onclick = () => { $('adCancel').onclick = null; $('adSheet').hidden = true; };
+  }
+
   /** Asks whether to watch a rewarded video for this hint type. Resolves true once the reward is earned. */
   private offerAd(kind: HintKind): Promise<boolean> {
     const name = kind === 'eliminate' ? 'Hint' : 'Reveal';
@@ -1175,6 +1198,7 @@ export class App {
     $('adPlay').hidden = true;
     $('adWatch').hidden = false; $('adCancel').hidden = false;
     $('adShop').hidden = !hasStore();
+    $('adShop').className = 'btn btn-secondary btn-small';
     $('adSheet').hidden = false;
     return new Promise((resolve) => {
       const done = (v: boolean) => { $('adWatch').onclick = null; $('adCancel').onclick = null; $('adSheet').hidden = true; resolve(v); };
