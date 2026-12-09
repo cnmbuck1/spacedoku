@@ -24,7 +24,7 @@ def main() -> int:
     asc = Asc(*sys.argv[1:4])
     app = asc.call("GET", f"/apps?filter[bundleId]={BUNDLE_ID}")["data"][0]
     app_id = app["id"]
-    print(f"App {app['attributes'].get('name')} ({app_id})")
+    print(f"App {app['attributes'].get('name')} ({app_id}) bundle={app['attributes'].get('bundleId')}")
     iaps = asc.all(f"/apps/{app_id}/inAppPurchasesV2?limit=200")
     print(f"{len(iaps)} in-app purchases")
     for p in iaps:
