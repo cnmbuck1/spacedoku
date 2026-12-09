@@ -7,12 +7,13 @@ import { alienHint, eliminateHint, trickyMarks, type HintKind } from './game/hin
 import { PraisePolicy, idleNudgeMs } from './game/praise';
 import { lessonStep } from './game/lesson';
 import { AFTER_FOUND_MS, FREE_NUDGE_MS, GREEN_ALIEN, GREEN_PAUSE_MS, GUIDE_KEY, GUIDE_LEVEL_ID, GUIDE_TEXT, RED_ALIEN, SHOW_ME_TEXT, STEP_PAUSE_MS, colCells, guideStage, rowCells, stageTodo, type GuideStage } from './game/guide';
-import { ADS_ENABLED, HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement, type InterstitialAds } from './game/wallet';
+import { ADS_ENABLED, HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement, type InterstitialAds, type RewardedAds } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
 import { haptic, setHapticsEnabled } from './platform/haptics';
 import { setMusicEnabled, setSoundEnabled, sfx, unlockAudio } from './platform/audio';
 import { LEADERBOARDS, gameCenterSignIn, hasGameCenter, showLeaderboards, submitScore } from './platform/gameCenter';
+import { AdMobInterstitial, AdMobRewarded, hasAds, privacyOptionsRequired, showPrivacyOptions } from './platform/ads';
 import { buy, hasStore, loadProducts, onTransaction, ownedProducts, restorePurchases, type StoreProduct } from './platform/store';
 import { Purchases, REMOVE_ADS, SHOP as ALL_SHOP, shopItem } from './game/shop';
 
@@ -133,13 +134,15 @@ export class App {
   private step = 0;
   private warnKey = '';
   private idleTimer = 0;
-  /** The one rewarded-ad hook (hints and continues). Stubbed: swap StubRewardedAds for a real SDK adapter. */
-  readonly ads = new StubRewardedAds((placement) => this.playAdPlaceholder(placement));
+  /** The one rewarded-ad hook (hints and continues): AdMob on iPhone, a placeholder video in a browser. */
+  readonly ads: RewardedAds = !ADS_ENABLED ? { ready: () => false, show: () => Promise.resolve(false) }
+    : hasAds() ? new AdMobRewarded() : new StubRewardedAds((placement) => this.playAdPlaceholder(placement));
   /** In-app purchases: Remove Ads and hint packs. */
   readonly purchases = new Purchases();
   private storePrices = new Map<string, StoreProduct>();
-  /** Ads between levels. No ad SDK yet: the stub never has an ad ready. */
-  readonly interstitial: InterstitialAds = { ready: () => false, show: () => Promise.resolve() };
+  /** Ads between levels: AdMob on iPhone (never once Remove Ads is owned); none in a browser. */
+  readonly interstitial: InterstitialAds = ADS_ENABLED && hasAds() ? new AdMobInterstitial(() => !this.purchases.adFree)
+    : { ready: () => false, show: () => Promise.resolve() };
   private levelsSinceAd = 0;
   private hero!: HomeHero;
   /** Hint inventory, earned through the same ads. */
@@ -269,6 +272,14 @@ export class App {
     $('homeSettings').addEventListener('click', () => this.openSheet('settingsSheet'));
     $('setShop').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openShop(); });
     $('setRestore').addEventListener('click', () => this.restore());
+    $('setPrivacy').addEventListener('click', () => showPrivacyOptions());
+    if (ADS_ENABLED && hasAds()) {
+      // Consent (where the law needs it), then load the first videos, a moment after launch.
+      window.setTimeout(() => {
+        this.ads.ready(); this.interstitial.ready();
+        privacyOptionsRequired().then((on) => { $('setPrivacy').hidden = !on; });
+      }, 1500);
+    }
     $('shopRestore').addEventListener('click', () => this.restore());
     $('setHowto').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openSheet('howtoSheet'); });
     $('adShop').addEventListener('click', () => { $('adCancel').click(); this.openShop(); });
@@ -644,11 +655,11 @@ export class App {
       const label = kind === 'eliminate' ? 'Hint' : 'Reveal';
       const n = this.wallet.count(kind);
       const badge = $(`cnt${id}`);
-      badge.textContent = n > 0 ? String(n) : ADS_ENABLED ? 'AD' : '+';
+      badge.textContent = n > 0 ? String(n) : this.ads.ready() ? 'AD' : '+';
       badge.classList.toggle('ad', n <= 0);
       const btn = $<HTMLButtonElement>(`btn${id}`);
       btn.disabled = st.over;
-      btn.setAttribute('aria-label', `${label}, ${n > 0 ? `${n} left` : ADS_ENABLED ? 'watch a video to earn one' : 'none left, get more in the Shop'}`);
+      btn.setAttribute('aria-label', `${label}, ${n > 0 ? `${n} left` : this.ads.ready() ? 'watch a video to earn one' : 'none left, get more in the Shop'}`);
     }
   }
 
@@ -663,7 +674,8 @@ export class App {
     if (kind === 'eliminate' && this.view.targets.size && !$('tipCard').hidden) { this.showTip('Hint', $('tipText').textContent ?? ''); return; }
     if (kind === 'eliminate' && this.view.targets.size && this.lastHintText) { this.showTip('Hint', this.lastHintText); return; }
     if (!this.hasWork(kind)) { this.toast(kind === 'eliminate' ? 'Nothing left to cross out. Reveal an alien!' : 'Every alien is found.'); return; }
-    if (this.wallet.count(kind) <= 0 && !ADS_ENABLED) { this.offerShop(kind); return; }
+    // Out, and no video to offer (ads off, or none loaded yet): point to the Shop and the Daily instead.
+    if (this.wallet.count(kind) <= 0 && !this.ads.ready()) { this.offerShop(kind); return; }
     if (this.wallet.count(kind) <= 0) {
       logEvent({ type: 'hint-ad-offer', board: st.board.id, kind });
       const earned = await this.offerAd(kind);
@@ -1147,7 +1159,7 @@ export class App {
     // Once per attempt (Chris, 2026-12-07). It takes the tip line's place below the grid and says up front whether a
     // tap spends a Hint or plays a video.
     const n = this.wallet.count('eliminate');
-    if (n <= 0 && !ADS_ENABLED) return; // nothing to offer but the Shop, and the reminder isn't a sales pitch
+    if (n <= 0 && !this.ads.ready()) return; // nothing to offer but the Shop, and the reminder isn't a sales pitch
     this.nudgedThisAttempt = true;
     const act = $('nudgeAct');
     act.textContent = n > 0 ? `Use a Hint · ${n} left` : '▶ Video for a Hint';
@@ -1173,7 +1185,7 @@ export class App {
     const name = kind === 'eliminate' ? 'Hint' : 'Reveal';
     logEvent({ type: 'hint-shop-offer', board: this.state.board.id, kind });
     $('adKicker').textContent = `Out of ${name}s`;
-    $('adTitle').textContent = `Get more ${name}s?`;
+    $('adTitle').textContent = ADS_ENABLED && hasAds() ? `No video right now. Get more ${name}s?` : `Get more ${name}s?`;
     $('adNote').textContent = kind === 'eliminate'
       ? 'A Hint shows the next logical step and explains why. Get more in the Shop, or solve the Daily Puzzle for a free one.'
       : 'A Reveal uncovers one alien for you, with no risk of a miss. Get more in the Shop, or from Daily Puzzle gifts.';

@@ -21,6 +21,7 @@
     "daily": "rolldown tools/daily.ts -f esm -p node -o node_modules/.cache/spacedoku/daily.mjs --logLevel silent && node node_modules/.cache/spacedoku/daily.mjs"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^8.5.1",
     "@capacitor-firebase/analytics": "^8.7.0",
     "@capacitor/core": "^8.6.0",
     "@capacitor/haptics": "^8.0.2",

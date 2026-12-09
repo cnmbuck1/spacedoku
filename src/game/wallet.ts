@@ -32,10 +32,10 @@ export interface InterstitialAds {
 }
 
 /**
- * Ads are switched on only once a real ad SDK is in. Version 1.0 ships with none (App Review rejects placeholder ads and
- * selling Remove Ads with no ads), so the video offers, the streak continue and Remove Ads are hidden until this is true.
+ * Kill switch for every ad. When false, the video offers, the streak continue and Remove Ads are hidden, and running
+ * out of Hints points to the Shop. Ads come from AdMob on iPhone (src/platform/ads.ts).
  */
-export const ADS_ENABLED = false;
+export const ADS_ENABLED = true;
 
 /** Stand-in until an ad SDK is added: "plays" through a callback (the app shows a short placeholder) and always rewards. */
 export class StubRewardedAds implements RewardedAds {
