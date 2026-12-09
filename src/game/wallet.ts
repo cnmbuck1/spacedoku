@@ -31,10 +31,16 @@ export interface InterstitialAds {
   show(): Promise<void>;
 }
 
+/**
+ * Kill switch for every ad. When false, the video offers, the streak continue and Remove Ads are hidden, and running
+ * out of Hints points to the Shop. Ads come from AdMob on iPhone (src/platform/ads.ts).
+ */
+export const ADS_ENABLED = true;
+
 /** Stand-in until an ad SDK is added: "plays" through a callback (the app shows a short placeholder) and always rewards. */
 export class StubRewardedAds implements RewardedAds {
   constructor(private play: (placement: AdPlacement) => Promise<boolean>) {}
-  ready() { return true; }
+  ready() { return ADS_ENABLED; }
   show(placement: AdPlacement) { return this.play(placement); }
 }
 

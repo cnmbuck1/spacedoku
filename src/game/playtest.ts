@@ -21,6 +21,7 @@ export type PlaytestEvent =
   | { type: 'hint-nudge'; board: string; found: number }
   | { type: 'praise'; board: string; skill: string; cells: number }
   | { type: 'hint-ad-offer'; board: string; kind: 'eliminate' | 'alien' }
+  | { type: 'hint-shop-offer'; board: string; kind: 'eliminate' | 'alien' }
   | { type: 'hint-ad'; board: string; kind: 'eliminate' | 'alien'; earned: boolean }
   | { type: 'next'; board: string; afterMs: number }
   | { type: 'replay'; board: string; afterMs: number }
