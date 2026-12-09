@@ -14,6 +14,7 @@ interface StorePlugin {
   restore(): Promise<{ ids: string[] }>;
   /** Owned non-consumables, without contacting the App Store. */
   entitlements(): Promise<{ ids: string[] }>;
+  environment(): Promise<{ testflight: boolean }>;
   addListener(event: 'transaction', fn: (t: StoreTransaction) => void): Promise<PluginListenerHandle>;
 }
 
@@ -22,9 +23,26 @@ const S = native ? registerPlugin<StorePlugin>('Store') : null;
 
 export const hasStore = () => !!S;
 
+/** Why the last loadProducts() came back short: StoreKit's error, or the ids the App Store didn't return. */
+export let productsProblem = '';
+
 export async function loadProducts(ids: string[]): Promise<StoreProduct[]> {
   if (!S) return [];
-  try { return (await S.products({ ids })).products; } catch { return []; }
+  try {
+    const ps = (await S.products({ ids })).products;
+    const missing = ids.filter((id) => !ps.some((p) => p.id === id));
+    productsProblem = missing.length ? `App Store returned no product for ${missing.join(', ')}` : '';
+    return ps;
+  } catch (e) {
+    productsProblem = e instanceof Error ? e.message : String(e);
+    return [];
+  }
+}
+
+/** This copy came from TestFlight (sandbox receipt). False in a browser and on App Store installs. */
+export async function isTestFlight(): Promise<boolean> {
+  if (!S) return false;
+  try { return (await S.environment()).testflight === true; } catch { return false; }
 }
 
 export async function buy(id: string): Promise<PurchaseResult> {

@@ -11,7 +11,8 @@ public class StorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "products", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "entitlements", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "entitlements", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "environment", returnType: CAPPluginReturnPromise)
     ]
 
     private var updates: Task<Void, Never>?
@@ -83,6 +84,12 @@ public class StorePlugin: CAPPlugin, CAPBridgedPlugin {
             try? await AppStore.sync()
             call.resolve(["ids": await StorePlugin.owned()])
         }
+    }
+
+    /// TestFlight copies carry a sandbox receipt. Anything else (App Store, or no receipt yet) counts as not TestFlight,
+    /// so a real App Store install never falls back to test ads.
+    @objc func environment(_ call: CAPPluginCall) {
+        call.resolve(["testflight": Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"])
     }
 
     @objc func entitlements(_ call: CAPPluginCall) {
