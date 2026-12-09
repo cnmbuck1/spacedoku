@@ -1,0 +1,32 @@
+# Read-only App Store Connect report on the in-app purchases (tools/asc/iap_check.py). Runs on pushes to
+# claude/iap-check-* branches and by hand. Uses the TestFlight workflow's API key secrets; prints no secrets.
+name: Check in-app purchases
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/iap-check-*']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Write the App Store Connect API key
+        env:
+          API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$API_KEY" > "$RUNNER_TEMP/keys/AuthKey.p8"
+      - name: Report
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
+          "$RUNNER_TEMP/venv/bin/python" -u tools/asc/iap_check.py "$RUNNER_TEMP/keys/AuthKey.p8" "$KEY_ID" "$ISSUER_ID"
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
