@@ -54,7 +54,16 @@ function impulse(c: AudioContext, secs: number) {
 export function unlockAudio() {
   const c = ensure();
   if (!c) return;
-  if (c.state !== 'running') c.resume().catch(() => {});
+  if (c.state !== 'running') {
+    c.resume().catch(() => {});
+    // iOS WebKit also wants a sound started inside the gesture before the context really plays.
+    try {
+      const src = c.createBufferSource();
+      src.buffer = c.createBuffer(1, 1, c.sampleRate);
+      src.connect(c.destination);
+      src.start(0);
+    } catch { /* closed */ }
+  }
   if (musicOn) startMusic();
 }
 

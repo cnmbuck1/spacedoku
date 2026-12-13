@@ -597,7 +597,11 @@ button { font: inherit; color: inherit; }
 
 /* ---- Levels 301–600 (Chris, 2026-12-13): planets, stars, weekend set, shiny aliens. ---- */
 /* Each planet tints the sky behind the board (set from app.ts as --sky) and the board's corner strips. */
-#app { background: radial-gradient(120% 70% at 50% 40%, var(--sky, #13202F) 0%, var(--bg) 72%); transition: background 600ms; }
+/* The sky itself is a canvas behind #app (src/render/planetSky.ts); #app and the menu let it show through. */
+.sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
+#app { z-index: 1; background: transparent; }
+/* The menu stays opaque (the board is behind it) but takes the planet's sky color. */
+.home { background: radial-gradient(110% 60% at 50% 38%, color-mix(in srgb, var(--sky, #1A2C40) 80%, #ffffff 6%) 0%, #0F1A27 50%, var(--bg) 82%); }
 .home-meta { grid-template-columns: repeat(3, 1fr); }
 .home-meta .meta-tile { gap: 5px; padding-left: 4px; padding-right: 4px; }
 .home-meta .meta-tile span { font-size: 13px; }

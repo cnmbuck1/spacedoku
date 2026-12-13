@@ -11,6 +11,7 @@ import { ADS_ENABLED, HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacemen
 import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
 import { haptic, setHapticsEnabled } from './platform/haptics';
+import { PlanetSky } from './render/planetSky';
 import { setMusicEnabled, setMusicTheme, setSoundEnabled, sfx, unlockAudio } from './platform/audio';
 import { LEADERBOARDS, gameCenterError, gameCenterSignIn, hasGameCenter, showLeaderboards, submitScore } from './platform/gameCenter';
 import { AdMobInterstitial, AdMobRewarded, hasAds, privacyOptionsRequired, showPrivacyOptions } from './platform/ads';
@@ -182,6 +183,8 @@ export class App {
   private tester = !!import.meta.env.DEV;
   /** Planet on show (its sky, accent and music). */
   private planetIdx = -1;
+  /** The planet's sky behind everything: horizon, suns and drifting motes. */
+  private readonly sky = new PlanetSky($<HTMLCanvasElement>('sky'));
   /** What Next does after a replay or a weekend board, when it isn't "the next campaign level". */
   private nextAction: (() => void) | null = null;
 
@@ -287,7 +290,9 @@ export class App {
     setSoundEnabled(setting('sound'));
     setMusicEnabled(setting('music'));
     // iOS lets audio start only inside a touch: wake it on the first one (and every one after, cheaply).
-    window.addEventListener('pointerdown', () => unlockAudio(), { capture: true });
+    // iOS only starts Web Audio inside certain gestures (touchend and click count; pointerdown alone may not), and an
+    // app coming back from the background needs it resumed again, so every one of these tries.
+    for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click'] as const) window.addEventListener(ev, () => unlockAudio(), { capture: true, passive: true });
     $('homeTitle').addEventListener('click', () => this.wordmarkTap());
     this.hero = new HomeHero($<HTMLCanvasElement>('homeHero'));
     $('homeHero').addEventListener('click', () => { this.hero.poke(); sfx('found', 2); haptic('select'); });
@@ -929,6 +934,7 @@ export class App {
     app.style.setProperty('--sky', pl.sky);
     app.style.setProperty('--planet', pl.accent);
     this.view.setAccent(pl.accent);
+    this.sky.set(pl);
     setMusicTheme(pl.music);
   }
 
