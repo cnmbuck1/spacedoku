@@ -3,7 +3,7 @@
 // to 10. Reads PuzzleState; never changes it.
 
 import type { Group, PuzzleState } from '../game/state';
-import { colOf, rowOf } from '../puzzle/rules';
+import { VOID, colOf, rowOf } from '../puzzle/rules';
 import type { GridGeom } from '../ui/path';
 import { brightenGem, drawAlien, drawCrystal, drawGem, drawSoftMark, drawMissMark, paintBoard8, paintFrame, roundRect, setRenderScale, type AlienLook, type AlienMood } from './crystal';
 import { compartmentImage, gemImage, gemRect, gemsReady } from './gems';
@@ -107,19 +107,37 @@ export class BoardView {
     const { x, y, size, rim, pad } = this.frame;
     const p = this.geom.pitch;
     const tile = compartmentImage();
-    if (tile) paintBoard8(g, x, y, size, rim, p * 0.26, pad, p, tile, this.n, this.boss ? THEME.boss : THEME.accent);
+    if (tile) paintBoard8(g, x, y, size, rim, p * 0.26, pad, p, tile, this.n, this.boss ? THEME.boss : this.accent);
     else paintFrame(g, x, y, size, size, size * 0.045, rim, 0);
+    // A shaped board (cross or ring): the frame's metal fills the cells outside it, with a bevelled lip.
+    if (this.voids.size) {
+      const { x: gx, y: gy, n } = this.geom;
+      const plate = g.createLinearGradient(x, y, x + size * 0.3, y + size);
+      plate.addColorStop(0, '#2A303A'); plate.addColorStop(0.15, '#1C2129'); plate.addColorStop(1, '#10141A');
+      g.fillStyle = plate;
+      for (const k of this.voids) g.fillRect(gx + colOf(k, n) * p - 0.5, gy + rowOf(k, n) * p - 0.5, p + 1, p + 1);
+      const lip = this.outline((k) => this.voids.has(k), 0, true);
+      g.save(); g.lineCap = 'round';
+      g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = Math.max(2.5, p * 0.08); g.stroke(lip);
+      g.strokeStyle = 'rgba(200,215,235,0.28)'; g.lineWidth = 1; g.stroke(lip);
+      g.restore();
+    }
     this.bg = c;
     this.bgKey = colors;
   }
   private bgKey: readonly number[] | null = null;
+  /** Cells outside a shaped board. */
+  private voids = new Set<number>();
   private edgeKey: readonly number[] | null = null;
   private edges = new Path2D();
 
   /** Boundary segments of a set of cells (where a cell in the set meets one outside it or the board edge). */
-  private outline(inSet: (cell: number) => boolean, inset = 0): Path2D {
+  private outline(inSet0: (cell: number) => boolean, inset = 0, withVoid = false): Path2D {
     const { x: gx, y: gy, pitch: p, n } = this.geom;
     const e = new Path2D();
+    // Outlines never take in the cells outside a shaped board (a row of a cross stops at its edge).
+    const voids = this.voids;
+    const inSet = (k: number) => inSet0(k) && (withVoid || !voids.has(k));
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
       const k = r * n + c;
       if (!inSet(k)) continue;
@@ -139,8 +157,8 @@ export class BoardView {
     const e = new Path2D();
     for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) {
       const k = r * n + col;
-      if (col < n - 1 && colors[k] !== colors[k + 1]) { e.moveTo(gx + (col + 1) * p, gy + r * p); e.lineTo(gx + (col + 1) * p, gy + (r + 1) * p); }
-      if (r < n - 1 && colors[k] !== colors[k + n]) { e.moveTo(gx + col * p, gy + (r + 1) * p); e.lineTo(gx + (col + 1) * p, gy + (r + 1) * p); }
+      if (col < n - 1 && colors[k] !== colors[k + 1] && colors[k] !== VOID && colors[k + 1] !== VOID) { e.moveTo(gx + (col + 1) * p, gy + r * p); e.lineTo(gx + (col + 1) * p, gy + (r + 1) * p); }
+      if (r < n - 1 && colors[k] !== colors[k + n] && colors[k] !== VOID && colors[k + n] !== VOID) { e.moveTo(gx + col * p, gy + (r + 1) * p); e.lineTo(gx + (col + 1) * p, gy + (r + 1) * p); }
     }
     this.edges = e; this.edgeKey = colors;
     return e;
@@ -155,10 +173,16 @@ export class BoardView {
   /** Drops any hint glow on a tile (it was just revealed). */
   clearGlow(cell: number) { this.fx = this.fx.filter((f) => !(f.cell === cell && (f.kind === 'hint' || f.kind === 'point'))); }
   playFinish(now = performance.now()) { this.finishStart = now; }
-  resetFx() { this.targets = new Set(); this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; this.focus = []; this.clearGuide(); }
+  resetFx() { this.shiny.clear(); this.targets = new Set(); this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; this.focus = []; this.clearGuide(); }
 
   /** The species of alien hiding on this board (the collection), or undefined for Blip. */
   species: AlienLook | undefined;
+  /** Found aliens that came out shiny (rare), drawn with `shinyLook`. */
+  shiny = new Set<number>();
+  shinyLook: AlienLook | undefined;
+  /** The planet's color for the board's corner strips (boss levels stay amber). */
+  private accent: string = THEME.accent;
+  setAccent(c: string) { if (c !== this.accent) { this.accent = c; this.bg = null; } }
 
   /** Rows, columns or colors a hint's reasoning is about: they pulse, then keep a glow until the hint card closes. */
   reason: Group[] = [];
@@ -225,7 +249,11 @@ export class BoardView {
     const g = this.g;
     g.clearRect(0, 0, this.w, this.h);
     const colors = state.board.colors;
-    if (!this.bg || this.bgKey !== colors) this.paintBackground(colors);
+    if (!this.bg || this.bgKey !== colors) {
+      this.voids = new Set(colors.flatMap((c, k) => (c === VOID ? [k] : [])));
+      this.edgeKey = null;
+      this.paintBackground(colors);
+    }
     g.drawImage(this.bg!, 0, 0, this.w, this.h);
     this.fx = this.fx.filter((f) => now - f.start < FX_MS[f.kind]);
     const fxOf = (cell: number) => this.fx.find((f) => f.cell === cell && f.kind !== 'hint' && f.kind !== 'point' && f.kind !== 'sparkle');
@@ -237,6 +265,7 @@ export class BoardView {
     const sel = this.selected;
 
     for (let cell = 0; cell < n * n; cell++) {
+      if (colors[cell] === VOID) continue;
       const r = rowOf(cell, n), c = colOf(cell, n);
       let x = gx + c * p;
       const y = gy + r * p;
@@ -352,7 +381,7 @@ export class BoardView {
       for (const grp of this.focus) {
         const inSet = (k: number) => grp.type === 'row' ? rowOf(k, n) === grp.index : grp.type === 'col' ? colOf(k, n) === grp.index : colors[k] === grp.index;
         for (let k = 0; k < n * n; k++) {
-          if (!inSet(k) || state.marks[k] || state.misses.has(k) || state.found.has(k)) continue;
+          if (!inSet(k) || this.voids.has(k) || state.marks[k] || state.misses.has(k) || state.found.has(k)) continue;
           const x = gx + colOf(k, n) * p, y = gy + rowOf(k, n) * p;
           g.fillStyle = `rgba(255,250,225,${(0.08 + 0.2 * pulse) * a})`;
           roundRect(g, x + p * 0.06, y + p * 0.06, p * 0.88, p * 0.88, p * 0.1); g.fill();
@@ -377,7 +406,7 @@ export class BoardView {
       for (const grp of this.reason) {
         const inSet = inGroup(grp);
         for (let k = 0; k < n * n; k++) {
-          if (!inSet(k) || state.marks[k] || state.misses.has(k)) continue;
+          if (!inSet(k) || this.voids.has(k) || state.marks[k] || state.misses.has(k)) continue;
           const x = gx + colOf(k, n) * p, y = gy + rowOf(k, n) * p;
           g.fillStyle = `rgba(255,250,225,${(0.1 + 0.32 * pulse) * a})`;
           roundRect(g, x + p * 0.06, y + p * 0.06, p * 0.88, p * 0.88, p * 0.1); g.fill();
@@ -584,7 +613,7 @@ export class BoardView {
       ({ mood, blink } = this.idleMood(cell, now));
     }
     // drawAlien draws the head above `rimY`, clipped there, so it appears to climb out of the stone.
-    drawAlien(g, cx, cy + s * 0.36 - hop * p, s, rise, blink, { ...mood, species: this.species });
+    drawAlien(g, cx, cy + s * 0.36 - hop * p, s, rise, blink, { ...mood, species: this.shiny.has(cell) ? this.shinyLook : this.species });
   }
 
   /** A short burst of four-point sparkles from the tile's centre. */

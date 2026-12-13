@@ -23,6 +23,8 @@ export interface GestureEvents {
   strokeEnd?(): void;
   /** A double-tap opened a tile. */
   reveal(cell: number, result: RevealResult): void;
+  /** An X was refused (an alien is under it, in the clean and crosses twists): it cost a miss. */
+  refused?(cell: number): void;
   /** A double-tap on a marked tile cleared its X (no miss). */
   doubleClear(cell: number): void;
   /** A tap is waiting to see whether a second tap follows (for a light press highlight; -1 when none). */
@@ -72,11 +74,13 @@ export class BoardGestures {
       const startBefore = p.cell >= 0 && st.marks[p.cell];
       p.stroke = st.beginStroke(p.cell, p.startMarked);
       if (p.cell >= 0 && startBefore !== st.marks[p.cell]) this.ev.mark(p.cell, st.marks[p.cell]);
+      else if (p.cell >= 0) this.checkRefused(p.cell);
     }
     if (cell >= 0) {
       const before = this.state().marks[cell];
       p.stroke!.enter(cell);
       if (before !== this.state().marks[cell]) this.ev.mark(cell, this.state().marks[cell]);
+      else this.checkRefused(cell);
     }
   }
 
@@ -120,6 +124,14 @@ export class BoardGestures {
     this.clearPending();
     const st = this.state();
     if (st.toggleMark(p.cell)) this.ev.mark(p.cell, st.marks[p.cell]);
+    else this.checkRefused(p.cell);
+  }
+
+  private checkRefused(cell: number) {
+    const st = this.state();
+    if (st.lastRefused !== cell) return;
+    st.lastRefused = -1;
+    this.ev.refused?.(cell);
   }
 
   private clearPending() {

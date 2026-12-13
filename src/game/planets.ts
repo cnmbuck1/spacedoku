@@ -1,0 +1,96 @@
+// Planets (Chris, 2026-12-13): the campaign is a map of twelve planets, fifty levels each. Every planet has its own
+// sky color, board accent and music, and a card welcomes the player when they arrive. Five species of alien live on
+// each planet (one per block of ten levels, see collection.ts). No DOM here, so it is unit tested.
+
+/** How a planet's music differs: its chord loop, pace, pad voice and how often crystal sparkles fall. */
+export interface MusicTheme {
+  /** Chord loop, MIDI notes, low and wide. All in A minor / C major, so the chimes never clash. */
+  chords: number[][];
+  /** Seconds per chord. */
+  bar: number;
+  /** Pad oscillator. */
+  wave: OscillatorType;
+  /** Lowest sparkle note (MIDI, on the A-minor pentatonic) and seconds between sparkles, on average. */
+  sparkle: number;
+  sparkleGap: number;
+  /** A slow pulse on the root under the pad (0 = none). */
+  pulse: number;
+}
+
+export interface Planet {
+  name: string;
+  /** One line for the arrival card. */
+  tagline: string;
+  /** Sky glow behind the board, and the board's corner strips. */
+  sky: string;
+  accent: string;
+  music: MusicTheme;
+}
+
+export const LEVELS_PER_PLANET = 50;
+
+const AM9 = [45, 52, 59, 60, 64], FMAJ7 = [41, 48, 52, 57, 64], CMAJ7 = [48, 55, 59, 64, 67], G6SUS = [43, 50, 55, 60, 64];
+const DM9 = [38, 45, 52, 53, 60], EM7 = [40, 47, 50, 55, 59], FLYD = [41, 48, 55, 59, 64], AMADD = [45, 52, 57, 59, 64];
+
+export const PLANETS: Planet[] = [
+  { name: 'Pebblon', tagline: 'Home rock. Where every crystal hunter starts.', sky: '#13202F', accent: '#59DDEB',
+    music: { chords: [AM9, FMAJ7, CMAJ7, G6SUS], bar: 9, wave: 'sawtooth', sparkle: 81, sparkleGap: 3.2, pulse: 0 } },
+  { name: 'Glimmora', tagline: 'A violet world that hums at night.', sky: '#1E1734', accent: '#B79BFF',
+    music: { chords: [FMAJ7, AM9, DM9, CMAJ7], bar: 10, wave: 'triangle', sparkle: 84, sparkleGap: 2.8, pulse: 0 } },
+  { name: 'Ashfall', tagline: 'Warm stones and slow orange sunsets.', sky: '#2A1A14', accent: '#FF9466',
+    music: { chords: [AM9, DM9, EM7, AM9], bar: 8, wave: 'sawtooth', sparkle: 76, sparkleGap: 3.6, pulse: 0.03 } },
+  { name: 'Frostmere', tagline: 'Ice crystals as far as the eye can see.', sky: '#122634', accent: '#A9E9F5',
+    music: { chords: [CMAJ7, G6SUS, AMADD, FMAJ7], bar: 11, wave: 'sine', sparkle: 88, sparkleGap: 2.2, pulse: 0 } },
+  { name: 'Thornwick', tagline: 'Green, tangled and full of hiding places.', sky: '#132819', accent: '#8FD86A',
+    music: { chords: [AM9, G6SUS, FLYD, EM7], bar: 9, wave: 'triangle', sparkle: 81, sparkleGap: 3, pulse: 0.025 } },
+  { name: 'Zenithra', tagline: 'The golden summit. The air is thin up here.', sky: '#2A2412', accent: '#FFD86B',
+    music: { chords: [FLYD, CMAJ7, AMADD, G6SUS], bar: 10, wave: 'sawtooth', sparkle: 84, sparkleGap: 2.6, pulse: 0 } },
+  { name: 'Coralis', tagline: 'A reef world. The crystals grow like coral here.', sky: '#0F2A33', accent: '#FF9C8A',
+    music: { chords: [DM9, AM9, FMAJ7, EM7], bar: 9, wave: 'sine', sparkle: 81, sparkleGap: 2.4, pulse: 0.02 } },
+  { name: 'Mossveil', tagline: 'A jungle under a green sky. Listen for rustling.', sky: '#16291A', accent: '#A8E36F',
+    music: { chords: [AM9, EM7, FMAJ7, G6SUS], bar: 8, wave: 'triangle', sparkle: 76, sparkleGap: 3.4, pulse: 0.03 } },
+  { name: 'Duneva', tagline: 'Twin suns, warm sand and buried crystals.', sky: '#2B2214', accent: '#FFC66B',
+    music: { chords: [AMADD, DM9, AMADD, EM7], bar: 10, wave: 'sawtooth', sparkle: 79, sparkleGap: 3.8, pulse: 0.035 } },
+  { name: 'Nebulon', tagline: 'Inside a nebula. Everything glows pink and blue.', sky: '#261633', accent: '#E39BF5',
+    music: { chords: [FLYD, DM9, CMAJ7, AM9], bar: 12, wave: 'sine', sparkle: 86, sparkleGap: 2, pulse: 0 } },
+  { name: 'Aurelis', tagline: 'Frozen seas under dancing lights.', sky: '#10272A', accent: '#8AF0C4',
+    music: { chords: [CMAJ7, EM7, FMAJ7, G6SUS], bar: 11, wave: 'triangle', sparkle: 88, sparkleGap: 2.2, pulse: 0 } },
+  { name: 'Lumen Prime', tagline: 'The edge of the map, where starlight begins.', sky: '#1B1F38', accent: '#FFF0B3',
+    music: { chords: [FMAJ7, G6SUS, AM9, CMAJ7], bar: 10, wave: 'sawtooth', sparkle: 84, sparkleGap: 2.4, pulse: 0.02 } },
+];
+
+/** The planet of campaign level `number` (1-based). */
+export function planetForLevel(number: number): number {
+  return Math.min(PLANETS.length - 1, Math.max(0, Math.floor((number - 1) / LEVELS_PER_PLANET)));
+}
+
+/** First and last level of planet `p`. */
+export const planetRange = (p: number) => ({ first: p * LEVELS_PER_PLANET + 1, last: (p + 1) * LEVELS_PER_PLANET });
+
+interface Storage { getItem(k: string): string | null; setItem(k: string, v: string): void }
+export const PLANETS_KEY = 'crystalien.planets.v1';
+
+/** Which planets' arrival cards the player has seen. */
+export class PlanetLog {
+  private seen = new Set<number>();
+  constructor(private store: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null) {
+    try {
+      const s = JSON.parse(this.store?.getItem(PLANETS_KEY) ?? 'null');
+      if (Array.isArray(s?.seen)) for (const p of s.seen) this.seen.add(Number(p));
+    } catch { /* fresh */ }
+  }
+  /**
+   * The arrival card to show when level `number` starts, or null. The first planet never gets one (the level 1
+   * guide is the welcome); every other planet gets one the first time any of its levels starts, so a player who is
+   * already deep in when this ships still meets the planet they're on.
+   */
+  arrival(number: number): number | null {
+    const p = planetForLevel(number);
+    if (p === 0 || this.seen.has(p)) return null;
+    return p;
+  }
+  markSeen(p: number) {
+    this.seen.add(p);
+    try { this.store?.setItem(PLANETS_KEY, JSON.stringify({ seen: [...this.seen] })); } catch { /* private mode */ }
+  }
+}

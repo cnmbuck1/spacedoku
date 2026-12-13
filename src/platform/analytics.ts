@@ -53,6 +53,11 @@ export function toAnalytics(e: PlaytestEvent, ctx: LevelContext | null = current
     case 'goal': return { name: 'goal_complete', params: { kind: e.kind } };
     case 'goal-claim': return { name: 'goal_claim', params: { kind: e.kind } };
     case 'unlock': return { name: 'alien_unlock', params: { species: e.species, name: e.name } };
+    case 'shiny': return { name: 'alien_shiny', params: { species: e.species } };
+    case 'planet-arrive': return { name: 'planet_arrive', params: { planet: e.planet, level: e.level } };
+    case 'weekend-start': return { name: 'weekend_start', params: { slot: e.slot } };
+    case 'weekend-clear': return { name: 'weekend_complete', params: { slot: e.slot, seconds: secs(e.ms), misses: e.misses, set: e.set, visitor: e.visitor } };
+    case 'map-play': return { name: 'map_play', params: { level: e.level, replay: e.replay ? 1 : 0 } };
     case 'reminders': return { name: 'reminders', params: { on: e.on ? 1 : 0, from: e.from, granted: e.granted === undefined ? -1 : e.granted ? 1 : 0 } };
     default: return null;
   }

@@ -101,6 +101,16 @@ function blip(at: number, f0: number, f1: number, dur: number, gain: number, typ
   o.start(at); o.stop(at + dur + 0.02);
 }
 
+/** A soft sine thump on any bus (the music's pulse). */
+function blipOn(bus: AudioNode, at: number, f0: number, f1: number, dur: number, gain: number) {
+  const c = ctx!;
+  const o = c.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(gain, at + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g).connect(bus); o.start(at); o.stop(at + dur + 0.05);
+}
+
 /** A short burst of filtered noise. */
 function noise(at: number, dur: number, gain: number, freq: number, q = 0.8) {
   const c = ctx!;
@@ -164,15 +174,21 @@ export function sfx(kind: SfxKind, n = 0) {
 
 // ---- Music: a slow, generative space pad with sparse crystal sparkles. Never the same twice. ----
 
-/** Am9 · Fmaj7 · Cmaj7 · G6sus, low and wide. */
-const CHORDS = [[45, 52, 59, 60, 64], [41, 48, 52, 57, 64], [48, 55, 59, 64, 67], [43, 50, 55, 60, 64]];
-const BAR = 9; // seconds per chord
+/** Each planet has its own loop (src/game/planets.ts). Default: Pebblon's Am9 · Fmaj7 · Cmaj7 · G6sus, low and wide. */
+export interface MusicTheme { chords: number[][]; bar: number; wave: OscillatorType; sparkle: number; sparkleGap: number; pulse: number }
+let theme: MusicTheme = {
+  chords: [[45, 52, 59, 60, 64], [41, 48, 52, 57, 64], [48, 55, 59, 64, 67], [43, 50, 55, 60, 64]],
+  bar: 9, wave: 'sawtooth', sparkle: 81, sparkleGap: 3.2, pulse: 0,
+};
+/** Switch the music to a planet's loop; the next chord picks it up, so the change is a smooth crossfade. */
+export function setMusicTheme(t: MusicTheme) { if (t !== theme) { theme = t; chordIx = 0; } }
 let musicTimer = 0;
 let nextBar = 0;
 let chordIx = 0;
 let nextSparkle = 0;
 
 function pad(at: number, notes: number[]) {
+  const BAR = theme.bar;
   const c = ctx!;
   const filt = c.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 0.4;
   filt.frequency.setValueAtTime(500, at);
@@ -180,13 +196,15 @@ function pad(at: number, notes: number[]) {
   filt.frequency.linearRampToValueAtTime(600, at + BAR + 2);
   const g = c.createGain();
   g.gain.setValueAtTime(0, at);
-  g.gain.linearRampToValueAtTime(0.05, at + 3);
-  g.gain.setValueAtTime(0.05, at + BAR - 1);
+  // Sine and triangle pads have fewer harmonics than a saw, so they get more gain to sit at the same loudness.
+  const level = theme.wave === 'sawtooth' ? 0.05 : theme.wave === 'triangle' ? 0.08 : 0.11;
+  g.gain.linearRampToValueAtTime(level, at + 3);
+  g.gain.setValueAtTime(level, at + BAR - 1);
   g.gain.linearRampToValueAtTime(0, at + BAR + 2.5);
   filt.connect(g).connect(musicBus);
   const send = c.createGain(); send.gain.value = 0.7; g.connect(send).connect(reverb);
   for (const m of notes) for (const det of [-6, 6]) {
-    const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = det;
+    const o = c.createOscillator(); o.type = theme.wave; o.frequency.value = hz(m); o.detune.value = det;
     o.connect(filt); o.start(at); o.stop(at + BAR + 2.6);
   }
 }
@@ -196,15 +214,18 @@ function scheduleMusic() {
   if (!c || !musicOn) return;
   const ahead = c.currentTime + 1.5;
   while (nextBar < ahead) {
-    pad(nextBar, CHORDS[chordIx % CHORDS.length]);
+    const chord = theme.chords[chordIx % theme.chords.length];
+    pad(nextBar, chord);
     // A soft low root bell to mark each chord.
-    bell(nextBar + 0.2, hz(CHORDS[chordIx % CHORDS.length][0] + 12), 0.05, 4, 0.9, musicBus);
+    bell(nextBar + 0.2, hz(chord[0] + 12), 0.05, 4, 0.9, musicBus);
+    // Some planets add a slow heartbeat on the root.
+    if (theme.pulse > 0) for (let k = 0; k < 4; k++) blipOn(musicBus, nextBar + 0.5 + (k * theme.bar) / 4, hz(chord[0]), hz(chord[0]) * 0.98, 1.2, theme.pulse);
     chordIx++;
-    nextBar += BAR;
+    nextBar += theme.bar;
   }
   while (nextSparkle < ahead) {
-    bell(nextSparkle, hz(pentaNote(81, Math.floor(Math.random() * 8))), 0.025 + Math.random() * 0.02, 2.2, 1, musicBus);
-    nextSparkle += 1.6 + Math.random() * 3.2;
+    bell(nextSparkle, hz(pentaNote(theme.sparkle, Math.floor(Math.random() * 8))), 0.025 + Math.random() * 0.02, 2.2, 1, musicBus);
+    nextSparkle += theme.sparkleGap * (0.5 + Math.random());
   }
 }
 

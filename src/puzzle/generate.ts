@@ -5,7 +5,7 @@
 //   2. move tiles across group borders until the exhaustive solver finds exactly one solution
 //   3. give the groups that size's palette colors, keeping easily confused colors apart
 
-import { PALETTES, colOf, rowOf } from './rules';
+import { PALETTES, VOID, colOf, rowOf, shapeMask, type BoardShape } from './rules';
 import { solve } from './solver';
 
 export function rng(seed: number) {
@@ -42,18 +42,19 @@ function connected(grid: number[], n: number, reg: number): boolean {
 }
 
 /** Step 1: groups 0..n-1 grown from a random permutation, so that permutation is always a valid answer. */
-function grow(rand: () => number, n: number, singleton: boolean): { grid: number[]; sol: number[] } {
+function grow(rand: () => number, n: number, singleton: boolean, mask: Set<number>): { grid: number[]; sol: number[] } {
   // A random alien layout with no two aliens touching (consecutive rows at least two columns apart).
   const perm = Array.from({ length: n }, (_, i) => i);
   do {
     for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [perm[i], perm[j]] = [perm[j], perm[i]]; }
-  } while (perm.some((c, r) => r > 0 && Math.abs(c - perm[r - 1]) <= 1));
+  } while (perm.some((c, r) => (r > 0 && Math.abs(c - perm[r - 1]) <= 1) || mask.has(r * n + c)));
   const sol = perm.map((c, r) => r * n + c);
   const grid = new Array<number>(n * n).fill(-1);
+  for (const cell of mask) grid[cell] = VOID;
   sol.forEach((cell, reg) => { grid[cell] = reg; });
   const weight = Array.from({ length: n }, () => 0.3 + rand() * 1.7);
   if (singleton) weight[0] = 0;
-  let left = n * n - n;
+  let left = n * n - n - mask.size;
   for (let guard = 0; left > 0 && guard < 100000; guard++) {
     let pick = rand() * weight.reduce((a, b) => a + b, 0);
     let reg = 0;
@@ -75,8 +76,8 @@ function anneal(rand: () => number, grid: number[], n: number, sol: number[], fr
   let cost = solve(grid, 300).count;
   for (let it = 0; it < 60 * n * n && cost > 1; it++) {
     const cell = Math.floor(rand() * n * n);
-    if (seeds.has(cell) || grid[cell] === frozen) continue;
-    const nbrs = neighbours(cell, n).map((k) => grid[k]).filter((g) => g !== grid[cell] && g !== frozen);
+    if (seeds.has(cell) || grid[cell] === frozen || grid[cell] === VOID) continue;
+    const nbrs = neighbours(cell, n).map((k) => grid[k]).filter((g) => g !== grid[cell] && g !== frozen && g !== VOID);
     if (!nbrs.length) continue;
     const from = grid[cell], to = nbrs[Math.floor(rand() * nbrs.length)];
     if (sizes[from] <= 2 || sizes[to] >= maxSize) continue;
@@ -100,7 +101,7 @@ const confuse = (a: number, b: number) => CONFUSE[a < b ? `${a}-${b}` : `${b}-${
 function colorize(rand: () => number, grid: number[], n: number, singletonRed: boolean): number[] {
   const palette = PALETTES[n];
   const border = Array.from({ length: n }, () => new Array<number>(n).fill(0));
-  grid.forEach((g, cell) => { for (const k of neighbours(cell, n)) if (grid[k] !== g) border[g][grid[k]]++; });
+  grid.forEach((g, cell) => { if (g !== VOID) for (const k of neighbours(cell, n)) if (grid[k] !== g && grid[k] !== VOID) border[g][grid[k]]++; });
   const cost = (assign: number[]) => {
     let s = 0;
     for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (border[a][b]) s += border[a][b] * confuse(assign[a], assign[b]);
@@ -123,19 +124,22 @@ function colorize(rand: () => number, grid: number[], n: number, singletonRed: b
     }
     if (c < bestCost) { bestCost = c; best = assign.slice(); }
   }
-  return grid.map((g) => best[g]);
+  return grid.map((g) => (g === VOID ? VOID : best[g]));
 }
 
 export interface GenerateOptions {
   /** Keep one color group to a single tile (an "only one tile" opening). Default: decided by the seed. */
   singleton?: boolean;
+  /** A shaped board (cross or ring): those cells are void. Default square. */
+  shape?: BoardShape;
 }
 
 /** One candidate board for (n, seed), or null if this seed did not reach a unique solution. */
 export function generate(n: number, seed: number, opts: GenerateOptions = {}): number[] | null {
   const rand = rng(seed * 7919 + n);
   const singleton = opts.singleton ?? rand() < 0.3;
-  const { grid, sol } = grow(rand, n, singleton);
+  const mask = shapeMask(opts.shape ?? 'square', n);
+  const { grid, sol } = grow(rand, n, singleton, mask);
   if (grid.includes(-1)) return null;
   if (!anneal(rand, grid, n, sol, singleton ? 0 : -1)) return null;
   return colorize(rand, grid, n, singleton);

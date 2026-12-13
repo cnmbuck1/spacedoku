@@ -45,7 +45,17 @@ export type PlaytestEvent =
   | { type: 'unlock'; species: number; name: string }
   | { type: 'gallery-open'; found: number }
   | { type: 'goals-open'; done: number }
-  | { type: 'reminders'; on: boolean; granted?: boolean; from: string };
+  | { type: 'reminders'; on: boolean; granted?: boolean; from: string }
+  // Levels 301–600 features (Chris, 2026-12-13).
+  | { type: 'shiny'; species: number; board: string }
+  | { type: 'wrong-mark'; board: string; cell: number; misses: number; twist: string }
+  | { type: 'crosses-done'; board: string; ms: number }
+  | { type: 'planet-arrive'; planet: number; level: number }
+  | { type: 'weekend-open'; sat: number; done: number }
+  | { type: 'weekend-start'; sat: number; slot: number; board: string }
+  | { type: 'weekend-clear'; sat: number; slot: number; ms: number; misses: number; set: number; visitor: number }
+  | { type: 'map-open'; planet: number }
+  | { type: 'map-play'; level: number; replay: boolean };
 
 const KEY = 'spacedoku.playtest.v1';
 const MAX = 2000;

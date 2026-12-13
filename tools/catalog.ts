@@ -16,7 +16,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { LEVELS } from '../src/puzzle/boards';
 import { canonicalKey, makeRecord, validateCatalog, validateRecord, type PuzzleRecord } from '../src/puzzle/catalog';
 import { generate } from '../src/puzzle/generate';
-import { SIZES, parseColorArt } from '../src/puzzle/rules';
+import { SIZES, parseColorArt, type BoardShape } from '../src/puzzle/rules';
 
 const args = process.argv.slice(2);
 const cmd = args[0];
@@ -35,6 +35,8 @@ function generateCmd() {
   const minGrade = Number(opt('min-grade', '1'));
   // --max-grade 3 skips Hard and Expert boards (kept for bosses and the deep end).
   const maxGrade = Number(opt('max-grade', '5'));
+  // --shape cross or ring: shaped boards (levels 301+).
+  const shape = opt('shape', 'square') as BoardShape;
   const seen = new Set(LEVELS.map((l) => canonicalKey(l.colors)));
   // --exclude other catalogs, so a new pack never repeats a board already in the game.
   for (const f of opt('exclude', '').split(',').filter(Boolean)) {
@@ -48,7 +50,7 @@ function generateCmd() {
     let tried = 0, unique = 0, dup = 0, rejected = 0, overShare = 0;
     for (let seed = seedStart; mine.length < perSize && seed < seedStart + perSize * 200; seed++) {
       tried++;
-      const grid = generate(n, seed);
+      const grid = generate(n, seed, { shape });
       if (!grid) continue;
       unique++;
       const rec = makeRecord(grid, seed);

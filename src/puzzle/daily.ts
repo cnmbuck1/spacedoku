@@ -69,7 +69,23 @@ export function dailyRecord(day: number, by: Map<string, PuzzleRecord[]> = BUCKE
 
 export interface DailyLevel extends Level {
   boss: false;
-  daily: { day: number; label: string };
+  daily: { day: number; label: string; twist: Twist };
+}
+
+/**
+ * Challenge Dailies (Chris, 2026-12-13): every Wednesday the Daily has a twist, taking turns week by week:
+ * "No wrong marks" (an X on an alien costs a miss) and "Crosses first" (no reveals; cross out every empty crystal).
+ */
+export type Twist = 'none' | 'clean' | 'crosses';
+export const TWIST_NAMES: Record<Twist, string> = { none: '', clean: 'No wrong marks', crosses: 'Crosses first' };
+export const TWIST_TIPS: Record<Twist, string> = {
+  none: '',
+  clean: 'Challenge: No wrong marks. An X on a crystal that hides an alien costs a miss.',
+  crosses: 'Challenge: Crosses first. No reveals: cross out every empty crystal and the aliens come out on their own.',
+};
+export function dailyTwist(day: number): Twist {
+  if (dayDate(day).weekday !== 3) return 'none';
+  return Math.floor(day / 7) % 2 ? 'crosses' : 'clean';
 }
 
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -88,10 +104,11 @@ const DAILY_TIPS: Record<number, string> = {
 export function dailyLevel(day: number): DailyLevel {
   const r = dailyRecord(day);
   const slot = DAILY_SLOTS[dayDate(day).weekday];
+  const twist = dailyTwist(day);
   return {
     id: `daily-${day}-${r.id}`, number: day + 1, name: `Daily #${day + 1}`, n: r.n, goal: `Daily, grade ${r.grade}`,
-    lesson: [{ text: DAILY_TIPS[r.grade] ?? DAILY_TIPS[2] }],
+    lesson: [{ text: twist !== 'none' ? TWIST_TIPS[twist] : DAILY_TIPS[r.grade] ?? DAILY_TIPS[2] }],
     colors: parseColorArt(r.art), creatures: [...r.solution], seed: r.seed ?? 0, grade: r.grade, walkthrough: [],
-    boss: false, daily: { day, label: slot.label },
+    boss: false, daily: { day, label: twist !== 'none' ? TWIST_NAMES[twist] : slot.label, twist },
   };
 }

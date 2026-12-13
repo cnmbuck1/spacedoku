@@ -14,7 +14,7 @@
 // After every found alien the deducer crosses out its row, column, color and the eight tiles touching it (aliens
 // never touch), as the player would.
 
-import { COLORS, cellName, colOf, colorsOf, neighbours8, rowOf, sizeOf, type ColorGrid } from './rules';
+import { COLORS, VOID, cellName, colOf, colorsOf, neighbours8, rowOf, sizeOf, type ColorGrid } from './rules';
 
 export type StepKind = 'single' | 'lock' | 'touch' | 'set' | 'contradiction' | 'chain';
 
@@ -85,7 +85,8 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
   const N = sizeOf(grid);
   const CELLS = N * N;
   const name = (cell: number) => cellName(cell, N);
-  const open = new Array<boolean>(CELLS).fill(true);
+  // Cells outside a shaped board are never open.
+  const open = Array.from({ length: CELLS }, (_, c) => grid[c] !== VOID);
   const creature = new Array<boolean>(CELLS).fill(false);
   const units: Unit[] = [];
   for (let i = 0; i < N; i++) units.push({ type: 'row', index: i, cells: Array.from({ length: N }, (_, c) => i * N + c) });
@@ -93,7 +94,7 @@ export function deduce(grid: ColorGrid, opts: DeduceOptions = {}): DeduceResult 
   const regUnit = new Map<number, Unit>();
   for (const color of colorsOf(grid)) { const u: Unit = { type: 'reg', index: color, cells: [] }; units.push(u); regUnit.set(color, u); }
   if (regUnit.size !== N) return { solved: false, steps: [], creatures: [], uses: { single: 0, lock: 0, touch: 0, set: 0, contradiction: 0, chain: 0 } };
-  grid.forEach((reg, cell) => regUnit.get(reg)!.cells.push(cell));
+  grid.forEach((reg, cell) => { if (reg !== VOID) regUnit.get(reg)!.cells.push(cell); });
   const unitsOf = (cell: number) => [units[rowOf(cell, N)], units[N + colOf(cell, N)], regUnit.get(grid[cell])!];
   const unitOfType = (cell: number, t: UnitType) => (t === 'row' ? units[rowOf(cell, N)] : t === 'col' ? units[N + colOf(cell, N)] : regUnit.get(grid[cell])!);
   const cands = (u: Unit) => u.cells.filter((c) => open[c] && !creature[c]);

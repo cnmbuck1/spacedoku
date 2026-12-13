@@ -7,6 +7,9 @@
 //   4. no two aliens touch, not even diagonally.
 //
 // A board is a flat row-major array of color indices into COLORS; its size is sqrt(length).
+//
+// Shaped boards (levels 301+, Chris 2026-12-13): some cells can be VOID, outside the board (a cross or a ring).
+// A void cell has no crystal, never holds an alien and belongs to no color. Rows and columns still need one alien.
 
 export const MIN_N = 6;
 export const MAX_N = 10;
@@ -30,6 +33,11 @@ export function neighbours8(cell: number, n: number): number[] {
   }
   return out;
 }
+
+/** Color index of a cell outside a shaped board. Art letter '.'. */
+export const VOID = 10;
+export const VOID_KEY = '.';
+export const isVoid = (grid: ColorGrid, cell: number) => grid[cell] === VOID;
 
 /** The ten crystal colors, in the fixed order the swatches use. `key` is the letter used in board art. */
 export interface CrystalColor { key: string; name: string }
@@ -70,7 +78,41 @@ export function sizeOf(grid: ColorGrid): number {
 }
 
 /** The distinct colors on a board, in swatch order. */
-export const colorsOf = (grid: ColorGrid): number[] => [...new Set(grid)].sort((a, b) => a - b);
+export const colorsOf = (grid: ColorGrid): number[] => [...new Set(grid)].filter((c) => c !== VOID).sort((a, b) => a - b);
+
+/** The outline of a board: square, or a shaped board's cross or ring. */
+export type BoardShape = 'square' | 'cross' | 'ring';
+
+/**
+ * The void cells of a shape on an n×n board. Cross: a 2×2 bite out of each corner (3×3 on 10×10). Ring: a hole in
+ * the middle, 2×2 on even sizes, the centre tile plus its four sides (a plus) on odd sizes.
+ */
+export function shapeMask(shape: BoardShape, n: number): Set<number> {
+  const out = new Set<number>();
+  if (shape === 'cross') {
+    const k = n >= 10 ? 3 : 2;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const top = r < k, bottom = r >= n - k, left = c < k, right = c >= n - k;
+      if ((top || bottom) && (left || right)) out.add(r * n + c);
+    }
+  } else if (shape === 'ring') {
+    const m = Math.floor(n / 2);
+    if (n % 2 === 0) for (const r of [m - 1, m]) for (const c of [m - 1, m]) out.add(r * n + c);
+    else for (const [r, c] of [[m, m], [m - 1, m], [m + 1, m], [m, m - 1], [m, m + 1]]) out.add(r * n + c);
+  }
+  return out;
+}
+
+/** Which shape a board's void cells make (square when it has none). */
+export function shapeOf(grid: ColorGrid): BoardShape {
+  if (!grid.includes(VOID)) return 'square';
+  const n = sizeOf(grid);
+  for (const s of ['cross', 'ring'] as const) {
+    const m = shapeMask(s, n);
+    if (grid.every((g, i) => (g === VOID) === m.has(i))) return s;
+  }
+  return 'square';
+}
 
 /** Parse N lines of N color letters (spaces ignored) into a color grid. */
 export function parseColorArt(art: readonly string[]): number[] {
@@ -81,6 +123,7 @@ export function parseColorArt(art: readonly string[]): number[] {
     const line = raw.replace(/\s+/g, '');
     if (line.length !== n) throw new Error(`Row ${r + 1} has ${line.length} cells, expected ${n}`);
     for (const ch of line) {
+      if (ch === VOID_KEY) { out.push(VOID); continue; }
       const i = COLORS.findIndex((c) => c.key === ch);
       if (i < 0) throw new Error(`Unknown color letter "${ch}" in row ${r + 1}`);
       out.push(i);
@@ -92,14 +135,14 @@ export function parseColorArt(art: readonly string[]): number[] {
 export function colorArt(grid: ColorGrid): string[] {
   const n = sizeOf(grid);
   const out: string[] = [];
-  for (let r = 0; r < n; r++) out.push(grid.slice(r * n, r * n + n).map((i) => COLORS[i].key).join(''));
+  for (let r = 0; r < n; r++) out.push(grid.slice(r * n, r * n + n).map((i) => (i === VOID ? VOID_KEY : COLORS[i].key)).join(''));
   return out;
 }
 
 /** Cells of each color, indexed by color (unused colors get an empty list). */
 export function regionCells(grid: ColorGrid): number[][] {
   const out: number[][] = Array.from({ length: COLORS.length }, () => []);
-  grid.forEach((reg, cell) => out[reg].push(cell));
+  grid.forEach((reg, cell) => { if (reg !== VOID) out[reg].push(cell); });
   return out;
 }
 
@@ -114,6 +157,7 @@ export function checkSolution(grid: ColorGrid, creatures: readonly number[]): st
   const n = sizeOf(grid);
   if (colorsOf(grid).length !== n) return `expected ${n} colors, got ${colorsOf(grid).length}`;
   if (creatures.length !== n) return `expected ${n} aliens, got ${creatures.length}`;
+  if (creatures.some((c) => grid[c] === VOID)) return 'an alien is outside the board';
   const rows = new Set(creatures.map((c) => rowOf(c, n)));
   const cols = new Set(creatures.map((c) => colOf(c, n)));
   const regs = new Set(creatures.map((c) => grid[c]));
