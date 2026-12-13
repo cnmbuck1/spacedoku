@@ -184,7 +184,17 @@ export function sfx(kind: SfxKind, n = 0) {
 // ---- Music: a slow, generative space pad with sparse crystal sparkles. Never the same twice. ----
 
 /** Each planet has its own loop (src/game/planets.ts). Default: Pebblon's Am9 · Fmaj7 · Cmaj7 · G6sus, low and wide. */
-export interface MusicTheme { chords: number[][]; bar: number; wave: OscillatorType; sparkle: number; sparkleGap: number; pulse: number }
+export interface MusicTheme {
+  chords: number[][]; bar: number; wave: OscillatorType; sparkle: number; sparkleGap: number; pulse: number;
+  /** A voice that plays the chord's notes in a pattern, every `step` seconds: what makes each planet recognizable. */
+  arp?: { step: number; pattern: 'up' | 'updown' | 'random' | 'bass'; voice: 'pluck' | 'bell' | 'marimba' | 'glass'; octave: number; gain: number };
+  /** Soft percussion on the arp's grid. */
+  beat?: 'shaker' | 'drum' | 'tick' | 'bubbles';
+  /** Pad tremolo (Hz), for shimmer or water. 0 = steady. */
+  trem?: number;
+  /** A low held root under everything. */
+  drone?: boolean;
+}
 let theme: MusicTheme = {
   chords: [[45, 52, 59, 60, 64], [41, 48, 52, 57, 64], [48, 55, 59, 64, 67], [43, 50, 55, 60, 64]],
   bar: 9, wave: 'sawtooth', sparkle: 81, sparkleGap: 3.2, pulse: 0,
@@ -195,6 +205,8 @@ let musicTimer = 0;
 let nextBar = 0;
 let chordIx = 0;
 let nextSparkle = 0;
+let nextStep = 0;
+let stepIx = 0;
 
 function pad(at: number, notes: number[]) {
   const BAR = theme.bar;
@@ -210,8 +222,22 @@ function pad(at: number, notes: number[]) {
   g.gain.linearRampToValueAtTime(level, at + 3);
   g.gain.setValueAtTime(level, at + BAR - 1);
   g.gain.linearRampToValueAtTime(0, at + BAR + 2.5);
-  filt.connect(g).connect(musicBus);
-  const send = c.createGain(); send.gain.value = 0.7; g.connect(send).connect(reverb);
+  let out: AudioNode = g;
+  if (theme.trem) {
+    // Tremolo: an LFO swings the pad's level.
+    const tg = c.createGain(); tg.gain.value = 0.65;
+    const lfo = c.createOscillator(); lfo.frequency.value = theme.trem;
+    const depth = c.createGain(); depth.gain.value = 0.35;
+    lfo.connect(depth).connect(tg.gain); lfo.start(at); lfo.stop(at + BAR + 2.6);
+    g.connect(tg); out = tg;
+  }
+  filt.connect(g); out.connect(musicBus);
+  const send = c.createGain(); send.gain.value = 0.7; out.connect(send).connect(reverb);
+  if (theme.drone) {
+    const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = hz(notes[0] - 12);
+    const dg = c.createGain(); dg.gain.setValueAtTime(0, at); dg.gain.linearRampToValueAtTime(0.09, at + 2); dg.gain.setValueAtTime(0.09, at + BAR - 0.5); dg.gain.linearRampToValueAtTime(0, at + BAR + 1.5);
+    o.connect(dg).connect(musicBus); o.start(at); o.stop(at + BAR + 1.6);
+  }
   for (const m of notes) for (const det of [-6, 6]) {
     const o = c.createOscillator(); o.type = theme.wave; o.frequency.value = hz(m); o.detune.value = det;
     o.connect(filt); o.start(at); o.stop(at + BAR + 2.6);
@@ -232,10 +258,85 @@ function scheduleMusic() {
     chordIx++;
     nextBar += theme.bar;
   }
+  const arp = theme.arp;
+  if (arp || theme.beat) {
+    const step = arp?.step ?? 0.5;
+    if (nextStep < c.currentTime) nextStep = c.currentTime + 0.05;
+    while (nextStep < ahead) {
+      const chord = theme.chords[(chordIx - 1 + theme.chords.length) % theme.chords.length];
+      if (arp) arpNote(nextStep, chord, arp, stepIx);
+      if (theme.beat) beatHit(nextStep, theme.beat, stepIx);
+      stepIx++;
+      nextStep += step;
+    }
+  }
   while (nextSparkle < ahead) {
     bell(nextSparkle, hz(pentaNote(theme.sparkle, Math.floor(Math.random() * 8))), 0.025 + Math.random() * 0.02, 2.2, 1, musicBus);
     nextSparkle += theme.sparkleGap * (0.5 + Math.random());
   }
+}
+
+/** One note of a planet's arpeggio voice. */
+function arpNote(at: number, chord: number[], arp: NonNullable<MusicTheme['arp']>, i: number) {
+  const c = ctx!;
+  const tones = chord.slice(1);
+  let m: number;
+  switch (arp.pattern) {
+    case 'up': m = tones[i % tones.length]; break;
+    case 'updown': { const k = i % (tones.length * 2 - 2); m = tones[k < tones.length ? k : tones.length * 2 - 2 - k]; break; }
+    case 'bass': m = [chord[0], chord[0] + 7, chord[0] + 12, chord[0] + 7][i % 4] - 12; if (i % 8 === 7) return; break;
+    default: if (Math.random() < 0.35) return; m = tones[Math.floor(Math.random() * tones.length)];
+  }
+  const f = hz(m + 12 * arp.octave);
+  const accent = i % 4 === 0 ? 1 : 0.7;
+  if (arp.voice === 'bell') { bell(at, f, arp.gain * accent, 1.4, 0.8, musicBus); return; }
+  if (arp.voice === 'glass') { bell(at, f, arp.gain * accent, 2.6, 1, musicBus); return; }
+  // Pluck and marimba: a short decaying tone through a lowpass.
+  const o = c.createOscillator(); o.type = arp.voice === 'pluck' ? 'sawtooth' : 'sine';
+  o.frequency.value = f;
+  const filt = c.createBiquadFilter(); filt.type = 'lowpass';
+  filt.frequency.setValueAtTime(arp.voice === 'pluck' ? 2400 : 5000, at); filt.frequency.exponentialRampToValueAtTime(400, at + 0.35);
+  const g = c.createGain();
+  const dur = arp.voice === 'pluck' ? 0.45 : 0.6;
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(arp.gain * accent, at + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(filt).connect(g).connect(musicBus);
+  const send = c.createGain(); send.gain.value = 0.35; g.connect(send).connect(reverb);
+  if (arp.voice === 'marimba') {
+    const o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 4;
+    const g2 = c.createGain(); g2.gain.setValueAtTime(arp.gain * 0.25 * accent, at); g2.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
+    o2.connect(g2).connect(musicBus); o2.start(at); o2.stop(at + 0.1);
+  }
+  o.start(at); o.stop(at + dur + 0.02);
+}
+
+/** Soft percussion on the music bus. */
+function beatHit(at: number, kind: NonNullable<MusicTheme['beat']>, i: number) {
+  const c = ctx!;
+  if (kind === 'drum') {
+    if (i % 4 === 0) blipOn(musicBus, at, 110, 45, 0.5, 0.22);
+    else if (i % 4 === 2 && Math.random() < 0.6) blipOn(musicBus, at, 150, 70, 0.3, 0.09);
+    return;
+  }
+  if (kind === 'bubbles') {
+    if (Math.random() < 0.55) return;
+    const o = c.createOscillator(); o.type = 'sine';
+    const f0 = 500 + Math.random() * 700;
+    o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f0 * 2.2, at + 0.09);
+    const g = c.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.05, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
+    o.connect(g).connect(musicBus); o.start(at); o.stop(at + 0.14);
+    return;
+  }
+  // Shaker and tick: filtered noise.
+  const len = Math.floor(c.sampleRate * 0.06);
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let k = 0; k < len; k++) d[k] = Math.random() * 2 - 1;
+  const src = c.createBufferSource(); src.buffer = buf;
+  const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = kind === 'tick' ? 7000 : 5000;
+  const g = c.createGain();
+  const gain = kind === 'tick' ? (i % 2 ? 0.02 : 0.04) : (i % 2 ? 0.035 : 0.06);
+  g.gain.setValueAtTime(gain, at); g.gain.exponentialRampToValueAtTime(0.0001, at + (kind === 'tick' ? 0.025 : 0.06));
+  src.connect(f).connect(g).connect(musicBus); src.start(at);
 }
 
 function startMusic() {

@@ -35,7 +35,7 @@ function generateCmd() {
   const minGrade = Number(opt('min-grade', '1'));
   // --max-grade 3 skips Hard and Expert boards (kept for bosses and the deep end).
   const maxGrade = Number(opt('max-grade', '5'));
-  // --shape cross or ring: shaped boards (levels 301+).
+  // --shape cross, ring, diamond, heart or face: shaped boards (levels 301+).
   const shape = opt('shape', 'square') as BoardShape;
   const seen = new Set(LEVELS.map((l) => canonicalKey(l.colors)));
   // --exclude other catalogs, so a new pack never repeats a board already in the game.

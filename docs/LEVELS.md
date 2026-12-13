@@ -1,6 +1,6 @@
 # Level list
 
-Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11–100 the climb; 101–200 the deep end; 201–300 the summit; 301–600 the plateau (summit difficulty, not harder, with three cross or ring boards per planet). Every 50 levels is a planet; every 10 levels a new alien species. Grades: 1 Intro, 2 Easy, 3 Medium, 4 Hard, 5 Expert.
+Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11–100 the climb; 101–200 the deep end; 201–300 the summit; 301–600 the plateau (summit difficulty, not harder, with five shaped boards per planet: three crosses or rings and a diamond, heart or alien face). Every 50 levels is a planet; every 10 levels a new alien species. Grades: 1 Intro, 2 Easy, 3 Medium, 4 Hard, 5 Expert.
 
 
 ## Pebblon (levels 1–50)
@@ -337,54 +337,54 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 
 | # | Name | Size | Grade | Alien | Note |
 |---|---|---|---|---|---|
-| 301 | Tidal Lagoon | 9×9 | 4 Hard | Splish |  |
+| 301 | Tidal Lagoon | 9×9 | 4 Hard | Splish | **Diamond** board |
 | 302 | Sunken Shoal | 10×10 | 5 Expert | Splish |  |
 | 303 | Rippled Grotto | 9×9 | 3 Medium | Splish |  |
 | 304 | Salty Shoal | 9×9 | 4 Hard | Splish |  |
-| 305 | Bubbling Grotto | 8×8 | 4 Hard | Splish |  |
+| 305 | Bubbling Grotto | 9×9 | 4 Hard | Splish |  |
 | 306 | Salty Grotto | 10×10 | 3 Medium | Splish |  |
 | 307 | Sunken Kelp Bed | 9×9 | 5 Expert | Splish |  |
-| 308 | Lantern Reef | 10×10 | 4 Hard | Splish |  |
-| 309 | Rippled Sandbar | 10×10 | 4 Hard | Splish |  |
+| 308 | Lantern Reef | 8×8 | 4 Hard | Splish |  |
+| 309 | Rippled Sandbar | 9×9 | 4 Hard | Splish |  |
 | 310 | Pearl Sandbar | 9×9 | 5 Expert | Splish | **Boss:** Big one ahead. Scan each color before you mark. |
-| 311 | Pearl Reef | 9×9 | 4 Hard | Kelp |  |
+| 311 | Pearl Reef | 8×8 | 4 Hard | Kelp |  |
 | 312 | Rippled Atoll | 10×10 | 5 Expert | Kelp |  |
-| 313 | Drifting Sandbar | 9×9 | 3 Medium | Kelp | **Cross** |
-| 314 | Lantern Grotto | 9×9 | 4 Hard | Kelp |  |
+| 313 | Drifting Sandbar | 9×9 | 3 Medium | Kelp | **Cross** board |
+| 314 | Lantern Grotto | 8×8 | 4 Hard | Kelp |  |
 | 315 | Pearl Cove | 10×10 | 4 Hard | Kelp |  |
 | 316 | Tidal Reef | 9×9 | 3 Medium | Kelp |  |
 | 317 | Rippled Trench | 10×10 | 5 Expert | Kelp |  |
 | 318 | Salty Sandbar | 9×9 | 4 Hard | Kelp |  |
-| 319 | Coral Sandbar | 9×9 | 4 Hard | Kelp |  |
+| 319 | Coral Sandbar | 10×10 | 4 Hard | Kelp |  |
 | 320 | Bubbling Sandbar | 9×9 | 5 Expert | Kelp | **Boss:** Expert board. Follow one alien to the next. |
 | 321 | Lantern Atoll | 8×8 | 4 Hard | Nautli |  |
 | 322 | Deep Shoal | 10×10 | 5 Expert | Nautli |  |
-| 323 | Pearl Atoll | 9×9 | 3 Medium | Nautli |  |
-| 324 | Bubbling Cove | 10×10 | 4 Hard | Nautli |  |
-| 325 | Sunken Sandbar | 9×9 | 4 Hard | Nautli |  |
-| 326 | Lantern Shoal | 10×10 | 3 Medium | Nautli |  |
+| 323 | Pearl Atoll | 9×9 | 3 Medium | Nautli | **Heart** board |
+| 324 | Bubbling Cove | 9×9 | 4 Hard | Nautli |  |
+| 325 | Sunken Sandbar | 10×10 | 4 Hard | Nautli |  |
+| 326 | Lantern Shoal | 9×9 | 3 Medium | Nautli |  |
 | 327 | Bubbling Atoll | 10×10 | 5 Expert | Nautli |  |
 | 328 | Salty Lagoon | 9×9 | 4 Hard | Nautli |  |
-| 329 | Tidal Sandbar | 9×9 | 4 Hard | Nautli |  |
+| 329 | Tidal Sandbar | 10×10 | 4 Hard | Nautli |  |
 | 330 | Coral Shoal | 10×10 | 5 Expert | Nautli | **Boss:** Boss time. If a guess tempts you, look for a chain instead. |
-| 331 | Pearl Grotto | 8×8 | 4 Hard | Pearl |  |
-| 332 | Drifting Shoal | 9×9 | 5 Expert | Pearl |  |
+| 331 | Pearl Grotto | 9×9 | 4 Hard | Pearl |  |
+| 332 | Drifting Shoal | 10×10 | 5 Expert | Pearl |  |
 | 333 | Coral Grotto | 9×9 | 3 Medium | Pearl |  |
-| 334 | Pearl Lagoon | 8×8 | 4 Hard | Pearl |  |
-| 335 | Deep Kelp Bed | 9×9 | 4 Hard | Pearl |  |
-| 336 | Tidal Cove | 9×9 | 3 Medium | Pearl | **Ring** |
-| 337 | Deep Reef | 10×10 | 5 Expert | Pearl |  |
-| 338 | Salty Atoll | 9×9 | 4 Hard | Pearl |  |
+| 334 | Pearl Lagoon | 9×9 | 4 Hard | Pearl |  |
+| 335 | Deep Kelp Bed | 10×10 | 4 Hard | Pearl |  |
+| 336 | Tidal Cove | 9×9 | 3 Medium | Pearl | **Ring** board |
+| 337 | Deep Reef | 9×9 | 5 Expert | Pearl |  |
+| 338 | Salty Atoll | 8×8 | 4 Hard | Pearl |  |
 | 339 | Tidal Trench | 10×10 | 4 Hard | Pearl |  |
 | 340 | Lantern Kelp Bed | 10×10 | 5 Expert | Pearl | **Boss:** These aliens dug deep. Take your time. |
 | 341 | Salty Reef | 9×9 | 4 Hard | Finn |  |
 | 342 | Coral Kelp Bed | 10×10 | 5 Expert | Finn |  |
 | 343 | Lantern Current | 9×9 | 3 Medium | Finn |  |
-| 344 | Tidal Kelp Bed | 9×9 | 4 Hard | Finn | **Cross** |
+| 344 | Tidal Kelp Bed | 9×9 | 4 Hard | Finn | **Cross** board |
 | 345 | Pearl Shoal | 8×8 | 4 Hard | Finn |  |
 | 346 | Deep Trench | 10×10 | 3 Medium | Finn |  |
 | 347 | Drifting Atoll | 10×10 | 5 Expert | Finn |  |
-| 348 | Sunken Cove | 8×8 | 4 Hard | Finn |  |
+| 348 | Sunken Cove | 9×9 | 4 Hard | Finn |  |
 | 349 | Coral Current | 9×9 | 4 Hard | Finn |  |
 | 350 | Tidal Atoll | 9×9 | 5 Expert | Finn | **Boss:** Boss board. Pairs first, then the chains. |
 
@@ -392,54 +392,54 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 
 | # | Name | Size | Grade | Alien | Note |
 |---|---|---|---|---|---|
-| 351 | Wild Falls | 10×10 | 4 Hard | Fern |  |
+| 351 | Wild Falls | 9×9 | 4 Hard | Fern | **Alien face** board |
 | 352 | Humming Bramble | 10×10 | 5 Expert | Fern |  |
 | 353 | Hidden Canopy | 9×9 | 3 Medium | Fern |  |
-| 354 | Mossy Path | 9×9 | 4 Hard | Fern |  |
+| 354 | Mossy Path | 8×8 | 4 Hard | Fern |  |
 | 355 | Dewy Clearing | 8×8 | 4 Hard | Fern |  |
 | 356 | Dewy Thicket | 10×10 | 3 Medium | Fern |  |
 | 357 | Vine Path | 10×10 | 5 Expert | Fern |  |
-| 358 | Misty Grove | 8×8 | 4 Hard | Fern |  |
-| 359 | Misty Clearing | 10×10 | 4 Hard | Fern |  |
+| 358 | Misty Grove | 9×9 | 4 Hard | Fern |  |
+| 359 | Misty Clearing | 9×9 | 4 Hard | Fern |  |
 | 360 | Tangled Falls | 10×10 | 5 Expert | Fern | **Boss:** A tricky one. Trust your Xs and keep going. |
-| 361 | Mossy Grove | 8×8 | 4 Hard | Bramble |  |
+| 361 | Mossy Grove | 9×9 | 4 Hard | Bramble |  |
 | 362 | Wild Path | 10×10 | 5 Expert | Bramble |  |
-| 363 | Humming Canopy | 9×9 | 3 Medium | Bramble | **Ring** |
+| 363 | Humming Canopy | 9×9 | 3 Medium | Bramble | **Ring** board |
 | 364 | Hidden Falls | 8×8 | 4 Hard | Bramble |  |
 | 365 | Misty Root | 9×9 | 4 Hard | Bramble |  |
 | 366 | Leafy Bramble | 9×9 | 3 Medium | Bramble |  |
 | 367 | Hidden Thicket | 10×10 | 5 Expert | Bramble |  |
-| 368 | Mossy Falls | 10×10 | 4 Hard | Bramble |  |
+| 368 | Mossy Falls | 9×9 | 4 Hard | Bramble |  |
 | 369 | Vine Glade | 8×8 | 4 Hard | Bramble |  |
 | 370 | Misty Thicket | 10×10 | 5 Expert | Bramble | **Boss:** Boss ahead. The answer is in there, no guessing needed. |
 | 371 | Vine Root | 9×9 | 4 Hard | Truffle |  |
 | 372 | Leafy Falls | 10×10 | 5 Expert | Truffle |  |
-| 373 | Humming Thicket | 9×9 | 3 Medium | Truffle |  |
-| 374 | Mossy Bramble | 8×8 | 4 Hard | Truffle |  |
+| 373 | Humming Thicket | 9×9 | 3 Medium | Truffle | **Diamond** board |
+| 374 | Mossy Bramble | 10×10 | 4 Hard | Truffle |  |
 | 375 | Vine Hollow | 9×9 | 4 Hard | Truffle |  |
-| 376 | Rainy Path | 10×10 | 3 Medium | Truffle |  |
+| 376 | Rainy Path | 8×8 | 3 Medium | Truffle |  |
 | 377 | Dewy Falls | 9×9 | 5 Expert | Truffle |  |
-| 378 | Humming Hollow | 10×10 | 4 Hard | Truffle |  |
+| 378 | Humming Hollow | 8×8 | 4 Hard | Truffle |  |
 | 379 | Vine Bramble | 9×9 | 4 Hard | Truffle |  |
 | 380 | Mossy Thicket | 9×9 | 5 Expert | Truffle | **Boss:** Expert hiding spots detected. Antennae up! |
-| 381 | Tangled Hollow | 10×10 | 4 Hard | Petal |  |
+| 381 | Tangled Hollow | 8×8 | 4 Hard | Petal |  |
 | 382 | Vine Grove | 10×10 | 5 Expert | Petal |  |
 | 383 | Dewy Root | 9×9 | 3 Medium | Petal |  |
-| 384 | Wild Glade | 9×9 | 4 Hard | Petal |  |
+| 384 | Wild Glade | 10×10 | 4 Hard | Petal |  |
 | 385 | Humming Glade | 10×10 | 4 Hard | Petal |  |
-| 386 | Misty Falls | 9×9 | 3 Medium | Petal | **Cross** |
+| 386 | Misty Falls | 9×9 | 3 Medium | Petal | **Cross** board |
 | 387 | Rainy Root | 10×10 | 5 Expert | Petal |  |
 | 388 | Hidden Grove | 9×9 | 4 Hard | Petal |  |
-| 389 | Misty Path | 9×9 | 4 Hard | Petal |  |
+| 389 | Misty Path | 10×10 | 4 Hard | Petal |  |
 | 390 | Humming Falls | 10×10 | 5 Expert | Petal | **Boss:** Last board of the set. Make it count. |
-| 391 | Leafy Hollow | 9×9 | 4 Hard | Thistle |  |
+| 391 | Leafy Hollow | 8×8 | 4 Hard | Thistle |  |
 | 392 | Humming Clearing | 10×10 | 5 Expert | Thistle |  |
 | 393 | Humming Path | 9×9 | 3 Medium | Thistle |  |
-| 394 | Humming Grove | 10×10 | 4 Hard | Thistle | **Ring** |
-| 395 | Tangled Clearing | 8×8 | 4 Hard | Thistle |  |
+| 394 | Humming Grove | 10×10 | 4 Hard | Thistle | **Ring** board |
+| 395 | Tangled Clearing | 9×9 | 4 Hard | Thistle |  |
 | 396 | Mossy Canopy | 10×10 | 3 Medium | Thistle |  |
 | 397 | Vine Clearing | 9×9 | 5 Expert | Thistle |  |
-| 398 | Hidden Clearing | 9×9 | 4 Hard | Thistle |  |
+| 398 | Hidden Clearing | 10×10 | 4 Hard | Thistle |  |
 | 399 | Tangled Root | 10×10 | 4 Hard | Thistle |  |
 | 400 | Wild Clearing | 10×10 | 5 Expert | Thistle | **Boss:** Boss board. The locals know every hiding spot. |
 
@@ -447,32 +447,32 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 
 | # | Name | Size | Grade | Alien | Note |
 |---|---|---|---|---|---|
-| 401 | Quiet Spire | 9×9 | 4 Hard | Mirage |  |
+| 401 | Quiet Spire | 9×9 | 4 Hard | Mirage | **Heart** board |
 | 402 | Dusty Dune | 10×10 | 5 Expert | Mirage |  |
-| 403 | Shifting Oasis | 8×8 | 3 Medium | Mirage |  |
-| 404 | Amber Wash | 10×10 | 4 Hard | Mirage |  |
-| 405 | Shifting Spire | 10×10 | 4 Hard | Mirage |  |
+| 403 | Shifting Oasis | 9×9 | 3 Medium | Mirage |  |
+| 404 | Amber Wash | 8×8 | 4 Hard | Mirage |  |
+| 405 | Shifting Spire | 9×9 | 4 Hard | Mirage |  |
 | 406 | Copper Spire | 10×10 | 3 Medium | Mirage |  |
 | 407 | Copper Mesa | 10×10 | 5 Expert | Mirage |  |
-| 408 | Twin Sun Wash | 8×8 | 4 Hard | Mirage |  |
+| 408 | Twin Sun Wash | 9×9 | 4 Hard | Mirage |  |
 | 409 | Amber Butte | 10×10 | 4 Hard | Mirage |  |
 | 410 | Shifting Arch | 10×10 | 5 Expert | Mirage | **Boss:** Big one ahead. Scan each color before you mark. |
-| 411 | Sandy Mesa | 8×8 | 4 Hard | Pricklet |  |
-| 412 | Windy Butte | 9×9 | 5 Expert | Pricklet |  |
-| 413 | Sunny Arch | 9×9 | 3 Medium | Pricklet | **Cross** |
+| 411 | Sandy Mesa | 9×9 | 4 Hard | Pricklet |  |
+| 412 | Windy Butte | 10×10 | 5 Expert | Pricklet |  |
+| 413 | Sunny Arch | 9×9 | 3 Medium | Pricklet | **Cross** board |
 | 414 | Dusty Ridge | 8×8 | 4 Hard | Pricklet |  |
 | 415 | Dusty Oasis | 10×10 | 4 Hard | Pricklet |  |
 | 416 | Golden Butte | 9×9 | 3 Medium | Pricklet |  |
-| 417 | Dusty Canyon | 10×10 | 5 Expert | Pricklet |  |
-| 418 | Windy Oasis | 9×9 | 4 Hard | Pricklet |  |
-| 419 | Sunny Ridge | 10×10 | 4 Hard | Pricklet |  |
+| 417 | Dusty Canyon | 9×9 | 5 Expert | Pricklet |  |
+| 418 | Windy Oasis | 10×10 | 4 Hard | Pricklet |  |
+| 419 | Sunny Ridge | 9×9 | 4 Hard | Pricklet |  |
 | 420 | Amber Arch | 9×9 | 5 Expert | Pricklet | **Boss:** Expert board. Follow one alien to the next. |
 | 421 | Dusty Flats | 8×8 | 4 Hard | Scorch |  |
 | 422 | Sunny Dune | 10×10 | 5 Expert | Scorch |  |
-| 423 | Dusty Butte | 9×9 | 3 Medium | Scorch |  |
+| 423 | Dusty Butte | 9×9 | 3 Medium | Scorch | **Alien face** board |
 | 424 | Sandy Canyon | 10×10 | 4 Hard | Scorch |  |
-| 425 | Sandy Spire | 9×9 | 4 Hard | Scorch |  |
-| 426 | Sunny Oasis | 10×10 | 3 Medium | Scorch |  |
+| 425 | Sandy Spire | 10×10 | 4 Hard | Scorch |  |
+| 426 | Sunny Oasis | 9×9 | 3 Medium | Scorch |  |
 | 427 | Copper Canyon | 10×10 | 5 Expert | Scorch |  |
 | 428 | Amber Mesa | 9×9 | 4 Hard | Scorch |  |
 | 429 | Amber Canyon | 10×10 | 4 Hard | Scorch |  |
@@ -480,9 +480,9 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 431 | Golden Mesa | 9×9 | 4 Hard | Dusty |  |
 | 432 | Copper Arch | 10×10 | 5 Expert | Dusty |  |
 | 433 | Dusty Mesa | 9×9 | 3 Medium | Dusty |  |
-| 434 | Amber Oasis | 9×9 | 4 Hard | Dusty |  |
+| 434 | Amber Oasis | 8×8 | 4 Hard | Dusty |  |
 | 435 | Windy Wash | 10×10 | 4 Hard | Dusty |  |
-| 436 | Windy Arch | 9×9 | 3 Medium | Dusty | **Ring** |
+| 436 | Windy Arch | 9×9 | 3 Medium | Dusty | **Ring** board |
 | 437 | Windy Flats | 9×9 | 5 Expert | Dusty |  |
 | 438 | Amber Spire | 10×10 | 4 Hard | Dusty |  |
 | 439 | Sunny Flats | 9×9 | 4 Hard | Dusty |  |
@@ -490,62 +490,62 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 441 | Shifting Wash | 9×9 | 4 Hard | Sol |  |
 | 442 | Copper Dune | 10×10 | 5 Expert | Sol |  |
 | 443 | Twin Sun Dune | 9×9 | 3 Medium | Sol |  |
-| 444 | Golden Wash | 9×9 | 4 Hard | Sol | **Cross** |
+| 444 | Golden Wash | 9×9 | 4 Hard | Sol | **Cross** board |
 | 445 | Quiet Oasis | 10×10 | 4 Hard | Sol |  |
 | 446 | Quiet Butte | 10×10 | 3 Medium | Sol |  |
 | 447 | Dusty Wash | 9×9 | 5 Expert | Sol |  |
 | 448 | Copper Butte | 10×10 | 4 Hard | Sol |  |
-| 449 | Sunny Butte | 8×8 | 4 Hard | Sol |  |
+| 449 | Sunny Butte | 9×9 | 4 Hard | Sol |  |
 | 450 | Copper Ridge | 10×10 | 5 Expert | Sol | **Boss:** Boss board. Pairs first, then the chains. |
 
 ## Nebulon (levels 451–500)
 
 | # | Name | Size | Grade | Alien | Note |
 |---|---|---|---|---|---|
-| 451 | Cosmic Plume | 10×10 | 4 Hard | Wobble |  |
+| 451 | Cosmic Plume | 9×9 | 4 Hard | Wobble | **Diamond** board |
 | 452 | Bright Pillar | 10×10 | 5 Expert | Wobble |  |
-| 453 | Soft Halo | 9×9 | 3 Medium | Wobble |  |
-| 454 | Glowing Eddy | 10×10 | 4 Hard | Wobble |  |
-| 455 | Cosmic Cloud | 9×9 | 4 Hard | Wobble |  |
-| 456 | Soft Cloud | 10×10 | 3 Medium | Wobble |  |
+| 453 | Soft Halo | 10×10 | 3 Medium | Wobble |  |
+| 454 | Glowing Eddy | 8×8 | 4 Hard | Wobble |  |
+| 455 | Cosmic Cloud | 10×10 | 4 Hard | Wobble |  |
+| 456 | Soft Cloud | 9×9 | 3 Medium | Wobble |  |
 | 457 | Cosmic Nursery | 10×10 | 5 Expert | Wobble |  |
-| 458 | Soft Haze | 9×9 | 4 Hard | Wobble |  |
+| 458 | Soft Haze | 10×10 | 4 Hard | Wobble |  |
 | 459 | Stellar Stream | 10×10 | 4 Hard | Wobble |  |
 | 460 | Pink Cloud | 9×9 | 5 Expert | Wobble | **Boss:** A tricky one. Trust your Xs and keep going. |
-| 461 | Stellar Haze | 9×9 | 4 Hard | Quasar |  |
-| 462 | Hazy Veil | 10×10 | 5 Expert | Quasar |  |
-| 463 | Soft Pillar | 9×9 | 3 Medium | Quasar | **Ring** |
+| 461 | Stellar Haze | 8×8 | 4 Hard | Quasar |  |
+| 462 | Hazy Veil | 9×9 | 5 Expert | Quasar |  |
+| 463 | Soft Pillar | 9×9 | 3 Medium | Quasar | **Ring** board |
 | 464 | Bright Cradle | 10×10 | 4 Hard | Quasar |  |
-| 465 | Pink Cradle | 10×10 | 4 Hard | Quasar |  |
+| 465 | Pink Cradle | 9×9 | 4 Hard | Quasar |  |
 | 466 | Hazy Eddy | 9×9 | 3 Medium | Quasar |  |
-| 467 | Glowing Plume | 9×9 | 5 Expert | Quasar |  |
-| 468 | Stellar Halo | 10×10 | 4 Hard | Quasar |  |
+| 467 | Glowing Plume | 10×10 | 5 Expert | Quasar |  |
+| 468 | Stellar Halo | 8×8 | 4 Hard | Quasar |  |
 | 469 | Swirling Stream | 9×9 | 4 Hard | Quasar |  |
 | 470 | Bright Stream | 10×10 | 5 Expert | Quasar | **Boss:** Boss ahead. The answer is in there, no guessing needed. |
-| 471 | Swirling Veil | 10×10 | 4 Hard | Plume |  |
+| 471 | Swirling Veil | 9×9 | 4 Hard | Plume |  |
 | 472 | Glowing Haze | 10×10 | 5 Expert | Plume |  |
-| 473 | Dreaming Cloud | 9×9 | 3 Medium | Plume |  |
-| 474 | Pink Haze | 10×10 | 4 Hard | Plume |  |
-| 475 | Soft Plume | 8×8 | 4 Hard | Plume |  |
-| 476 | Cosmic Halo | 10×10 | 3 Medium | Plume |  |
+| 473 | Dreaming Cloud | 9×9 | 3 Medium | Plume | **Heart** board |
+| 474 | Pink Haze | 9×9 | 4 Hard | Plume |  |
+| 475 | Soft Plume | 10×10 | 4 Hard | Plume |  |
+| 476 | Cosmic Halo | 9×9 | 3 Medium | Plume |  |
 | 477 | Dreaming Halo | 10×10 | 5 Expert | Plume |  |
 | 478 | Swirling Cloud | 9×9 | 4 Hard | Plume |  |
 | 479 | Velvet Haze | 10×10 | 4 Hard | Plume |  |
 | 480 | Pink Eddy | 10×10 | 5 Expert | Plume | **Boss:** Expert hiding spots detected. Antennae up! |
-| 481 | Swirling Pillar | 8×8 | 4 Hard | Vortex |  |
+| 481 | Swirling Pillar | 9×9 | 4 Hard | Vortex |  |
 | 482 | Bright Halo | 10×10 | 5 Expert | Vortex |  |
 | 483 | Dreaming Eddy | 9×9 | 3 Medium | Vortex |  |
-| 484 | Swirling Halo | 9×9 | 4 Hard | Vortex |  |
+| 484 | Swirling Halo | 10×10 | 4 Hard | Vortex |  |
 | 485 | Dreaming Plume | 10×10 | 4 Hard | Vortex |  |
-| 486 | Velvet Cradle | 9×9 | 3 Medium | Vortex | **Cross** |
+| 486 | Velvet Cradle | 9×9 | 3 Medium | Vortex | **Cross** board |
 | 487 | Pink Veil | 10×10 | 5 Expert | Vortex |  |
 | 488 | Glowing Cloud | 9×9 | 4 Hard | Vortex |  |
 | 489 | Pink Stream | 10×10 | 4 Hard | Vortex |  |
 | 490 | Hazy Haze | 10×10 | 5 Expert | Vortex | **Boss:** Last board of the set. Make it count. |
-| 491 | Pink Plume | 9×9 | 4 Hard | Umbra |  |
+| 491 | Pink Plume | 8×8 | 4 Hard | Umbra |  |
 | 492 | Bright Haze | 10×10 | 5 Expert | Umbra |  |
 | 493 | Cosmic Stream | 9×9 | 3 Medium | Umbra |  |
-| 494 | Pink Nursery | 10×10 | 4 Hard | Umbra | **Ring** |
+| 494 | Pink Nursery | 10×10 | 4 Hard | Umbra | **Ring** board |
 | 495 | Soft Veil | 9×9 | 4 Hard | Umbra |  |
 | 496 | Stellar Eddy | 10×10 | 3 Medium | Umbra |  |
 | 497 | Bright Plume | 9×9 | 5 Expert | Umbra |  |
@@ -557,7 +557,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 
 | # | Name | Size | Grade | Alien | Note |
 |---|---|---|---|---|---|
-| 501 | Polar Drift | 9×9 | 4 Hard | Glacier |  |
+| 501 | Polar Drift | 9×9 | 4 Hard | Glacier | **Alien face** board |
 | 502 | Shimmering Sound | 9×9 | 5 Expert | Glacier |  |
 | 503 | Frozen Fjord | 10×10 | 3 Medium | Glacier |  |
 | 504 | Crystal Drift | 9×9 | 4 Hard | Glacier |  |
@@ -567,10 +567,10 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 508 | Dancing Berg | 10×10 | 4 Hard | Glacier |  |
 | 509 | Crystal Sound | 9×9 | 4 Hard | Glacier |  |
 | 510 | Shimmering Cap | 10×10 | 5 Expert | Glacier | **Boss:** Big one ahead. Scan each color before you mark. |
-| 511 | Pale Cap | 8×8 | 4 Hard | Borea |  |
+| 511 | Pale Cap | 9×9 | 4 Hard | Borea |  |
 | 512 | Polar Glacier | 10×10 | 5 Expert | Borea |  |
-| 513 | Shimmering Berg | 9×9 | 3 Medium | Borea | **Cross** |
-| 514 | Dancing Fjord | 9×9 | 4 Hard | Borea |  |
+| 513 | Shimmering Berg | 9×9 | 3 Medium | Borea | **Cross** board |
+| 514 | Dancing Fjord | 10×10 | 4 Hard | Borea |  |
 | 515 | Dancing Glacier | 10×10 | 4 Hard | Borea |  |
 | 516 | Shimmering Glacier | 9×9 | 3 Medium | Borea |  |
 | 517 | Pale Tundra | 9×9 | 5 Expert | Borea |  |
@@ -579,86 +579,86 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 520 | Polar Sound | 10×10 | 5 Expert | Borea | **Boss:** Expert board. Follow one alien to the next. |
 | 521 | Frosted Sound | 9×9 | 4 Hard | Flurry |  |
 | 522 | Northern Floe | 10×10 | 5 Expert | Flurry |  |
-| 523 | Pale Sound | 9×9 | 3 Medium | Flurry |  |
-| 524 | Pale Fjord | 10×10 | 4 Hard | Flurry |  |
-| 525 | Frozen Cap | 9×9 | 4 Hard | Flurry |  |
-| 526 | Shimmering Shelf | 10×10 | 3 Medium | Flurry |  |
+| 523 | Pale Sound | 9×9 | 3 Medium | Flurry | **Diamond** board |
+| 524 | Pale Fjord | 9×9 | 4 Hard | Flurry |  |
+| 525 | Frozen Cap | 10×10 | 4 Hard | Flurry |  |
+| 526 | Shimmering Shelf | 9×9 | 3 Medium | Flurry |  |
 | 527 | Northern Cap | 10×10 | 5 Expert | Flurry |  |
 | 528 | Silent Berg | 9×9 | 4 Hard | Flurry |  |
-| 529 | Polar Berg | 10×10 | 4 Hard | Flurry |  |
+| 529 | Polar Berg | 9×9 | 4 Hard | Flurry |  |
 | 530 | Dancing Floe | 10×10 | 5 Expert | Flurry | **Boss:** Boss time. If a guess tempts you, look for a chain instead. |
 | 531 | Frosted Tundra | 9×9 | 4 Hard | Ripple |  |
 | 532 | Crystal Lights | 10×10 | 5 Expert | Ripple |  |
 | 533 | Pale Berg | 9×9 | 3 Medium | Ripple |  |
-| 534 | Northern Berg | 10×10 | 4 Hard | Ripple |  |
+| 534 | Northern Berg | 9×9 | 4 Hard | Ripple |  |
 | 535 | Polar Fjord | 10×10 | 4 Hard | Ripple |  |
-| 536 | Northern Glacier | 9×9 | 3 Medium | Ripple | **Ring** |
+| 536 | Northern Glacier | 9×9 | 3 Medium | Ripple | **Ring** board |
 | 537 | Frosted Shelf | 10×10 | 5 Expert | Ripple |  |
 | 538 | Northern Tundra | 9×9 | 4 Hard | Ripple |  |
 | 539 | Dancing Drift | 10×10 | 4 Hard | Ripple |  |
 | 540 | Silent Drift | 9×9 | 5 Expert | Ripple | **Boss:** These aliens dug deep. Take your time. |
-| 541 | Crystal Fjord | 9×9 | 4 Hard | Polaris |  |
-| 542 | Dancing Shelf | 10×10 | 5 Expert | Polaris |  |
-| 543 | Crystal Shelf | 9×9 | 3 Medium | Polaris |  |
-| 544 | Icy Shelf | 9×9 | 4 Hard | Polaris | **Cross** |
-| 545 | Polar Shelf | 8×8 | 4 Hard | Polaris |  |
+| 541 | Crystal Fjord | 8×8 | 4 Hard | Polaris |  |
+| 542 | Dancing Shelf | 9×9 | 5 Expert | Polaris |  |
+| 543 | Crystal Shelf | 10×10 | 3 Medium | Polaris |  |
+| 544 | Icy Shelf | 9×9 | 4 Hard | Polaris | **Cross** board |
+| 545 | Polar Shelf | 9×9 | 4 Hard | Polaris |  |
 | 546 | Pale Shelf | 10×10 | 3 Medium | Polaris |  |
-| 547 | Icy Tundra | 9×9 | 5 Expert | Polaris |  |
+| 547 | Icy Tundra | 10×10 | 5 Expert | Polaris |  |
 | 548 | Frosted Berg | 9×9 | 4 Hard | Polaris |  |
-| 549 | Crystal Floe | 9×9 | 4 Hard | Polaris |  |
+| 549 | Crystal Floe | 10×10 | 4 Hard | Polaris |  |
 | 550 | Frosted Glacier | 10×10 | 5 Expert | Polaris | **Boss:** Boss board. Pairs first, then the chains. |
 
 ## Lumen Prime (levels 551–600)
 
 | # | Name | Size | Grade | Alien | Note |
 |---|---|---|---|---|---|
-| 551 | Brilliant Horizon | 9×9 | 4 Hard | Lux |  |
-| 552 | Golden Spark | 9×9 | 5 Expert | Lux |  |
-| 553 | Golden Crest | 10×10 | 3 Medium | Lux |  |
-| 554 | Brilliant Crown | 8×8 | 4 Hard | Lux |  |
-| 555 | Distant Star | 9×9 | 4 Hard | Lux |  |
-| 556 | Distant Lantern | 9×9 | 3 Medium | Lux |  |
-| 557 | Shining Summit | 10×10 | 5 Expert | Lux |  |
+| 551 | Brilliant Horizon | 9×9 | 4 Hard | Lux | **Heart** board |
+| 552 | Golden Spark | 10×10 | 5 Expert | Lux |  |
+| 553 | Golden Crest | 9×9 | 3 Medium | Lux |  |
+| 554 | Brilliant Crown | 9×9 | 4 Hard | Lux |  |
+| 555 | Distant Star | 10×10 | 4 Hard | Lux |  |
+| 556 | Distant Lantern | 10×10 | 3 Medium | Lux |  |
+| 557 | Shining Summit | 9×9 | 5 Expert | Lux |  |
 | 558 | Distant Spark | 9×9 | 4 Hard | Lux |  |
-| 559 | Radiant Summit | 9×9 | 4 Hard | Lux |  |
+| 559 | Radiant Summit | 10×10 | 4 Hard | Lux |  |
 | 560 | Endless Lantern | 10×10 | 5 Expert | Lux | **Boss:** A tricky one. Trust your Xs and keep going. |
 | 561 | Endless Beacon | 9×9 | 4 Hard | Orbit |  |
 | 562 | Distant Horizon | 9×9 | 5 Expert | Orbit |  |
-| 563 | Shining Beacon | 10×10 | 3 Medium | Orbit | **Ring** |
-| 564 | Dawning Star | 9×9 | 4 Hard | Orbit |  |
-| 565 | Golden Edge | 9×9 | 4 Hard | Orbit |  |
+| 563 | Shining Beacon | 10×10 | 3 Medium | Orbit | **Ring** board |
+| 564 | Dawning Star | 8×8 | 4 Hard | Orbit |  |
+| 565 | Golden Edge | 10×10 | 4 Hard | Orbit |  |
 | 566 | Brilliant Gate | 9×9 | 3 Medium | Orbit |  |
 | 567 | Shining Crown | 9×9 | 5 Expert | Orbit |  |
-| 568 | Gleaming Lantern | 8×8 | 4 Hard | Orbit |  |
+| 568 | Gleaming Lantern | 10×10 | 4 Hard | Orbit |  |
 | 569 | Dawning Summit | 9×9 | 4 Hard | Orbit |  |
 | 570 | Endless Gate | 9×9 | 5 Expert | Orbit | **Boss:** Boss ahead. The answer is in there, no guessing needed. |
-| 571 | Brilliant Beacon | 10×10 | 4 Hard | Comet |  |
+| 571 | Brilliant Beacon | 8×8 | 4 Hard | Comet |  |
 | 572 | Starlit Beacon | 10×10 | 5 Expert | Comet |  |
-| 573 | Distant Edge | 10×10 | 3 Medium | Comet |  |
-| 574 | Endless Crown | 9×9 | 4 Hard | Comet |  |
-| 575 | Shining Lantern | 10×10 | 4 Hard | Comet |  |
+| 573 | Distant Edge | 9×9 | 3 Medium | Comet | **Alien face** board |
+| 574 | Endless Crown | 10×10 | 4 Hard | Comet |  |
+| 575 | Shining Lantern | 9×9 | 4 Hard | Comet |  |
 | 576 | Gleaming Horizon | 10×10 | 3 Medium | Comet |  |
 | 577 | Starlit Star | 10×10 | 5 Expert | Comet |  |
-| 578 | Shining Spark | 8×8 | 4 Hard | Comet |  |
-| 579 | Shining Horizon | 10×10 | 4 Hard | Comet |  |
+| 578 | Shining Spark | 9×9 | 4 Hard | Comet |  |
+| 579 | Shining Horizon | 9×9 | 4 Hard | Comet |  |
 | 580 | Brilliant Spark | 10×10 | 5 Expert | Comet | **Boss:** Expert hiding spots detected. Antennae up! |
-| 581 | Gleaming Edge | 9×9 | 4 Hard | Radiant |  |
+| 581 | Gleaming Edge | 8×8 | 4 Hard | Radiant |  |
 | 582 | Endless Edge | 10×10 | 5 Expert | Radiant |  |
-| 583 | Radiant Crown | 9×9 | 3 Medium | Radiant |  |
-| 584 | Gleaming Crest | 10×10 | 4 Hard | Radiant |  |
+| 583 | Radiant Crown | 10×10 | 3 Medium | Radiant |  |
+| 584 | Gleaming Crest | 9×9 | 4 Hard | Radiant |  |
 | 585 | Gleaming Spark | 10×10 | 4 Hard | Radiant |  |
-| 586 | Radiant Beacon | 9×9 | 3 Medium | Radiant | **Cross** |
+| 586 | Radiant Beacon | 9×9 | 3 Medium | Radiant | **Cross** board |
 | 587 | Silver Lantern | 10×10 | 5 Expert | Radiant |  |
-| 588 | Silver Gate | 8×8 | 4 Hard | Radiant |  |
+| 588 | Silver Gate | 9×9 | 4 Hard | Radiant |  |
 | 589 | Endless Summit | 10×10 | 4 Hard | Radiant |  |
 | 590 | Gleaming Star | 10×10 | 5 Expert | Radiant | **Boss:** Last board of the set. Make it count. |
-| 591 | Silver Star | 9×9 | 4 Hard | Infinity |  |
-| 592 | Silver Spark | 10×10 | 5 Expert | Infinity |  |
-| 593 | Dawning Gate | 9×9 | 3 Medium | Infinity |  |
-| 594 | Golden Gate | 10×10 | 4 Hard | Infinity | **Ring** |
+| 591 | Silver Star | 10×10 | 4 Hard | Infinity |  |
+| 592 | Silver Spark | 9×9 | 5 Expert | Infinity |  |
+| 593 | Dawning Gate | 10×10 | 3 Medium | Infinity |  |
+| 594 | Golden Gate | 10×10 | 4 Hard | Infinity | **Ring** board |
 | 595 | Dawning Edge | 8×8 | 4 Hard | Infinity |  |
 | 596 | Brilliant Lantern | 10×10 | 3 Medium | Infinity |  |
-| 597 | Gleaming Summit | 9×9 | 5 Expert | Infinity |  |
-| 598 | Radiant Gate | 10×10 | 4 Hard | Infinity |  |
+| 597 | Gleaming Summit | 10×10 | 5 Expert | Infinity |  |
+| 598 | Radiant Gate | 8×8 | 4 Hard | Infinity |  |
 | 599 | Radiant Lantern | 10×10 | 4 Hard | Infinity |  |
 | 600 | Radiant Spark | 10×10 | 5 Expert | Infinity | **Boss:** Boss board. The locals know every hiding spot. |

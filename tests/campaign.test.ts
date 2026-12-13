@@ -163,12 +163,14 @@ describe('campaign', () => {
     }
   });
 
-  it('puts three shaped boards (crosses and rings, taking turns) on every planet past 300, at the grade of the slot', () => {
+  it('puts five shaped boards on every planet past 300 (crosses and rings, plus a diamond, heart or face), at the grade of the slot', () => {
     const shaped = plateau.filter((l) => shapeOf(l.colors) !== 'square');
-    expect(shaped).toHaveLength(18);
+    expect(shaped).toHaveLength(30);
     expect(shaped.filter((l) => shapeOf(l.colors) === 'cross')).toHaveLength(9);
+    expect(shaped.filter((l) => shapeOf(l.colors) === 'ring')).toHaveLength(9);
+    for (const s of ['diamond', 'heart', 'face'] as const) expect(shaped.filter((l) => shapeOf(l.colors) === s)).toHaveLength(4);
     expect(shaped.some((l) => l.boss)).toBe(false);
-    for (let p = 0; p < 6; p++) expect(shaped.filter((l) => Math.floor((l.number - PLATEAU_FIRST) / 50) === p)).toHaveLength(3);
+    for (let p = 0; p < 6; p++) expect(shaped.filter((l) => Math.floor((l.number - PLATEAU_FIRST) / 50) === p)).toHaveLength(5);
     for (const l of shaped) expect(l.lesson[0].text).toMatch(/shape|gaps/i);
     expect(CAMPAIGN.slice(0, PLATEAU_FIRST - 1).every((l) => shapeOf(l.colors) === 'square')).toBe(true);
     expect(shapeOf(parseColorArt(SHAPED[0].art))).not.toBe('square');

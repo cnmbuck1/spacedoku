@@ -81,7 +81,9 @@ export function sizeOf(grid: ColorGrid): number {
 export const colorsOf = (grid: ColorGrid): number[] => [...new Set(grid)].filter((c) => c !== VOID).sort((a, b) => a - b);
 
 /** The outline of a board: square, or a shaped board's cross or ring. */
-export type BoardShape = 'square' | 'cross' | 'ring';
+export type BoardShape = 'square' | 'cross' | 'ring' | 'diamond' | 'heart' | 'face';
+/** Every outline other than square, in the order shapeOf tries them. */
+export const SHAPES = ['cross', 'ring', 'diamond', 'heart', 'face'] as const;
 
 /**
  * The void cells of a shape on an n×n board. Cross: a 2×2 bite out of each corner (3×3 on 10×10). Ring: a hole in
@@ -99,6 +101,23 @@ export function shapeMask(shape: BoardShape, n: number): Set<number> {
     const m = Math.floor(n / 2);
     if (n % 2 === 0) for (const r of [m - 1, m]) for (const c of [m - 1, m]) out.add(r * n + c);
     else for (const [r, c] of [[m, m], [m - 1, m], [m + 1, m], [m, m - 1], [m, m + 1]]) out.add(r * n + c);
+  } else if (shape === 'diamond') {
+    // An octagon: a triangle off each corner (legs of 3, or 4 on 10×10).
+    const k = n >= 10 ? 4 : 3;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const rr = Math.min(r, n - 1 - r), cc = Math.min(c, n - 1 - c);
+      if (rr + cc < k) out.add(r * n + c);
+    }
+  } else if (shape === 'heart' || shape === 'face') {
+    // Drawn for 9×9 (the only size these are generated at); other sizes get the 9×9 art centred, cropped.
+    const art = shape === 'heart'
+      ? ['X...X...X', '.........', '.........', '.........', '.........', '.........', 'X.......X', 'XX.....XX', 'XXX...XXX']
+      : ['X.......X', '.........', '..X...X..', '..X...X..', '.........', '..X...X..', '...XXX...', '.........', 'X.......X'];
+    const off = Math.floor((n - 9) / 2);
+    art.forEach((row, r) => [...row].forEach((ch, c) => {
+      const R = r + off, C = c + off;
+      if (ch === 'X' && R >= 0 && C >= 0 && R < n && C < n) out.add(R * n + C);
+    }));
   }
   return out;
 }
@@ -107,7 +126,7 @@ export function shapeMask(shape: BoardShape, n: number): Set<number> {
 export function shapeOf(grid: ColorGrid): BoardShape {
   if (!grid.includes(VOID)) return 'square';
   const n = sizeOf(grid);
-  for (const s of ['cross', 'ring'] as const) {
+  for (const s of SHAPES) {
     const m = shapeMask(s, n);
     if (grid.every((g, i) => (g === VOID) === m.has(i))) return s;
   }

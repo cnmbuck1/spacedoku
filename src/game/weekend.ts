@@ -5,7 +5,7 @@
 import type { Level } from '../puzzle/boards';
 import type { PuzzleRecord } from '../puzzle/catalog';
 import { dayDate } from '../puzzle/daily';
-import { parseColorArt, shapeOf } from '../puzzle/rules';
+import { SHAPES, parseColorArt, shapeOf } from '../puzzle/rules';
 import type { Twist } from './state';
 import { VISITORS } from './collection';
 import weekend from '../puzzle/catalog/weekend.json';
@@ -23,7 +23,7 @@ export const daysToWeekend = (day: number) => (6 - dayDate(day).weekday + 7) % 7
 
 export interface WeekendSlot { title: string; note: string; twist: Twist }
 export const WEEKEND_SLOTS: readonly WeekendSlot[] = [
-  { title: 'Odd shape', note: 'A cross or a ring. Same rules, new outline.', twist: 'none' },
+  { title: 'Odd shape', note: 'A cross, ring, diamond, heart or alien face. Same rules, new outline.', twist: 'none' },
   { title: 'No wrong marks', note: 'An X on an alien costs a miss.', twist: 'clean' },
   { title: 'Crosses first', note: 'No reveals. Cross out every empty crystal and the aliens come out.', twist: 'crosses' },
 ];
@@ -35,15 +35,15 @@ export interface WeekendLevel extends Level {
 
 const mod = (a: number, b: number) => ((a % b) + b) % b;
 
-/** The weekend's three boards: shaped boards alternate cross and ring, square boards are taken two a weekend. */
+/** The weekend's three boards: the shaped board takes each outline in turn (cross, ring, diamond, heart, face), square boards are taken two a weekend. */
 export function weekendRecords(sat: number, pool: readonly PuzzleRecord[] = WEEKEND_POOL): PuzzleRecord[] {
   const w = Math.floor(sat / 7);
   const shape = (r: PuzzleRecord) => shapeOf(parseColorArt(r.art));
-  const cross = pool.filter((r) => shape(r) === 'cross'), ring = pool.filter((r) => shape(r) === 'ring');
   const square = pool.filter((r) => shape(r) === 'square');
-  const shapes = w % 2 ? ring : cross;
+  const outline = SHAPES[mod(w, SHAPES.length)];
+  const shapes = pool.filter((r) => shape(r) === outline);
   if (!shapes.length || square.length < 2) throw new Error('weekend pool is short');
-  return [shapes[mod(Math.floor(w / 2), shapes.length)], square[mod(2 * w, square.length)], square[mod(2 * w + 1, square.length)]];
+  return [shapes[mod(Math.floor(w / SHAPES.length), shapes.length)], square[mod(2 * w, square.length)], square[mod(2 * w + 1, square.length)]];
 }
 
 export function weekendLevel(sat: number, slot: number): WeekendLevel {

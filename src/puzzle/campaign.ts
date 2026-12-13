@@ -310,6 +310,9 @@ export const PLATEAU_FIRST = 301;
 const SUMMIT_BOSSES = 10;
 /** Where a shaped board (cross or ring) takes a slot, by block inside each 50-level planet: [block, position]. */
 const SHAPED_SLOTS: [number, number][] = [[1, 2], [3, 5], [4, 3]];
+/** Two more per planet (Chris, 2026-12-13, "more unique shapes"): a diamond, a heart or an alien face, in turn. */
+const NEW_SHAPE_SLOTS: [number, number][] = [[0, 0], [2, 2]];
+const NEW_SHAPES = ['diamond', 'heart', 'face'] as const;
 
 /**
  * The plateau: `blocks` blocks of ten at the summit's difficulty, not above it. Every block has the summit's grade
@@ -333,7 +336,10 @@ export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly Puz
   // Shaped slots first: those positions don't need a square board.
   const shapedSlots: { block: number; pos: number; grade: Grade }[] = [];
   for (let b = 0; b < blocks; b++) for (const [blk, pos] of SHAPED_SLOTS) if (b % perPlanet === blk) shapedSlots.push({ block: b, pos, grade: SUMMIT_GRADES[pos] });
-  const isShaped = (b: number, pos: number) => shapedSlots.some((x) => x.block === b && x.pos === pos);
+  const newSlots: { block: number; pos: number; grade: Grade }[] = [];
+  for (let b = 0; b < blocks; b++) for (const [blk, pos] of NEW_SHAPE_SLOTS) if (b % perPlanet === blk) newSlots.push({ block: b, pos, grade: SUMMIT_GRADES[pos] });
+  const allShaped = [...shapedSlots, ...newSlots];
+  const isShaped = (b: number, pos: number) => allShaped.some((x) => x.block === b && x.pos === pos);
   /** Square boards of grade g that block b needs. */
   const need = (b: number, g: Grade) => SUMMIT_GRADES.filter((x, pos) => x === g && !isShaped(b, pos)).length;
   const count = (g: Grade) => Array.from({ length: blocks }, (_, b) => need(b, g)).reduce((a, c) => a + c, 0);
@@ -387,6 +393,15 @@ export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly Puz
     const t = target(slot.grade);
     const r = from.filter((x) => x.grade === slot.grade).sort((a, b) => Math.abs(playDifficulty(a) - t) - Math.abs(playDifficulty(b) - t) || byId(a, b))[0];
     if (!r) throw new Error(`plateau: no ${i % 2 ? 'ring' : 'cross'} board of grade ${slot.grade} left`);
+    taken.add(r.id);
+    shapedFor.set(`${slot.block}:${slot.pos}`, r);
+  });
+  newSlots.forEach((slot, i) => {
+    const shape = NEW_SHAPES[i % NEW_SHAPES.length];
+    const t = target(slot.grade);
+    const r = shaped.filter((x) => !taken.has(x.id) && x.grade === slot.grade && shapeOf(parseColorArt(x.art)) === shape)
+      .sort((a, b) => Math.abs(playDifficulty(a) - t) - Math.abs(playDifficulty(b) - t) || byId(a, b))[0];
+    if (!r) throw new Error(`plateau: no ${shape} board of grade ${slot.grade} left`);
     taken.add(r.id);
     shapedFor.set(`${slot.block}:${slot.pos}`, r);
   });

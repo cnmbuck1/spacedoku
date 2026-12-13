@@ -58,10 +58,10 @@ describe('shaped boards', () => {
     expect(generate(8, 40012)).toEqual(generate(8, 40012, { shape: 'square' }));
   });
 
-  it('every shaped board passes the validator and is a cross or a ring', () => {
+  it('every shaped board passes the validator and has a known outline', () => {
     for (const r of SHAPED) {
       expect(validateRecord(r), r.id).toEqual([]);
-      expect(['cross', 'ring']).toContain(shapeOf(parseColorArt(r.art)));
+      expect(['cross', 'ring', 'diamond', 'heart', 'face']).toContain(shapeOf(parseColorArt(r.art)));
     }
   }, 120000);
 });
@@ -245,9 +245,11 @@ describe('weekend set', () => {
     const sat = dayOf(2026, 12, 12);
     const campaign = new Set([...LEVELS.map((l) => canonicalKey(l.colors)), ...[...SAMPLE, ...EXPANSION, ...HARD, ...SUMMIT, ...PLATEAU, ...SHAPED, ...DAILY_POOL].map((r) => canonicalKey(parseColorArt(r.art)))]);
     const ids = new Set<string>();
+    const outlines = new Set<string>();
     for (let w = 0; w < 52; w++) {
       const recs = weekendRecords(sat + 7 * w);
-      expect(['cross', 'ring']).toContain(shapeOf(parseColorArt(recs[0].art)));
+      outlines.add(shapeOf(parseColorArt(recs[0].art)));
+      if (w % 5 === 4) { expect([...outlines].sort()).toEqual(['cross', 'diamond', 'face', 'heart', 'ring']); outlines.clear(); }
       expect(shapeOf(parseColorArt(recs[1].art))).toBe('square');
       for (const r of recs) { ids.add(r.id); expect(campaign.has(canonicalKey(parseColorArt(r.art))), r.id).toBe(false); }
       const l = weekendLevel(sat + 7 * w, 2);
