@@ -601,7 +601,7 @@ button { font: inherit; color: inherit; }
 .sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: block; }
 #app { z-index: 1; background: transparent; }
 /* The menu stays opaque (the board is behind it) but takes the planet's sky color. */
-.home { background: radial-gradient(110% 60% at 50% 38%, color-mix(in srgb, var(--sky, #1A2C40) 80%, #ffffff 6%) 0%, #0F1A27 50%, var(--bg) 82%); }
+.home { background: radial-gradient(110% 60% at 50% 38%, color-mix(in srgb, var(--sky, #1A2C40) 92%, #ffffff 8%) 0%, #0F1A27 50%, var(--bg) 82%); }
 .home-meta { grid-template-columns: repeat(3, 1fr); }
 .home-meta .meta-tile { gap: 5px; padding-left: 4px; padding-right: 4px; }
 .home-meta .meta-tile span { font-size: 13px; }
@@ -676,3 +676,7 @@ button { font: inherit; color: inherit; }
 .arrive-card > * { flex-shrink: 0; }
 @media (max-height: 700px) { .arrive-planet { width: 96px; height: 96px; } .arrive-card h2 { font-size: 24px; } }
 .map-card > * { flex-shrink: 0; }
+/* Home tiles (Chris, 2026-12-13): both rows are three equal tiles of the same height. */
+.home-row { grid-template-columns: repeat(3, 1fr); }
+.home-row .home-tile, .home-meta .meta-tile { min-height: 62px; }
+@media (max-height: 700px) { .home-row .home-tile, .home-meta .meta-tile { min-height: 54px; } }
