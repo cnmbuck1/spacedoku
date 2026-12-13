@@ -84,15 +84,21 @@ export const colorsOf = (grid: ColorGrid): number[] => [...new Set(grid)].filter
 export type BoardShape = 'square' | 'cross' | 'ring' | 'diamond' | 'heart' | 'face';
 /** Every outline other than square, in the order shapeOf tries them. */
 export const SHAPES = ['cross', 'ring', 'diamond', 'heart', 'face'] as const;
+/** How a shape is named to the player, with its symbol (board tag, banner, map). */
+export const SHAPE_NAMES: Record<Exclude<BoardShape, 'square'>, { name: string; mark: string }> = {
+  cross: { name: 'Cross', mark: '✚' }, ring: { name: 'Ring', mark: '◯' }, diamond: { name: 'Diamond', mark: '◆' },
+  heart: { name: 'Heart', mark: '♥' }, face: { name: 'Alien face', mark: '☻' },
+};
 
 /**
- * The void cells of a shape on an n×n board. Cross: a 2×2 bite out of each corner (3×3 on 10×10). Ring: a hole in
+ * The void cells of a shape on an n×n board. Cross: a bite out of each corner (1×1 to 3×3 by size); diamond: corner triangles; heart and face: 9×9 art. Ring: a hole in
  * the middle, 2×2 on even sizes, the centre tile plus its four sides (a plus) on odd sizes.
  */
 export function shapeMask(shape: BoardShape, n: number): Set<number> {
   const out = new Set<number>();
   if (shape === 'cross') {
-    const k = n >= 10 ? 3 : 2;
+    // Corner bites: 1×1 on 6×6 and 7×7, 2×2 on 8×8 and 9×9, 3×3 on 10×10.
+    const k = n >= 10 ? 3 : n >= 8 ? 2 : 1;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
       const top = r < k, bottom = r >= n - k, left = c < k, right = c >= n - k;
       if ((top || bottom) && (left || right)) out.add(r * n + c);
@@ -102,8 +108,8 @@ export function shapeMask(shape: BoardShape, n: number): Set<number> {
     if (n % 2 === 0) for (const r of [m - 1, m]) for (const c of [m - 1, m]) out.add(r * n + c);
     else for (const [r, c] of [[m, m], [m - 1, m], [m + 1, m], [m, m - 1], [m, m + 1]]) out.add(r * n + c);
   } else if (shape === 'diamond') {
-    // An octagon: a triangle off each corner (legs of 3, or 4 on 10×10).
-    const k = n >= 10 ? 4 : 3;
+    // An octagon: a triangle off each corner (legs of 2 up to 8×8, 3 on 9×9, 4 on 10×10).
+    const k = n >= 10 ? 4 : n === 9 ? 3 : 2;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
       const rr = Math.min(r, n - 1 - r), cc = Math.min(c, n - 1 - c);
       if (rr + cc < k) out.add(r * n + c);

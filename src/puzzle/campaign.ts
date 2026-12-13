@@ -22,6 +22,7 @@ import hard from './catalog/hard.json';
 import summit from './catalog/summit.json';
 import plateau from './catalog/plateau.json';
 import shaped from './catalog/shaped.json';
+import early from './catalog/early.json';
 
 export const BLOCK = 10;
 
@@ -430,18 +431,55 @@ export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly Puz
  * The whole campaign: pack levels first (never bosses), then the ordered sample up to level 100, then the deep
  * end built from what's left of the sample plus the other catalogs.
  */
-export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], deepPool: readonly PuzzleRecord[] = [], total = 200, summitPool: readonly PuzzleRecord[] = [], plateauPool: readonly PuzzleRecord[] = [], shapedPool: readonly PuzzleRecord[] = []): CampaignLevel[] {
+/** From level 12 on, every block of ten up to 300 has one shaped board (Chris, 2026-12-13: shapes set us apart). */
+export const EARLY_SHAPE_FIRST = 12;
+/** Tried in turn inside a block (never the boss, never the level right after one). */
+const EARLY_POS = [2, 5, 7, 4, 6, 3, 8, 9];
+const EARLY_ROTATION_9 = ['heart', 'face', 'diamond', 'ring', 'cross'] as const;
+const EARLY_ROTATION = ['ring', 'diamond', 'cross'] as const;
+
+/**
+ * Puts a shaped board into each block of levels 11–300, in place of a square board of the same size and grade (and
+ * the nearest difficulty), so the curve doesn't move. Shapes take turns. Pure and deterministic.
+ */
+export function shapeEarly(ordered: PuzzleRecord[], packLen: number, pool: readonly PuzzleRecord[], last = PLATEAU_FIRST - 1): PuzzleRecord[] {
+  const out = [...ordered];
+  const used = new Set<string>();
+  const shapeIs = new Map(pool.map((r) => [r.id, shapeOf(parseColorArt(r.art))]));
+  let turn = 0;
+  for (let first = packLen + 1; first + BLOCK - 1 <= last; first += BLOCK) {
+    const block = (first - packLen - 1) / BLOCK;
+    const order = first === packLen + 1 ? [EARLY_SHAPE_FIRST - first, ...EARLY_POS.map((p) => p - 1)] : EARLY_POS.map((_, k) => EARLY_POS[(k + block) % EARLY_POS.length] - 1);
+    for (const off of order) {
+      const i = first - packLen - 1 + off;
+      if (off <= 0 || off >= BLOCK - 1 || !out[i]) continue;
+      const cur = out[i];
+      const rotation = cur.n === 9 ? EARLY_ROTATION_9 : EARLY_ROTATION;
+      const want = rotation[turn % rotation.length];
+      const fits = pool.filter((r) => !used.has(r.id) && r.n === cur.n && r.grade === cur.grade);
+      const pick = (xs: PuzzleRecord[]) => xs.sort((a, b) => Math.abs(a.score - cur.score) - Math.abs(b.score - cur.score) || (a.id < b.id ? -1 : 1))[0];
+      const r = pick(fits.filter((x) => shapeIs.get(x.id) === want)) ?? pick(fits);
+      if (!r) continue;
+      used.add(r.id); out[i] = r; turn++;
+      break;
+    }
+  }
+  return out;
+}
+
+export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], deepPool: readonly PuzzleRecord[] = [], total = 200, summitPool: readonly PuzzleRecord[] = [], plateauPool: readonly PuzzleRecord[] = [], shapedPool: readonly PuzzleRecord[] = [], earlyPool: readonly PuzzleRecord[] = []): CampaignLevel[] {
   const climb = orderRecords(records).slice(0, CLIMB_LEVELS - pack.length);
   const rest = orderRecords(records).slice(CLIMB_LEVELS - pack.length);
   const deepBlocks = Math.max(0, Math.min(total, SUMMIT_FIRST - 1) - CLIMB_LEVELS) / BLOCK;
   const summitBlocks = Math.max(0, Math.min(total, PLATEAU_FIRST - 1) - (SUMMIT_FIRST - 1)) / BLOCK;
   const plateauBlocks = Math.max(0, total - (PLATEAU_FIRST - 1)) / BLOCK;
-  const ordered = [
+  const squares = [
     ...climb,
     ...(deepBlocks > 0 ? orderDeep([...rest, ...deepPool], deepBlocks) : []),
     ...(summitBlocks > 0 ? orderSummit(summitPool, summitBlocks) : []),
     ...(plateauBlocks > 0 ? orderPlateau(plateauPool, shapedPool, plateauBlocks, summitPool) : []),
   ];
+  const ordered = earlyPool.length ? shapeEarly(squares, pack.length, earlyPool, Math.min(total, PLATEAU_FIRST - 1)) : squares;
   // Unique names from the word lists, in a fixed shuffled order.
   const rand = rng(77);
   const names: string[] = [];
@@ -469,4 +507,6 @@ export const SUMMIT = (summit as { puzzles: PuzzleRecord[] }).puzzles;
 /** Medium, Hard and Expert boards authored for the plateau (levels 301–600), and its cross and ring boards. */
 export const PLATEAU = (plateau as { puzzles: PuzzleRecord[] }).puzzles;
 export const SHAPED = (shaped as { puzzles: PuzzleRecord[] }).puzzles;
-export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 600, SUMMIT, PLATEAU, SHAPED);
+/** Shaped boards for levels 11–300, every size. */
+export const EARLY = (early as { puzzles: PuzzleRecord[] }).puzzles;
+export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 600, SUMMIT, PLATEAU, SHAPED, EARLY);

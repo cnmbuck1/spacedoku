@@ -1,6 +1,6 @@
 # Level list
 
-Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11–100 the climb; 101–200 the deep end; 201–300 the summit; 301–600 the plateau (summit difficulty, not harder, with five shaped boards per planet: three crosses or rings and a diamond, heart or alien face). Every 50 levels is a planet; every 10 levels a new alien species. Grades: 1 Intro, 2 Easy, 3 Medium, 4 Hard, 5 Expert.
+Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; from level 12 every block of ten has one shaped board; 11–100 the climb; 101–200 the deep end; 201–300 the summit; 301–600 the plateau (summit difficulty, not harder, with five shaped boards per planet: three crosses or rings and a diamond, heart or alien face). Every 50 levels is a planet; every 10 levels a new alien species. Grades: 1 Intro, 2 Easy, 3 Medium, 4 Hard, 5 Expert.
 
 
 ## Pebblon (levels 1–50)
@@ -18,7 +18,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 9 | Color Lock | 9×9 | 2 Easy | Blip |  |
 | 10 | Chain of Deductions | 9×9 | 3 Medium | Blip |  |
 | 11 | Drifting Harbor | 6×6 | 1 Intro | Zuzu |  |
-| 12 | Shimmering Canyon | 6×6 | 2 Easy | Zuzu |  |
+| 12 | Shimmering Canyon | 6×6 | 2 Easy | Zuzu | **Ring** board |
 | 13 | Bright Shore | 6×6 | 3 Medium | Zuzu |  |
 | 14 | Quiet Nebula | 7×7 | 2 Easy | Zuzu |  |
 | 15 | Quiet Orbit | 7×7 | 2 Easy | Zuzu |  |
@@ -31,7 +31,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 22 | Silver Comet | 7×7 | 2 Easy | Pip |  |
 | 23 | Golden Canyon | 7×7 | 2 Easy | Pip |  |
 | 24 | Glowing Crater | 7×7 | 3 Medium | Pip |  |
-| 25 | Bright Garden | 8×8 | 3 Medium | Pip |  |
+| 25 | Bright Garden | 8×8 | 3 Medium | Pip | **Diamond** board |
 | 26 | Shimmering Beacon | 8×8 | 2 Easy | Pip |  |
 | 27 | Outer Valley | 8×8 | 3 Medium | Pip |  |
 | 28 | Sleeping Belt | 9×9 | 2 Easy | Pip |  |
@@ -43,14 +43,14 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 34 | Crimson Station | 9×9 | 3 Medium | Orbo |  |
 | 35 | Frozen Crater | 7×7 | 2 Easy | Orbo |  |
 | 36 | Secret Valley | 7×7 | 3 Medium | Orbo |  |
-| 37 | Sleeping Comet | 6×6 | 2 Easy | Orbo |  |
+| 37 | Sleeping Comet | 6×6 | 2 Easy | Orbo | **Cross** board |
 | 38 | Quiet Beacon | 8×8 | 3 Medium | Orbo |  |
 | 39 | Hidden Beacon | 6×6 | 3 Medium | Orbo |  |
 | 40 | Northern Valley | 9×9 | 4 Hard | Orbo | **Boss:** Brain-bender ahead. No timer, so take it slow. |
 | 41 | Secret Comet | 6×6 | 1 Intro | Trill |  |
 | 42 | Drifting Moon | 9×9 | 2 Easy | Trill |  |
 | 43 | Distant Nebula | 7×7 | 2 Easy | Trill |  |
-| 44 | Sleeping Lagoon | 9×9 | 3 Medium | Trill |  |
+| 44 | Sleeping Lagoon | 9×9 | 3 Medium | Trill | **Ring** board |
 | 45 | Quiet Rings | 8×8 | 2 Easy | Trill |  |
 | 46 | Frozen Beacon | 7×7 | 3 Medium | Trill |  |
 | 47 | Distant Valley | 7×7 | 2 Easy | Trill |  |
@@ -67,14 +67,14 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 53 | Drifting Station | 6×6 | 2 Easy | Moss |  |
 | 54 | Hidden Crater | 9×9 | 3 Medium | Moss |  |
 | 55 | Quiet Station | 6×6 | 2 Easy | Moss |  |
-| 56 | Outer Reef | 7×7 | 3 Medium | Moss |  |
+| 56 | Outer Reef | 7×7 | 3 Medium | Moss | **Diamond** board |
 | 57 | Distant Drift | 6×6 | 2 Easy | Moss |  |
 | 58 | Glowing Canyon | 8×8 | 3 Medium | Moss |  |
 | 59 | Spiral Belt | 6×6 | 3 Medium | Moss |  |
 | 60 | Twin Rings | 8×8 | 4 Hard | Moss | **Boss:** The aliens are playing hard to find on this one. |
 | 61 | Drifting Lagoon | 7×7 | 1 Intro | Fizz |  |
 | 62 | Lost Valley | 8×8 | 2 Easy | Fizz |  |
-| 63 | Bright Ridge | 7×7 | 2 Easy | Fizz |  |
+| 63 | Bright Ridge | 7×7 | 2 Easy | Fizz | **Cross** board |
 | 64 | Bright Comet | 9×9 | 3 Medium | Fizz |  |
 | 65 | Northern Orbit | 8×8 | 2 Easy | Fizz |  |
 | 66 | Northern Garden | 7×7 | 3 Medium | Fizz |  |
@@ -89,7 +89,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 75 | Distant Lagoon | 8×8 | 2 Easy | Ember |  |
 | 76 | Lost Beacon | 7×7 | 3 Medium | Ember |  |
 | 77 | Drifting Beacon | 7×7 | 2 Easy | Ember |  |
-| 78 | Outer Orbit | 8×8 | 3 Medium | Ember |  |
+| 78 | Outer Orbit | 8×8 | 3 Medium | Ember | **Ring** board |
 | 79 | Outer Crater | 6×6 | 3 Medium | Ember |  |
 | 80 | Crimson Reef | 9×9 | 4 Hard | Ember | **Boss:** Hard one! Mark what you're sure of and look again. |
 | 81 | Lost Moon | 6×6 | 1 Intro | Nim |  |
@@ -100,10 +100,10 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 86 | Silver Harbor | 7×7 | 3 Medium | Nim |  |
 | 87 | Lost Garden | 9×9 | 2 Easy | Nim |  |
 | 88 | Misty Crater | 8×8 | 3 Medium | Nim |  |
-| 89 | Secret Lagoon | 6×6 | 3 Medium | Nim |  |
+| 89 | Secret Lagoon | 6×6 | 3 Medium | Nim | **Diamond** board |
 | 90 | Spiral Rings | 8×8 | 4 Hard | Nim | **Boss:** Tough crowd. The aliens brought their best hiding spots. |
 | 91 | Sleeping Canyon | 6×6 | 2 Easy | Quark |  |
-| 92 | Glowing Reef | 8×8 | 2 Easy | Quark |  |
+| 92 | Glowing Reef | 8×8 | 2 Easy | Quark | **Cross** board |
 | 93 | Crimson Valley | 6×6 | 2 Easy | Quark |  |
 | 94 | Sleeping Drift | 9×9 | 3 Medium | Quark |  |
 | 95 | Frozen Orbit | 8×8 | 2 Easy | Quark |  |
@@ -121,7 +121,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 102 | Frozen Belt | 8×8 | 4 Hard | Lumo |  |
 | 103 | Quiet Shore | 9×9 | 2 Easy | Lumo |  |
 | 104 | Velvet Ridge | 8×8 | 3 Medium | Lumo |  |
-| 105 | Secret Ridge | 9×9 | 4 Hard | Lumo |  |
+| 105 | Secret Ridge | 9×9 | 4 Hard | Lumo | **Cross** board |
 | 106 | Misty Belt | 8×8 | 3 Medium | Lumo |  |
 | 107 | Hidden Valley | 10×10 | 2 Easy | Lumo |  |
 | 108 | Northern Canyon | 9×9 | 3 Medium | Lumo |  |
@@ -130,7 +130,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 111 | Outer Drift | 7×7 | 3 Medium | Brix |  |
 | 112 | Misty Drift | 10×10 | 4 Hard | Brix |  |
 | 113 | Crimson Meadow | 10×10 | 2 Easy | Brix |  |
-| 114 | Misty Harbor | 9×9 | 3 Medium | Brix |  |
+| 114 | Misty Harbor | 9×9 | 3 Medium | Brix | **Heart** board |
 | 115 | Secret Nebula | 10×10 | 4 Hard | Brix |  |
 | 116 | Drifting Cluster | 9×9 | 3 Medium | Brix |  |
 | 117 | Twin Drift | 10×10 | 2 Easy | Brix |  |
@@ -140,7 +140,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 121 | Distant Harbor | 7×7 | 3 Medium | Vela |  |
 | 122 | Shimmering Valley | 8×8 | 4 Hard | Vela |  |
 | 123 | Sleeping Station | 7×7 | 2 Easy | Vela |  |
-| 124 | Drifting Reef | 8×8 | 3 Medium | Vela |  |
+| 124 | Drifting Reef | 8×8 | 3 Medium | Vela | **Cross** board |
 | 125 | Velvet Comet | 8×8 | 4 Hard | Vela |  |
 | 126 | Northern Ridge | 7×7 | 3 Medium | Vela |  |
 | 127 | Distant Meadow | 8×8 | 2 Easy | Vela |  |
@@ -152,14 +152,14 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 133 | Sleeping Garden | 7×7 | 2 Easy | Mochi |  |
 | 134 | Silver Garden | 9×9 | 3 Medium | Mochi |  |
 | 135 | Misty Cluster | 10×10 | 4 Hard | Mochi |  |
-| 136 | Bright Reef | 9×9 | 3 Medium | Mochi |  |
+| 136 | Bright Reef | 9×9 | 3 Medium | Mochi | **Diamond** board |
 | 137 | Lost Comet | 8×8 | 2 Easy | Mochi |  |
 | 138 | Spiral Orbit | 9×9 | 3 Medium | Mochi |  |
 | 139 | Spiral Valley | 9×9 | 4 Hard | Mochi |  |
 | 140 | Velvet Moon | 10×10 | 5 Expert | Mochi | **Boss:** Mission rating: tricky. Trust your Xs. |
 | 141 | Silver Meadow | 7×7 | 3 Medium | Zap |  |
 | 142 | Secret Station | 8×8 | 4 Hard | Zap |  |
-| 143 | Frozen Drift | 7×7 | 2 Easy | Zap |  |
+| 143 | Frozen Drift | 7×7 | 2 Easy | Zap | **Diamond** board |
 | 144 | Drifting Canyon | 7×7 | 3 Medium | Zap |  |
 | 145 | Glowing Belt | 9×9 | 4 Hard | Zap |  |
 | 146 | Outer Rings | 7×7 | 3 Medium | Zap |  |
@@ -179,7 +179,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 155 | Outer Belt | 10×10 | 4 Hard | Coral |  |
 | 156 | Outer Harbor | 9×9 | 3 Medium | Coral |  |
 | 157 | Distant Ridge | 10×10 | 4 Hard | Coral |  |
-| 158 | Lost Belt | 10×10 | 3 Medium | Coral |  |
+| 158 | Lost Belt | 10×10 | 3 Medium | Coral | **Diamond** board |
 | 159 | Lost Shore | 9×9 | 4 Hard | Coral |  |
 | 160 | Northern Crater | 10×10 | 5 Expert | Coral | **Boss:** Hardest of the bunch. Breathe, then scan every color. |
 | 161 | Sleeping Nebula | 8×8 | 4 Hard | Drift |  |
@@ -190,10 +190,10 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 166 | Glowing Beacon | 10×10 | 3 Medium | Drift |  |
 | 167 | Spiral Cluster | 9×9 | 4 Hard | Drift |  |
 | 168 | Northern Comet | 10×10 | 3 Medium | Drift |  |
-| 169 | Velvet Garden | 9×9 | 4 Hard | Drift |  |
+| 169 | Velvet Garden | 9×9 | 4 Hard | Drift | **Heart** board |
 | 170 | Frozen Rings | 9×9 | 5 Expert | Drift | **Boss:** Final boss energy. You've trained for this. |
 | 171 | Quiet Drift | 9×9 | 4 Hard | Onyx |  |
-| 172 | Quiet Garden | 8×8 | 3 Medium | Onyx |  |
+| 172 | Quiet Garden | 8×8 | 3 Medium | Onyx | **Diamond** board |
 | 173 | Hidden Canyon | 9×9 | 4 Hard | Onyx |  |
 | 174 | Hidden Shore | 9×9 | 2 Easy | Onyx |  |
 | 175 | Glowing Valley | 10×10 | 4 Hard | Onyx |  |
@@ -206,7 +206,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 182 | Spiral Meadow | 8×8 | 3 Medium | Prism |  |
 | 183 | Shimmering Harbor | 9×9 | 4 Hard | Prism |  |
 | 184 | Golden Beacon | 8×8 | 2 Easy | Prism |  |
-| 185 | Hidden Station | 9×9 | 4 Hard | Prism |  |
+| 185 | Hidden Station | 9×9 | 4 Hard | Prism | **Diamond** board |
 | 186 | Golden Reef | 8×8 | 3 Medium | Prism |  |
 | 187 | Golden Rings | 9×9 | 4 Hard | Prism |  |
 | 188 | Secret Meadow | 9×9 | 3 Medium | Prism |  |
@@ -218,7 +218,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 194 | Crimson Ridge | 9×9 | 2 Easy | Nova |  |
 | 195 | Silver Cluster | 9×9 | 4 Hard | Nova |  |
 | 196 | Shimmering Nebula | 9×9 | 3 Medium | Nova |  |
-| 197 | Twin Garden | 10×10 | 4 Hard | Nova |  |
+| 197 | Twin Garden | 10×10 | 4 Hard | Nova | **Ring** board |
 | 198 | Hidden Rings | 9×9 | 3 Medium | Nova |  |
 | 199 | Bright Orbit | 9×9 | 4 Hard | Nova |  |
 | 200 | Spiral Lagoon | 10×10 | 5 Expert | Nova | **Boss:** Brain-bender ahead. No timer, so take it slow. |
@@ -230,7 +230,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 201 | Velvet Reef | 10×10 | 4 Hard | Glint |  |
 | 202 | Spiral Harbor | 9×9 | 5 Expert | Glint |  |
 | 203 | Shimmering Meadow | 9×9 | 3 Medium | Glint |  |
-| 204 | Silver Orbit | 10×10 | 4 Hard | Glint |  |
+| 204 | Silver Orbit | 10×10 | 4 Hard | Glint | **Ring** board |
 | 205 | Quiet Ridge | 10×10 | 4 Hard | Glint |  |
 | 206 | Hidden Garden | 8×8 | 3 Medium | Glint |  |
 | 207 | Velvet Cluster | 10×10 | 5 Expert | Glint |  |
@@ -242,14 +242,14 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 213 | Golden Nebula | 8×8 | 3 Medium | Wisp |  |
 | 214 | Frozen Canyon | 10×10 | 4 Hard | Wisp |  |
 | 215 | Silver Reef | 8×8 | 4 Hard | Wisp |  |
-| 216 | Crimson Moon | 9×9 | 3 Medium | Wisp |  |
+| 216 | Crimson Moon | 9×9 | 3 Medium | Wisp | **Heart** board |
 | 217 | Silver Valley | 10×10 | 5 Expert | Wisp |  |
 | 218 | Lost Cluster | 9×9 | 4 Hard | Wisp |  |
 | 219 | Bright Nebula | 10×10 | 4 Hard | Wisp |  |
 | 220 | Hidden Comet | 10×10 | 5 Expert | Wisp | **Boss:** The aliens are playing hard to find on this one. |
 | 221 | Hidden Reef | 8×8 | 4 Hard | Pebble |  |
 | 222 | Misty Garden | 10×10 | 5 Expert | Pebble |  |
-| 223 | Distant Moon | 9×9 | 3 Medium | Pebble |  |
+| 223 | Distant Moon | 9×9 | 3 Medium | Pebble | **Alien face** board |
 | 224 | Lost Crater | 10×10 | 4 Hard | Pebble |  |
 | 225 | Spiral Canyon | 8×8 | 4 Hard | Pebble |  |
 | 226 | Velvet Valley | 10×10 | 3 Medium | Pebble |  |
@@ -264,7 +264,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 235 | Misty Reef | 10×10 | 4 Hard | Halo |  |
 | 236 | Distant Belt | 9×9 | 3 Medium | Halo |  |
 | 237 | Twin Moon | 10×10 | 5 Expert | Halo |  |
-| 238 | Hidden Ridge | 9×9 | 4 Hard | Halo |  |
+| 238 | Hidden Ridge | 9×9 | 4 Hard | Halo | **Cross** board |
 | 239 | Twin Orbit | 10×10 | 4 Hard | Halo |  |
 | 240 | Golden Ridge | 10×10 | 5 Expert | Halo | **Boss:** Hard one! Mark what you're sure of and look again. |
 | 241 | Spiral Station | 9×9 | 4 Hard | Sprout |  |
@@ -275,7 +275,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 246 | Secret Rings | 9×9 | 3 Medium | Sprout |  |
 | 247 | Spiral Nebula | 10×10 | 5 Expert | Sprout |  |
 | 248 | Misty Canyon | 10×10 | 4 Hard | Sprout |  |
-| 249 | Bright Beacon | 10×10 | 4 Hard | Sprout |  |
+| 249 | Bright Beacon | 10×10 | 4 Hard | Sprout | **Ring** board |
 | 250 | Northern Nebula | 9×9 | 5 Expert | Sprout | **Boss:** Tough crowd. The aliens brought their best hiding spots. |
 
 ## Zenithra (levels 251–300)
@@ -283,7 +283,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | # | Name | Size | Grade | Alien | Note |
 |---|---|---|---|---|---|
 | 251 | Shimmering Reef | 9×9 | 4 Hard | Tidal |  |
-| 252 | Golden Crater | 10×10 | 5 Expert | Tidal |  |
+| 252 | Golden Crater | 10×10 | 5 Expert | Tidal | **Ring** board |
 | 253 | Glowing Comet | 8×8 | 3 Medium | Tidal |  |
 | 254 | Outer Nebula | 10×10 | 4 Hard | Tidal |  |
 | 255 | Frozen Lagoon | 9×9 | 4 Hard | Tidal |  |
@@ -296,7 +296,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 262 | Northern Rings | 10×10 | 5 Expert | Flick |  |
 | 263 | Secret Garden | 9×9 | 3 Medium | Flick |  |
 | 264 | Shimmering Cluster | 9×9 | 4 Hard | Flick |  |
-| 265 | Misty Rings | 10×10 | 4 Hard | Flick |  |
+| 265 | Misty Rings | 10×10 | 4 Hard | Flick | **Ring** board |
 | 266 | Distant Station | 8×8 | 3 Medium | Flick |  |
 | 267 | Misty Station | 10×10 | 5 Expert | Flick |  |
 | 268 | Northern Beacon | 10×10 | 4 Hard | Flick |  |
@@ -308,7 +308,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 274 | Distant Orbit | 10×10 | 4 Hard | Rumble |  |
 | 275 | Sleeping Moon | 9×9 | 4 Hard | Rumble |  |
 | 276 | Quiet Moon | 10×10 | 3 Medium | Rumble |  |
-| 277 | Secret Shore | 10×10 | 5 Expert | Rumble |  |
+| 277 | Secret Shore | 10×10 | 5 Expert | Rumble | **Ring** board |
 | 278 | Drifting Belt | 8×8 | 4 Hard | Rumble |  |
 | 279 | Frozen Station | 10×10 | 4 Hard | Rumble |  |
 | 280 | Lost Canyon | 10×10 | 5 Expert | Rumble | **Boss:** Puzzle storm incoming. Slow and steady wins. |
@@ -317,7 +317,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 283 | Lost Harbor | 10×10 | 3 Medium | Aurora |  |
 | 284 | Lost Meadow | 10×10 | 4 Hard | Aurora |  |
 | 285 | Secret Drift | 9×9 | 4 Hard | Aurora |  |
-| 286 | Crimson Harbor | 10×10 | 3 Medium | Aurora |  |
+| 286 | Crimson Harbor | 10×10 | 3 Medium | Aurora | **Ring** board |
 | 287 | Silver Beacon | 10×10 | 5 Expert | Aurora |  |
 | 288 | Northern Shore | 8×8 | 4 Hard | Aurora |  |
 | 289 | Bright Rings | 10×10 | 4 Hard | Aurora |  |
@@ -327,7 +327,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; 11�
 | 293 | Velvet Drift | 10×10 | 3 Medium | Zenith |  |
 | 294 | Velvet Rings | 8×8 | 4 Hard | Zenith |  |
 | 295 | Northern Lagoon | 10×10 | 4 Hard | Zenith |  |
-| 296 | Drifting Rings | 9×9 | 3 Medium | Zenith |  |
+| 296 | Drifting Rings | 9×9 | 3 Medium | Zenith | **Ring** board |
 | 297 | Misty Ridge | 10×10 | 5 Expert | Zenith |  |
 | 298 | Shimmering Lagoon | 9×9 | 4 Hard | Zenith |  |
 | 299 | Shimmering Garden | 10×10 | 4 Hard | Zenith |  |

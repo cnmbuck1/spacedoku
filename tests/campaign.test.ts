@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/puzzle/boards';
 import { canonicalKey, validateRecord } from '../src/puzzle/catalog';
-import { BLOCK, CAMPAIGN, CLIMB_LEVELS, EXPANSION, HARD, PLATEAU, PLATEAU_FIRST, SAMPLE, SHAPED, SUMMIT, SUMMIT_FIRST, buildCampaign, playDifficulty } from '../src/puzzle/campaign';
+import { BLOCK, CAMPAIGN, CLIMB_LEVELS, EARLY, EARLY_SHAPE_FIRST, EXPANSION, HARD, PLATEAU, PLATEAU_FIRST, SAMPLE, SHAPED, SUMMIT, SUMMIT_FIRST, buildCampaign, playDifficulty } from '../src/puzzle/campaign';
 import { parseColorArt, shapeOf } from '../src/puzzle/rules';
 import type { PuzzleRecord } from '../src/puzzle/catalog';
 
-const recs: PuzzleRecord[] = [...SAMPLE, ...EXPANSION, ...HARD, ...SUMMIT, ...PLATEAU, ...SHAPED];
+const recs: PuzzleRecord[] = [...SAMPLE, ...EXPANSION, ...HARD, ...SUMMIT, ...PLATEAU, ...SHAPED, ...EARLY];
 const byId = new Map(recs.map((r) => [r.id, r]));
 const diff = (id: string) => playDifficulty(byId.get(id)!);
 const rest = CAMPAIGN.slice(LEVELS.length);
@@ -40,12 +40,24 @@ describe('campaign', () => {
     }
   }, 240000);
 
-  it('keeps levels 1–200 exactly as they were', () => {
-    expect(CAMPAIGN.slice(0, SUMMIT_FIRST - 1).map((l) => l.id)).toEqual(frozen);
-  });
-
-  it('keeps levels 1–300 exactly as they were', () => {
-    expect(CAMPAIGN.slice(0, PLATEAU_FIRST - 1).map((l) => l.id)).toEqual(frozen300);
+  // Chris (2026-12-13) let levels 1–300 change for one thing only: a shaped board in each block of ten from level 12,
+  // of the same size and grade as the square board it replaced. Everything else stays as shipped.
+  it('keeps levels 1–300 as shipped, apart from one same-size, same-grade shaped board per block from level 12', () => {
+    const was = (i: number) => byId.get(frozen300[i]) ?? LEVELS.find((l) => l.id === frozen300[i]);
+    expect(frozen.every((id, i) => id === frozen300[i])).toBe(true);
+    const changed: number[] = [];
+    CAMPAIGN.slice(0, PLATEAU_FIRST - 1).forEach((l, i) => {
+      if (l.id === frozen300[i]) return;
+      changed.push(l.number);
+      expect(shapeOf(l.colors), `level ${l.number}`).not.toBe('square');
+      const old = was(i)!;
+      expect(l.n).toBe(old.n);
+      expect(l.grade).toBe(old.grade);
+      expect(l.boss).toBe(false);
+    });
+    expect(changed[0]).toBe(EARLY_SHAPE_FIRST);
+    expect(changed.length).toBe((PLATEAU_FIRST - 1 - LEVELS.length) / BLOCK);
+    for (let b = 1; b < (PLATEAU_FIRST - 1) / BLOCK; b++) expect(changed.filter((n) => Math.floor((n - 1) / BLOCK) === b)).toHaveLength(1);
   });
 
   it('ends every block on a boss that is a full grade above the rest of its block, then drops to an easier one', () => {
@@ -130,7 +142,8 @@ describe('campaign', () => {
   });
 
   it('is deterministic', () => {
-    expect(buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 600, SUMMIT, PLATEAU, SHAPED).map((l) => l.id)).toEqual(CAMPAIGN.map((l) => l.id));
+    expect(buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 600, SUMMIT, PLATEAU, SHAPED, EARLY).map((l) => l.id)).toEqual(CAMPAIGN.map((l) => l.id));
+    // Without the early shapes, levels 1–300 are exactly the 1.0 list.
     expect(buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 300, SUMMIT).map((l) => l.id)).toEqual(frozen300);
   });
 
@@ -172,7 +185,6 @@ describe('campaign', () => {
     expect(shaped.some((l) => l.boss)).toBe(false);
     for (let p = 0; p < 6; p++) expect(shaped.filter((l) => Math.floor((l.number - PLATEAU_FIRST) / 50) === p)).toHaveLength(5);
     for (const l of shaped) expect(l.lesson[0].text).toMatch(/shape|gaps/i);
-    expect(CAMPAIGN.slice(0, PLATEAU_FIRST - 1).every((l) => shapeOf(l.colors) === 'square')).toBe(true);
     expect(shapeOf(parseColorArt(SHAPED[0].art))).not.toBe('square');
   });
 });

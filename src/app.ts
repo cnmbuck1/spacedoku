@@ -38,7 +38,7 @@ import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
 import { formatTime, shareResult } from './game/dailyShare';
 import { shareText } from './platform/share';
 import type { HintCounts } from './game/wallet';
-import { COLORS, colorsOf } from './puzzle/rules';
+import { COLORS, SHAPE_NAMES, colorsOf, shapeOf } from './puzzle/rules';
 import { BoardView, FINISH_MS, FOUND_MS, MISS_MS } from './render/boardView';
 import { drawAlien, type AlienLook } from './render/crystal';
 import { preloadGems } from './render/gems';
@@ -61,6 +61,8 @@ const SAVE_NUM_KEY = 'spacedoku.levelNumber';
 const HAPTICS_KEY = 'crystalien.haptics';
 /** Sound effects (on unless turned off) and music (off unless turned on). */
 const SOUND_KEY = 'crystalien.sound';
+/** Shapes the player has met (for the "New shape" banner). */
+const SHAPES_KEY = 'crystalien.shapes.v1';
 const MUSIC_KEY = 'crystalien.music';
 /** Highest campaign level number cleared (the Levels leaderboard and the menu's stats). */
 /** Levels between ads between levels (for players without Remove Ads). */
@@ -318,7 +320,14 @@ export class App {
     $('homeMap').addEventListener('click', () => this.openMap());
     for (const id of ['settingsSheet', 'shopSheet', 'howtoSheet', 'resetSheet', 'goalsSheet', 'gallerySheet', 'arriveSheet', 'weekendSheet', 'mapSheet']) {
       const sheet = $(id);
-      sheet.addEventListener('click', (e) => { const t = e.target as Element; if (t === sheet || t.closest('[data-close]')) sheet.hidden = true; });
+      sheet.addEventListener('click', (e) => {
+        const t = e.target as Element;
+        if (t === sheet || t.closest('[data-close]')) {
+          sheet.hidden = true;
+          // Landing on a planet whose first board is shaped: its banner waits for the arrival card.
+          if (id === 'arriveSheet') this.showShapeIntro();
+        }
+      });
     }
     $('setVersion').textContent = `Crystalien · ${LEVELS.length} levels`;
     // Purchases that finish later (Ask to Buy, interrupted) and what the App Store says the player owns.
@@ -477,9 +486,14 @@ export class App {
     $('boardName').textContent = daily ? `${b.name} · ${shortDate(daily.day)}` : wk ? `Weekend · ${b.name}` : `${b.number} · ${b.name}`;
     $('boardSize').textContent = `${b.n}×${b.n}`;
     const tag = $('boardTag');
-    tag.hidden = !b.boss && !daily && !wk && !this.replaying;
+    const shape = shapeOf(b.colors);
+    const shapeName = shape === 'square' ? null : SHAPE_NAMES[shape];
+    tag.hidden = !b.boss && !daily && !wk && !this.replaying && !shapeName;
     const expert = b.grade >= 5;
-    tag.textContent = daily ? `DAILY · ${daily.label.toUpperCase()}` : wk ? `WEEKEND ${wk.slot + 1}/3` : b.boss ? (expert ? 'BOSS · EXPERT' : 'BOSS · HARDER') : 'REPLAY';
+    const shapeTag = shapeName ? `${shapeName.mark} ${shapeName.name.toUpperCase()}` : '';
+    tag.textContent = daily ? `DAILY · ${daily.label.toUpperCase()}` : wk ? `WEEKEND ${wk.slot + 1}/3` : b.boss ? (expert ? 'BOSS · EXPERT' : 'BOSS · HARDER')
+      : this.replaying ? (shapeTag ? `REPLAY · ${shapeTag}` : 'REPLAY') : shapeTag;
+    tag.classList.toggle('shape', !!shapeName && !b.boss && !daily && !wk);
     document.querySelector('#bossIntro .boss-intro-text')!.textContent = expert
       ? 'Expert board: the toughest kind. Follow the chains.'
       : 'A little harder than the rest of this set.';
@@ -493,6 +507,7 @@ export class App {
     this.showBossIntro(!!b.boss && $('home').hidden === true);
     // First time on a new planet (or the one a player was already on when planets arrived): its arrival card.
     if (!this.onEvent && this.booted && $('home').hidden === true) this.maybeArrive();
+    if (!b.boss && this.booted && $('home').hidden === true) this.showShapeIntro();
     setAnalyticsLevel(b);
     logEvent({ type: 'start', board: b.id });
     this.syncHud();
@@ -1841,7 +1856,9 @@ export class App {
       const st = this.stars.get(l.number);
       const open = l.number <= front || this.tester;
       const b = document.createElement('button');
-      b.className = `map-level${l.boss ? ' boss' : ''}${l.number === front ? ' here' : ''}${open ? '' : ' locked'}`;
+      const sh = shapeOf(l.colors);
+      b.className = `map-level${l.boss ? ' boss' : ''}${sh !== 'square' ? ' shaped' : ''}${l.number === front ? ' here' : ''}${open ? '' : ' locked'}`;
+      if (sh !== 'square') b.dataset.mark = SHAPE_NAMES[sh].mark;
       b.innerHTML = '<b></b><small></small>';
       b.querySelector('b')!.textContent = String(l.number);
       b.querySelector('small')!.textContent = open ? '★'.repeat(starCount(st)) + '☆'.repeat(3 - starCount(st)) : '';
@@ -1912,6 +1929,31 @@ export class App {
     return el;
   }
 
+  /**
+   * Shaped boards are the game's signature (Chris, 2026-12-13): a banner names the shape as the board opens. The first
+   * time a player meets each shape it also says the rules are the same.
+   */
+  private showShapeIntro() {
+    const shape = shapeOf(this.state.board.colors);
+    const el = $('shapeIntro');
+    window.clearTimeout(this.shapeTimer);
+    el.hidden = true;
+    // Never over the arrival card (it shows the banner once it closes) or the menu.
+    if (shape === 'square' || !$('arriveSheet').hidden || !$('home').hidden || this.movedThisAttempt) return;
+    let seen: string[] = [];
+    try { seen = JSON.parse(localStorage.getItem(SHAPES_KEY) ?? '[]'); } catch { /* fresh */ }
+    const first = !seen.includes(shape);
+    if (first) { try { localStorage.setItem(SHAPES_KEY, JSON.stringify([...seen, shape])); } catch { /* private mode */ } }
+    const nm = SHAPE_NAMES[shape];
+    $('shapeIntroKicker').textContent = `${nm.mark} ${first ? 'New shape' : nm.name} ${nm.mark}`;
+    $('shapeIntroText').textContent = first ? `A ${nm.name.toLowerCase()} board! Same rules, new outline.` : 'Same rules, new outline.';
+    void el.offsetWidth;
+    el.hidden = false;
+    this.shapeTimer = window.setTimeout(() => { el.hidden = true; }, 2700);
+    if (first) logEvent({ type: 'shape-first', shape });
+  }
+  private shapeTimer = 0;
+
   /** The "Boss level" banner over the board as a boss opens. It fades by itself and never blocks a tap. */
   private bossTimer = 0;
   private showBossIntro(on: boolean) {
@@ -1977,6 +2019,7 @@ export class App {
     this.homeOpenedAt = 0;
     if (!!this.level.boss && !this.movedThisAttempt && !st.over) this.showBossIntro(true);
     if (!this.movedThisAttempt && !st.over) this.maybeArrive();
+    if (!this.level.boss && !st.over) this.showShapeIntro();
     this.activity();
     this.wake();
   }
