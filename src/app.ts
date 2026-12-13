@@ -15,7 +15,8 @@ import { PlanetSky } from './render/planetSky';
 import { setMusicEnabled, setMusicTheme, setSoundEnabled, sfx, unlockAudio } from './platform/audio';
 import { LEADERBOARDS, gameCenterError, gameCenterSignIn, hasGameCenter, showLeaderboards, submitScore } from './platform/gameCenter';
 import { AdMobInterstitial, AdMobRewarded, hasAds, privacyOptionsRequired, showPrivacyOptions } from './platform/ads';
-import { isTestFlight, buy, hasStore, loadProducts, productsProblem, onTransaction, ownedProducts, restorePurchases, type StoreProduct } from './platform/store';
+import { ReviewPolicy } from './game/review';
+import { isTestFlight, requestReview, buy, hasStore, loadProducts, productsProblem, onTransaction, ownedProducts, restorePurchases, type StoreProduct } from './platform/store';
 import { Purchases, REMOVE_ADS, SHOP as ALL_SHOP, shopItem } from './game/shop';
 
 /** What the Shop sells: Remove Ads only once there are ads to remove. */
@@ -183,6 +184,7 @@ export class App {
   private tester = !!import.meta.env.DEV;
   /** Planet on show (its sky, accent and music). */
   private planetIdx = -1;
+  private readonly review = new ReviewPolicy();
   /** The planet's sky behind everything: horizon, suns and drifting motes. */
   private readonly sky = new PlanetSky($<HTMLCanvasElement>('sky'));
   /** What Next does after a replay or a weekend board, when it isn't "the next campaign level". */
@@ -595,6 +597,10 @@ export class App {
       this.showGoalRewards(rewards);
       this.syncHud();
       this.showResults(true);
+      // A happy moment (a boss or a streak milestone, with no misses) after a few days of play: Apple's rating sheet.
+      if (!this.replaying && this.review.shouldAsk(this.today(), maxLevel(), { boss: !!this.level.boss, streak: won.count, misses: st.missCount, hints: st.hintsUsed })) {
+        window.setTimeout(() => { void requestReview(); logEvent({ type: 'review-ask', level: st.board.number }); }, 1600);
+      }
     }, RESULTS_DELAY_MS);
   }
 
@@ -998,6 +1004,7 @@ export class App {
   /** A new day (or week): today's goals, and the D1/D7/D30 retention event. */
   private newDay() {
     const today = this.today();
+    this.review.open(today);
     this.goals.roll(today, weekStart(today, dayDate(today).weekday), maxLevel());
     const n = visit(today);
     if (n !== null) logEvent({ type: 'app-day', day: n });

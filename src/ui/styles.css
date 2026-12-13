@@ -680,3 +680,12 @@ button { font: inherit; color: inherit; }
 .home-row { grid-template-columns: repeat(3, 1fr); }
 .home-row .home-tile, .home-meta .meta-tile { min-height: 62px; }
 @media (max-height: 700px) { .home-row .home-tile, .home-meta .meta-tile { min-height: 54px; } }
+/* Shop stands out (Chris, 2026-12-13): a gold tile in the middle of the bottom row, with a slow shine. */
+#homeShop { position: relative; overflow: hidden; border-color: #FFD86B; color: #FFF1C4;
+  background: linear-gradient(180deg, #6A4E12 0%, #3F2E0A 100%);
+  box-shadow: 0 0 0 1px rgba(255,216,107,0.35), 0 0 18px rgba(255,200,80,0.35), inset 0 1px 0 rgba(255,240,190,0.45); }
+#homeShop svg { color: #FFD86B; stroke: #FFD86B; }
+#homeShop::after { content: ''; position: absolute; inset: -20% auto -20% -60%; width: 40%; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,248,220,0.35), transparent); animation: shopShine 4.5s ease-in-out infinite; }
+@keyframes shopShine { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { #homeShop::after { animation: none; display: none; } }

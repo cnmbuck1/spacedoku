@@ -12,7 +12,8 @@ public class StorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "entitlements", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "environment", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "environment", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise)
     ]
 
     private var updates: Task<Void, Never>?
@@ -90,6 +91,22 @@ public class StorePlugin: CAPPlugin, CAPBridgedPlugin {
     /// so a real App Store install never falls back to test ads.
     @objc func environment(_ call: CAPPluginCall) {
         call.resolve(["testflight": Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"])
+    }
+
+    /// Apple's own rating sheet. iOS decides whether it actually appears (at most 3 times a year, never in TestFlight).
+    @objc func requestReview(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let scene = UIApplication.shared.connectedScenes
+                .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else {
+                call.resolve(["asked": false]); return
+            }
+            if #available(iOS 16.0, *) {
+                AppStore.requestReview(in: scene)
+            } else {
+                SKStoreReviewController.requestReview(in: scene)
+            }
+            call.resolve(["asked": true])
+        }
     }
 
     @objc func entitlements(_ call: CAPPluginCall) {

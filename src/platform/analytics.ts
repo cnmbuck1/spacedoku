@@ -37,6 +37,7 @@ export function toAnalytics(e: PlaytestEvent, ctx: LevelContext | null = current
     case 'finish': return { name: 'level_complete', params: { ...lvl, seconds: secs(e.ms), misses: e.misses, hints: e.hints ?? 0, undos: e.undos, continues: e.continues ?? 0 } };
     case 'fail': return { name: 'level_fail', params: { ...lvl, seconds: secs(e.ms), found: e.found } };
     case 'restart': return { name: 'level_restart', params: { ...lvl, found: e.found } };
+    case 'review-ask': return { name: 'review_prompt', params: { level: e.level } };
     case 'clear': return { name: 'board_clear', params: { ...lvl, marks: e.marks, found: e.found } };
     case 'hint': return { name: 'hint_used', params: { ...lvl, kind: e.kind, found: e.found } };
     case 'streak-ad': return { name: 'streak_continue_ad', params: { ...lvl, streak: e.streak, earned: e.earned ? 1 : 0 } };
