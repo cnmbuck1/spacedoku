@@ -26,14 +26,15 @@ export function solve(grid: ColorGrid, limit = 2, blocked: ReadonlySet<number> =
     for (let c = 0; c < n; c++) {
       const cell = r * n + c;
       const reg = grid[cell];
-      if (reg === VOID || usedCols & (1 << c) || usedRegs & (1 << reg) || blocked.has(cell)) continue;
+      if (usedCols & (1 << c) || usedRegs & (1 << reg) || blocked.has(cell)) continue;
       if (r > 0 && Math.abs(c - cols[r - 1]) <= 1) continue;
       cols[r] = c;
       walk(r + 1, usedCols | (1 << c), usedRegs | (1 << reg));
       if (solutions.length >= limit) return;
     }
   };
-  walk(0, 0, 0);
+  // Void cells (shaped boards) are skipped by starting with the VOID bit already "used".
+  walk(0, 0, 1 << VOID);
   return { count: solutions.length, solutions };
 }
 
