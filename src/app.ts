@@ -14,7 +14,7 @@ import { haptic, setHapticsEnabled } from './platform/haptics';
 import { setMusicEnabled, setMusicTheme, setSoundEnabled, sfx, unlockAudio } from './platform/audio';
 import { LEADERBOARDS, gameCenterError, gameCenterSignIn, hasGameCenter, showLeaderboards, submitScore } from './platform/gameCenter';
 import { AdMobInterstitial, AdMobRewarded, hasAds, privacyOptionsRequired, showPrivacyOptions } from './platform/ads';
-import { buy, hasStore, loadProducts, productsProblem, onTransaction, ownedProducts, restorePurchases, type StoreProduct } from './platform/store';
+import { isTestFlight, buy, hasStore, loadProducts, productsProblem, onTransaction, ownedProducts, restorePurchases, type StoreProduct } from './platform/store';
 import { Purchases, REMOVE_ADS, SHOP as ALL_SHOP, shopItem } from './game/shop';
 
 /** What the Shop sells: Remove Ads only once there are ads to remove. */
@@ -178,6 +178,8 @@ export class App {
   readonly weekend = new WeekendProgress();
   /** The constructor has finished (the first board loads under the main menu, so no arrival card then). */
   private booted = false;
+  /** TestFlight (or dev) copy: the map opens every planet so testers can jump ahead without moving their save. */
+  private tester = !!import.meta.env.DEV;
   /** Planet on show (its sky, accent and music). */
   private planetIdx = -1;
   /** What Next does after a replay or a weekend board, when it isn't "the next campaign level". */
@@ -400,6 +402,7 @@ export class App {
     // The game opens on the main menu; the once-a-day Daily prompt sits on top of it.
     this.openHome();
     this.booted = true;
+    void isTestFlight().then((t) => { if (t) this.tester = true; });
     this.promptDaily();
   }
 
@@ -435,6 +438,8 @@ export class App {
     this.tl = '';
     const twist = this.dailyLvl?.daily.twist ?? this.wkndLvl?.weekend.twist ?? 'none';
     this.state = new PuzzleState(b, undefined, twist);
+    // A board started under the open menu (map, Daily, weekend) starts its clock when the menu closes.
+    if (!$('home').hidden) this.homeOpenedAt = performance.now();
     this.undos = 0;
     this.selected = -1;
     this.step = 0;
@@ -557,10 +562,12 @@ export class App {
     $('finishTitle').textContent = 'Board cleared';
     const won = this.streak.win();
     const prevMax = maxLevel();
-    const unlock = unlockedBy(st.board.number, prevMax);
+    // A tester jumping ahead from the map replays: no unlock and no new max level.
+    const ahead = this.replaying && st.board.number > prevMax;
+    const unlock = ahead ? null : unlockedBy(st.board.number, prevMax);
     const gained = this.stars.record(st.board.number, st.n, st.board.grade, { ms, misses: st.missCount });
     const rewards = this.goals.record({ type: 'clear', misses: st.missCount, hints: st.hintsUsed, n: st.n });
-    if (st.board.number > maxLevel()) { try { localStorage.setItem(MAX_LEVEL_KEY, String(st.board.number)); } catch { /* private mode */ } }
+    if (!ahead && st.board.number > maxLevel()) { try { localStorage.setItem(MAX_LEVEL_KEY, String(st.board.number)); } catch { /* private mode */ } }
     this.postScores();
     logEvent({ type: 'finish', board: st.board.id, ms, misses: st.missCount, undos: this.undos, hints: st.hintsUsed, streak: won.count, continues: st.continues });
     this.endTimer = window.setTimeout(() => {
@@ -1784,7 +1791,7 @@ export class App {
     const reach = planetForLevel(LEVELS[this.frontier()].number);
     $('mapPlanets').replaceChildren(...PLANETS.map((pl, k) => {
       const { first, last } = planetRange(k);
-      const open = k <= reach;
+      const open = k <= reach || this.tester;
       const b = document.createElement('button');
       b.className = `map-planet${k === p ? ' on' : ''}${open ? '' : ' locked'}`;
       b.style.setProperty('--planet', pl.accent);
@@ -1803,7 +1810,7 @@ export class App {
     const front = LEVELS[this.frontier()].number;
     $('mapLevels').replaceChildren(...LEVELS.slice(first - 1, last).map((l) => {
       const st = this.stars.get(l.number);
-      const open = l.number <= front;
+      const open = l.number <= front || this.tester;
       const b = document.createElement('button');
       b.className = `map-level${l.boss ? ' boss' : ''}${l.number === front ? ' here' : ''}${open ? '' : ' locked'}`;
       b.innerHTML = '<b></b><small></small>';
@@ -1813,7 +1820,9 @@ export class App {
       if (open) b.addEventListener('click', () => this.playFromMap(l.number - 1)); else b.disabled = true;
       return b;
     }));
-    $('mapNote').textContent = `Tap a level to replay it. Stars: clear it, clear it with no misses, clear it under par time.`;
+    $('mapNote').textContent = this.tester
+      ? 'Test build: every level is open. Playing ahead of your level is a replay and keeps your save.'
+      : `Tap a level to replay it. Stars: clear it, clear it with no misses, clear it under par time.`;
     logEvent({ type: 'map-open', planet: p });
     this.openSheet('mapSheet');
     // The planet strip scrolls to the planet on show.
@@ -1824,10 +1833,10 @@ export class App {
   private playFromMap(i: number) {
     $('mapSheet').hidden = true;
     const front = this.frontier();
-    // The frontier level itself is a normal play; anything before it is a replay.
-    this.load(i, i < front);
+    // The frontier level itself is a normal play; anything else (a tester can jump ahead) is a replay.
+    this.load(i, i !== front);
     this.closeHome();
-    logEvent({ type: 'map-play', level: i + 1, replay: i < front });
+    logEvent({ type: 'map-play', level: i + 1, replay: i !== front });
   }
 
   /** An alien look (a species, a visitor or a shiny) on a small canvas. */
