@@ -240,21 +240,17 @@ export class App {
       if (changed.length) { this.undos++; for (const c of changed) this.view.play(this.state.marks[c] ? 'mark' : 'unmark', c); haptic('select'); sfx('unmark'); }
       this.syncHud(); this.wake();
     });
-    $('btnRestart').addEventListener('click', () => {
+    $('btnClear').addEventListener('click', () => {
+      this.gestures.flush();
       const st = this.state;
-      if (this.onEvent) {
-        // A restart after a miss counts as a try on the Daily's result.
-        if (this.dailyLvl && st.missCount > 0 && !st.complete) this.daily.addTry(this.dailyLvl.daily.day);
-        logEvent({ type: 'restart', board: st.board.id, found: st.foundCount });
-        this.reload();
-        return;
-      }
-      // A restart after a miss counts as a loss (so it can't dodge one); before any miss it's free.
-      const lost = st.missCount > 0 && !st.complete && this.streak.count > 0 ? this.streak.count : 0;
-      logEvent({ type: 'restart', board: st.board.id, found: st.foundCount, streakLost: lost });
-      if (st.missCount > 0 && !st.complete) { this.streak.lose(); this.streak.settle(); }
-      this.load(this.index, this.replaying);
-      if (lost) this.toast(`Streak of ${lost} ended`);
+      const changed = st.clearMarks();
+      if (!changed.length) return;
+      this.hideTip();
+      // A quick sweep from the top-left, so it reads as one action (Undo puts them all back).
+      changed.forEach((c, i) => setTimeout(() => { if (!this.state.marks[c]) this.view.play('unmark', c); this.wake(); }, Math.min(i * 12, 360)));
+      haptic('select'); sfx('unmark');
+      logEvent({ type: 'clear', board: st.board.id, marks: changed.length, found: st.foundCount });
+      this.syncHud(); this.wake();
     });
     $('btnRetry').addEventListener('click', () => {
       logEvent({ type: 'retry', board: this.state.board.id, streakLost: this.streak.atRisk });
@@ -718,6 +714,7 @@ export class App {
       if (groups.length) logEvent({ type: 'empty-group', board: st.board.id, groups: key });
     }
     $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo;
+    $<HTMLButtonElement>('btnClear').disabled = st.over || st.complete || !st.clearable.length;
     for (const kind of ['eliminate', 'alien'] as const) {
       const id = kind === 'eliminate' ? 'Eliminate' : 'Alien';
       const label = kind === 'eliminate' ? 'Hint' : 'Reveal';
@@ -937,7 +934,8 @@ export class App {
 
   /** The arrival card for the planet of the level on screen, the first time the player lands there. */
   private maybeArrive() {
-    if (this.onEvent || this.replaying || this.guideOn) return;
+    // A replay of a level already reached has nothing new; a tester jumping ahead from the map still lands.
+    if (this.onEvent || this.guideOn || (this.replaying && this.level.number <= maxLevel())) return;
     const p = this.planets.arrival(this.level.number);
     if (p === null) return;
     this.planets.markSeen(p);
@@ -1327,9 +1325,27 @@ export class App {
       this.syncHud(); this.wake();
       return;
     }
-    // Same rules as Restart (a restart after a miss ends the streak), then the guide on the new board.
+    // Same rules as a restart (after a miss it ends the streak), then the guide on the new board.
     this.guideForced = true;
-    $('btnRestart').click();
+    this.restartBoard();
+  }
+
+  /** A fresh attempt on this board (the guide's Show guide). A restart after a miss ends the streak, as a loss would. */
+  private restartBoard() {
+    const st = this.state;
+    if (this.onEvent) {
+      // A restart after a miss counts as a try on the Daily's result.
+      if (this.dailyLvl && st.missCount > 0 && !st.complete) this.daily.addTry(this.dailyLvl.daily.day);
+      logEvent({ type: 'restart', board: st.board.id, found: st.foundCount });
+      this.reload();
+      return;
+    }
+    // A restart after a miss counts as a loss (so it can't dodge one); before any miss it's free.
+    const lost = st.missCount > 0 && !st.complete && this.streak.count > 0 ? this.streak.count : 0;
+    logEvent({ type: 'restart', board: st.board.id, found: st.foundCount, streakLost: lost });
+    if (st.missCount > 0 && !st.complete) { this.streak.lose(); this.streak.settle(); }
+    this.load(this.index, this.replaying);
+    if (lost) this.toast(`Streak of ${lost} ended`);
   }
 
   /** Settings > Reset progress: back to level 1 as a new player. Hints, purchases and settings stay. */

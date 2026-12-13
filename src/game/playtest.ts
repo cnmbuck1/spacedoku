@@ -16,6 +16,7 @@ export type PlaytestEvent =
   | { type: 'setting'; key: 'haptics' | 'sound' | 'music' | 'reminders' | 'progress'; on: boolean }
   | { type: 'retry'; board: string; streakLost?: number }
   | { type: 'restart'; board: string; found: number; streakLost?: number }
+  | { type: 'clear'; board: string; marks: number; found: number }
   | { type: 'finish'; board: string; ms: number; misses: number; undos: number; hints?: number; streak?: number; continues?: number }
   | { type: 'hint'; board: string; kind: 'eliminate' | 'alien'; found: number; left: number }
   | { type: 'hint-nudge'; board: string; found: number }

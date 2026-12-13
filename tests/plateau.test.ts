@@ -123,6 +123,58 @@ describe('challenge twists', () => {
   });
 });
 
+describe('Clear board (replaces Restart)', () => {
+  const level = { ...LEVELS[2], boss: false };
+  const empties = level.colors.map((_, c) => c).filter((c) => !level.creatures.includes(c));
+
+  it('takes off every X as one undo step and keeps found aliens, misses and the clock', () => {
+    let t = 0;
+    const st = new PuzzleState(level, () => t);
+    expect(st.reveal(level.creatures[0])).toBe('found');
+    expect(st.reveal(empties[0])).toBe('empty');
+    for (const c of empties.slice(1, 6)) st.toggleMark(c);
+    t = 9000;
+    expect(st.clearMarks()).toEqual(empties.slice(1, 6));
+    expect(st.marks.some(Boolean)).toBe(false);
+    expect(st.found.has(level.creatures[0])).toBe(true);
+    expect(st.missCount).toBe(1);
+    expect(st.startedAt).toBe(0);
+    expect(st.undo()).toEqual(empties.slice(1, 6));
+    expect(empties.slice(1, 6).every((c) => st.marks[c])).toBe(true);
+    expect(st.clearMarks().length).toBe(5);
+    expect(st.clearMarks()).toEqual([]);
+  });
+
+  it('keeps refused X misses under No wrong marks', () => {
+    const st = new PuzzleState(level, () => 0, 'clean');
+    st.toggleMark(level.creatures[0]);
+    st.toggleMark(empties[0]);
+    st.clearMarks();
+    expect(st.missCount).toBe(1);
+    st.toggleMark(level.creatures[0]);
+    expect(st.missCount).toBe(1);
+  });
+
+  it('under Crosses first, the board still completes after a clear and re-cross', () => {
+    const st = new PuzzleState(level, () => 0, 'crosses');
+    for (const c of empties.slice(0, -1)) st.toggleMark(c);
+    st.clearMarks();
+    expect(st.allCrossed).toBe(false);
+    for (const c of empties) st.toggleMark(c);
+    expect(st.allCrossed).toBe(true);
+    st.revealAll();
+    expect(st.complete).toBe(true);
+  });
+
+  it('does nothing once the attempt is over', () => {
+    const st = new PuzzleState(level, () => 0, 'clean');
+    st.toggleMark(empties[0]);
+    for (const c of level.creatures.slice(0, 3)) st.toggleMark(c);
+    expect(st.over).toBe(true);
+    expect(st.clearMarks()).toEqual([]);
+  });
+});
+
 describe('replay stars', () => {
   it('par times grow with board size and grade', () => {
     expect(parMs(6, 1)).toBeLessThan(parMs(9, 3));

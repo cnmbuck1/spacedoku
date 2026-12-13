@@ -151,6 +151,25 @@ export class PuzzleState {
     return changed;
   }
 
+  /** X's that Clear board would take off: the player's own (a hint's locked X's stay). */
+  get clearable(): number[] {
+    const out: number[] = [];
+    this.marks.forEach((on, c) => { if (on && !this.locked.has(c)) out.push(c); });
+    return out;
+  }
+
+  /**
+   * Clear board (Chris, 2026-12-13; replaces Restart): takes off every X the player placed, as one undo step.
+   * Found aliens, misses, refused X's, hints used and the clock all stay, so it can't dodge a miss or a star.
+   */
+  clearMarks(): number[] {
+    if (this.over) return [];
+    const cells = this.clearable;
+    for (const c of cells) this.marks[c] = false;
+    this.commit({ cells, to: cells.map(() => false) });
+    return cells;
+  }
+
   /** Colors whose alien has been found. */
   get foundColors(): Set<number> { return new Set([...this.found].map((c) => this.board.colors[c])); }
 
