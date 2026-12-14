@@ -15,11 +15,14 @@ import type { Level, LessonStep } from './boards';
 import { LEVELS } from './boards';
 import type { Grade, PuzzleRecord } from './catalog';
 import { rng } from './generate';
-import { parseColorArt } from './rules';
+import { parseColorArt, shapeOf } from './rules';
 import sample from './catalog/sample.json';
 import expansion from './catalog/expansion.json';
 import hard from './catalog/hard.json';
 import summit from './catalog/summit.json';
+import plateau from './catalog/plateau.json';
+import shaped from './catalog/shaped.json';
+import early from './catalog/early.json';
 
 export const BLOCK = 10;
 
@@ -114,16 +117,64 @@ const TIPS: Record<Grade, string[]> = {
   5: ['Try an alien here and follow what it forces. If a group runs dry, it isn\'t here.', 'Expert board: follow the chain. One alien forces the next.'],
 };
 
+/** Shaped boards (cross or ring): the rules are the same, the board just has a different outline. */
+const SHAPE_TIPS = [
+  'A shaped board! Same rules: one alien per row, column and color. Short rows run out of room fast.',
+  'Rows and columns near the gaps have fewer crystals. Start there.',
+];
+
+/** Heads-up lines for the plateau's bosses (levels 310–600). */
+const PLATEAU_BOSS_NOTES = [
+  'Boss board. The locals know every hiding spot.',
+  'Big one ahead. Scan each color before you mark.',
+  'Expert board. Follow one alien to the next.',
+  'Boss time. If a guess tempts you, look for a chain instead.',
+  'These aliens dug deep. Take your time.',
+  'Boss board. Pairs first, then the chains.',
+  'A tricky one. Trust your Xs and keep going.',
+  'Boss ahead. The answer is in there, no guessing needed.',
+  'Expert hiding spots detected. Antennae up!',
+  'Last board of the set. Make it count.',
+];
+
+/** Level names for 301–600: each planet has its own words. */
+const PLANET_WORDS: [string[], string[]][] = [
+  [['Coral', 'Tidal', 'Sunken', 'Bubbling', 'Pearl', 'Drifting', 'Salty', 'Lantern', 'Rippled', 'Deep'], ['Reef', 'Lagoon', 'Grotto', 'Shoal', 'Kelp Bed', 'Atoll', 'Current', 'Cove', 'Sandbar', 'Trench']],
+  [['Mossy', 'Tangled', 'Misty', 'Hidden', 'Leafy', 'Humming', 'Rainy', 'Vine', 'Wild', 'Dewy'], ['Hollow', 'Thicket', 'Canopy', 'Grove', 'Bramble', 'Clearing', 'Falls', 'Glade', 'Root', 'Path']],
+  [['Sunny', 'Dusty', 'Golden', 'Shifting', 'Twin Sun', 'Sandy', 'Copper', 'Windy', 'Amber', 'Quiet'], ['Dune', 'Mesa', 'Oasis', 'Canyon', 'Butte', 'Arch', 'Flats', 'Ridge', 'Wash', 'Spire']],
+  [['Pink', 'Swirling', 'Glowing', 'Cosmic', 'Velvet', 'Hazy', 'Bright', 'Dreaming', 'Stellar', 'Soft'], ['Cloud', 'Pillar', 'Veil', 'Haze', 'Cradle', 'Plume', 'Stream', 'Eddy', 'Nursery', 'Halo']],
+  [['Frozen', 'Shimmering', 'Polar', 'Crystal', 'Silent', 'Northern', 'Icy', 'Pale', 'Dancing', 'Frosted'], ['Floe', 'Fjord', 'Glacier', 'Lights', 'Shelf', 'Tundra', 'Berg', 'Sound', 'Cap', 'Drift']],
+  [['Radiant', 'Golden', 'Starlit', 'Endless', 'Brilliant', 'Distant', 'Gleaming', 'Shining', 'Dawning', 'Silver'], ['Gate', 'Crown', 'Beacon', 'Horizon', 'Spark', 'Lantern', 'Summit', 'Edge', 'Star', 'Crest']],
+];
+
+/**
+ * A name for plateau level `number` (301–600), from its planet's words in a fixed shuffled order, skipping any name
+ * already in `taken` (levels 1–300 and earlier planets), which it then joins.
+ */
+function plateauName(number: number, taken: Set<string>): string {
+  const k = number - PLATEAU_FIRST;
+  const planet = Math.floor(k / 50);
+  const [adj, noun] = PLANET_WORDS[planet % PLANET_WORDS.length];
+  const rand = rng(301 + planet);
+  const all: string[] = [];
+  for (const a of adj) for (const nn of noun) all.push(`${a} ${nn}`);
+  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+  const name = all.find((x) => !taken.has(x)) ?? `${all[k % all.length]} ${number}`;
+  taken.add(name);
+  return name;
+}
+
 export interface CampaignLevel extends Level {
   /** The hardest level of its block of ten. */
   boss: boolean;
 }
 
-function toLevel(r: PuzzleRecord, number: number, name: string, boss: boolean, bossIndex: number): CampaignLevel {
+function toLevel(r: PuzzleRecord, number: number, name: string, boss: boolean, bossIndex: number, bossNote?: string): CampaignLevel {
   const tips = TIPS[r.grade];
-  const tip = tips[number % tips.length];
+  const shape = r.art.some((l) => l.includes('.'));
+  const tip = shape ? SHAPE_TIPS[number % SHAPE_TIPS.length] : tips[number % tips.length];
   const lesson: LessonStep[] = boss
-    ? [{ text: BOSS_NOTES[bossIndex % BOSS_NOTES.length], until: { found: 1 } }, { text: tip }]
+    ? [{ text: bossNote ?? BOSS_NOTES[bossIndex % BOSS_NOTES.length], until: { found: 1 } }, { text: tip }]
     : [{ text: tip }];
   return {
     id: r.id, number, name, n: r.n, goal: `Grade ${r.grade} practice`, lesson,
@@ -254,30 +305,195 @@ export function orderSummit(pool: readonly PuzzleRecord[], blocks: number): Puzz
   return result;
 }
 
+/** Levels 301–600 (the plateau, Chris 2026-12-13): "they don't need to be any harder". */
+export const PLATEAU_FIRST = 301;
+/** The summit (201–300) has ten bosses: its ten toughest Experts. */
+const SUMMIT_BOSSES = 10;
+/** Where a shaped board (cross or ring) takes a slot, by block inside each 50-level planet: [block, position]. */
+const SHAPED_SLOTS: [number, number][] = [[1, 2], [3, 5], [4, 3]];
+/** Two more per planet (Chris, 2026-12-13, "more unique shapes"): a diamond, a heart or an alien face, in turn. */
+const NEW_SHAPE_SLOTS: [number, number][] = [[0, 0], [2, 2]];
+const NEW_SHAPES = ['diamond', 'heart', 'face'] as const;
+
+/**
+ * The plateau: `blocks` blocks of ten at the summit's difficulty, not above it. Every block has the summit's grade
+ * pattern (2 Medium, 5 Hard, 2 Expert, then an Expert boss). Boards are chosen nearest the summit's typical board of
+ * each grade (by playDifficulty), then dealt so every block gets an even mix: no long climb, and the bosses rise
+ * gently inside each planet and start over on the next. Three levels per planet are shaped boards (a cross or a
+ * ring) of the same grade as the slot they take. Pure and deterministic; throws if a pool is short.
+ */
+export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly PuzzleRecord[], blocks: number, summit: readonly PuzzleRecord[]): PuzzleRecord[] {
+  const byId = (a: PuzzleRecord, b: PuzzleRecord) => (a.id < b.id ? -1 : 1);
+  const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+  const target = (g: Grade) => median(summit.filter((r) => r.grade === g).map(playDifficulty));
+  /** The `want` boards of grade g nearest the summit's middle, easiest first. */
+  const nearest = (from: readonly PuzzleRecord[], g: Grade, want: number) => {
+    const t = target(g);
+    const xs = from.filter((r) => r.grade === g).sort((a, b) => Math.abs(playDifficulty(a) - t) - Math.abs(playDifficulty(b) - t) || byId(a, b));
+    if (xs.length < want) throw new Error(`plateau: needs ${want} grade ${g} boards, has ${xs.length}`);
+    return xs.slice(0, want).sort((a, b) => playDifficulty(a) - playDifficulty(b) || byId(a, b));
+  };
+  const perPlanet = 5;
+  // Shaped slots first: those positions don't need a square board.
+  const shapedSlots: { block: number; pos: number; grade: Grade }[] = [];
+  for (let b = 0; b < blocks; b++) for (const [blk, pos] of SHAPED_SLOTS) if (b % perPlanet === blk) shapedSlots.push({ block: b, pos, grade: SUMMIT_GRADES[pos] });
+  const newSlots: { block: number; pos: number; grade: Grade }[] = [];
+  for (let b = 0; b < blocks; b++) for (const [blk, pos] of NEW_SHAPE_SLOTS) if (b % perPlanet === blk) newSlots.push({ block: b, pos, grade: SUMMIT_GRADES[pos] });
+  const allShaped = [...shapedSlots, ...newSlots];
+  const isShaped = (b: number, pos: number) => allShaped.some((x) => x.block === b && x.pos === pos);
+  /** Square boards of grade g that block b needs. */
+  const need = (b: number, g: Grade) => SUMMIT_GRADES.filter((x, pos) => x === g && !isShaped(b, pos)).length;
+  const count = (g: Grade) => Array.from({ length: blocks }, (_, b) => need(b, g)).reduce((a, c) => a + c, 0);
+  // Bosses: the toughest Experts in the pool that are no tougher than the summit's toughest boss. The other Experts
+  // are the ones nearest the summit's regular Experts, all easier than every boss, so each boss tops its block.
+  const summitTop = Math.max(...summit.filter((r) => r.grade === EXPERT_GRADE).map((r) => r.score));
+  const allExperts = pool.filter((r) => r.grade === EXPERT_GRADE && r.score <= summitTop).sort((a, b) => a.score - b.score || byId(a, b));
+  if (allExperts.length < count(EXPERT_GRADE) + blocks) throw new Error(`plateau: needs ${count(EXPERT_GRADE) + blocks} Experts, has ${allExperts.length}`);
+  const bossPool = allExperts.slice(-blocks);
+  const summitRegular = summit.filter((r) => r.grade === EXPERT_GRADE).sort((a, b) => a.score - b.score).slice(0, -SUMMIT_BOSSES);
+  const regularTarget = median(summitRegular.map(playDifficulty));
+  const experts = [
+    ...allExperts.slice(0, -blocks).filter((r) => r.score < bossPool[0].score)
+      .sort((a, b) => Math.abs(playDifficulty(a) - regularTarget) - Math.abs(playDifficulty(b) - regularTarget) || byId(a, b))
+      .slice(0, count(EXPERT_GRADE)),
+    ...bossPool,
+  ];
+  if (experts.length < count(EXPERT_GRADE) + blocks) throw new Error('plateau: not enough Experts easier than the bosses');
+  /** Deal sorted boards over the blocks so every block gets the same spread (snake order), each up to its need. */
+  const dealOut = (xs: PuzzleRecord[], g: Grade): PuzzleRecord[][] => {
+    const piles: PuzzleRecord[][] = Array.from({ length: blocks }, () => []);
+    let i = 0, lap = 0;
+    for (const x of xs) {
+      for (;;) {
+        const b = lap % 2 ? blocks - 1 - i : i;
+        if (++i === blocks) { i = 0; lap++; }
+        if (piles[b].length < need(b, g)) { piles[b].push(x); break; }
+      }
+    }
+    return piles;
+  };
+  const snake = <T>(xs: T[], k: number): T[][] => {
+    const piles: T[][] = Array.from({ length: k }, () => []);
+    xs.forEach((x, i) => { const lap = Math.floor(i / k), j = i % k; piles[lap % 2 ? k - 1 - j : j].push(x); });
+    return piles;
+  };
+  // Bosses: an even spread to each planet, rising inside it.
+  const planets = Math.ceil(blocks / perPlanet);
+  const bosses = snake(bossPool, planets).map((ps) => ps.sort((a, b) => a.score - b.score || byId(a, b))).flat();
+  const deal: Record<number, PuzzleRecord[][]> = {
+    3: dealOut(nearest(pool, 3, count(3)), 3),
+    4: dealOut(nearest(pool, 4, count(4)), 4),
+    5: dealOut(experts.slice(0, -blocks).sort((a, b) => playDifficulty(a) - playDifficulty(b) || byId(a, b)), 5),
+  };
+  // Shaped boards: crosses and rings take turns, each nearest the summit's middle for its grade.
+  const shapes = { cross: shaped.filter((r) => shapeOf(parseColorArt(r.art)) === 'cross'), ring: shaped.filter((r) => shapeOf(parseColorArt(r.art)) === 'ring') };
+  const shapedFor = new Map<string, PuzzleRecord>();
+  const taken = new Set<string>();
+  shapedSlots.forEach((slot, i) => {
+    const from = (i % 2 ? shapes.ring : shapes.cross).filter((r) => !taken.has(r.id));
+    const t = target(slot.grade);
+    const r = from.filter((x) => x.grade === slot.grade).sort((a, b) => Math.abs(playDifficulty(a) - t) - Math.abs(playDifficulty(b) - t) || byId(a, b))[0];
+    if (!r) throw new Error(`plateau: no ${i % 2 ? 'ring' : 'cross'} board of grade ${slot.grade} left`);
+    taken.add(r.id);
+    shapedFor.set(`${slot.block}:${slot.pos}`, r);
+  });
+  newSlots.forEach((slot, i) => {
+    const shape = NEW_SHAPES[i % NEW_SHAPES.length];
+    const t = target(slot.grade);
+    const r = shaped.filter((x) => !taken.has(x.id) && x.grade === slot.grade && shapeOf(parseColorArt(x.art)) === shape)
+      .sort((a, b) => Math.abs(playDifficulty(a) - t) - Math.abs(playDifficulty(b) - t) || byId(a, b))[0];
+    if (!r) throw new Error(`plateau: no ${shape} board of grade ${slot.grade} left`);
+    taken.add(r.id);
+    shapedFor.set(`${slot.block}:${slot.pos}`, r);
+  });
+  const result: PuzzleRecord[] = [];
+  const perms = (xs: PuzzleRecord[]): PuzzleRecord[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])));
+  for (let b = 0; b < blocks; b++) {
+    const boss = bosses[b];
+    const mine = ([3, 4, 5] as Grade[]).map((g) => deal[g][b]);
+    let best: PuzzleRecord[] = [];
+    let bestCost = Infinity;
+    const [p3, p4, p5] = mine.map(perms);
+    for (const a of p3) for (const c of p4) for (const d of p5) {
+      const t = { 3: [...a], 4: [...c], 5: [...d] } as Record<number, PuzzleRecord[]>;
+      const seq = SUMMIT_GRADES.map((g, pos) => shapedFor.get(`${b}:${pos}`) ?? t[g].shift()!);
+      const ns = [...result.slice(-2), ...seq, boss].map((r) => r.n);
+      let cost = 0;
+      for (let i = 2; i < ns.length; i++) if (ns[i] === ns[i - 1] && ns[i] === ns[i - 2]) cost += i > 2 && ns[i] === ns[i - 3] ? 3 : 1;
+      if (cost < bestCost) { bestCost = cost; best = seq; if (cost === 0) break; }
+    }
+    result.push(...best, boss);
+  }
+  return result;
+}
+
 /**
  * The whole campaign: pack levels first (never bosses), then the ordered sample up to level 100, then the deep
  * end built from what's left of the sample plus the other catalogs.
  */
-export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], deepPool: readonly PuzzleRecord[] = [], total = 200, summitPool: readonly PuzzleRecord[] = []): CampaignLevel[] {
+/** From level 12 on, every block of ten up to 300 has one shaped board (Chris, 2026-12-13: shapes set us apart). */
+export const EARLY_SHAPE_FIRST = 12;
+/** Tried in turn inside a block (never the boss, never the level right after one). */
+const EARLY_POS = [2, 5, 7, 4, 6, 3, 8, 9];
+const EARLY_ROTATION_9 = ['heart', 'face', 'diamond', 'ring', 'cross'] as const;
+const EARLY_ROTATION = ['ring', 'diamond', 'cross'] as const;
+
+/**
+ * Puts a shaped board into each block of levels 11–300, in place of a square board of the same size and grade (and
+ * the nearest difficulty), so the curve doesn't move. Shapes take turns. Pure and deterministic.
+ */
+export function shapeEarly(ordered: PuzzleRecord[], packLen: number, pool: readonly PuzzleRecord[], last = PLATEAU_FIRST - 1): PuzzleRecord[] {
+  const out = [...ordered];
+  const used = new Set<string>();
+  const shapeIs = new Map(pool.map((r) => [r.id, shapeOf(parseColorArt(r.art))]));
+  let turn = 0;
+  for (let first = packLen + 1; first + BLOCK - 1 <= last; first += BLOCK) {
+    const block = (first - packLen - 1) / BLOCK;
+    const order = first === packLen + 1 ? [EARLY_SHAPE_FIRST - first, ...EARLY_POS.map((p) => p - 1)] : EARLY_POS.map((_, k) => EARLY_POS[(k + block) % EARLY_POS.length] - 1);
+    for (const off of order) {
+      const i = first - packLen - 1 + off;
+      if (off <= 0 || off >= BLOCK - 1 || !out[i]) continue;
+      const cur = out[i];
+      const rotation = cur.n === 9 ? EARLY_ROTATION_9 : EARLY_ROTATION;
+      const want = rotation[turn % rotation.length];
+      const fits = pool.filter((r) => !used.has(r.id) && r.n === cur.n && r.grade === cur.grade);
+      const pick = (xs: PuzzleRecord[]) => xs.sort((a, b) => Math.abs(a.score - cur.score) - Math.abs(b.score - cur.score) || (a.id < b.id ? -1 : 1))[0];
+      const r = pick(fits.filter((x) => shapeIs.get(x.id) === want)) ?? pick(fits);
+      if (!r) continue;
+      used.add(r.id); out[i] = r; turn++;
+      break;
+    }
+  }
+  return out;
+}
+
+export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], deepPool: readonly PuzzleRecord[] = [], total = 200, summitPool: readonly PuzzleRecord[] = [], plateauPool: readonly PuzzleRecord[] = [], shapedPool: readonly PuzzleRecord[] = [], earlyPool: readonly PuzzleRecord[] = []): CampaignLevel[] {
   const climb = orderRecords(records).slice(0, CLIMB_LEVELS - pack.length);
   const rest = orderRecords(records).slice(CLIMB_LEVELS - pack.length);
   const deepBlocks = Math.max(0, Math.min(total, SUMMIT_FIRST - 1) - CLIMB_LEVELS) / BLOCK;
-  const summitBlocks = Math.max(0, total - (SUMMIT_FIRST - 1)) / BLOCK;
-  const ordered = [
+  const summitBlocks = Math.max(0, Math.min(total, PLATEAU_FIRST - 1) - (SUMMIT_FIRST - 1)) / BLOCK;
+  const plateauBlocks = Math.max(0, total - (PLATEAU_FIRST - 1)) / BLOCK;
+  const squares = [
     ...climb,
     ...(deepBlocks > 0 ? orderDeep([...rest, ...deepPool], deepBlocks) : []),
     ...(summitBlocks > 0 ? orderSummit(summitPool, summitBlocks) : []),
+    ...(plateauBlocks > 0 ? orderPlateau(plateauPool, shapedPool, plateauBlocks, summitPool) : []),
   ];
+  const ordered = earlyPool.length ? shapeEarly(squares, pack.length, earlyPool, Math.min(total, PLATEAU_FIRST - 1)) : squares;
   // Unique names from the word lists, in a fixed shuffled order.
   const rand = rng(77);
   const names: string[] = [];
   for (const a of ADJ) for (const nn of NOUN) names.push(`${a} ${nn}`);
   for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [names[i], names[j]] = [names[j], names[i]]; }
   const out: CampaignLevel[] = pack.map((l) => ({ ...l, boss: false }));
+  const taken = new Set(out.map((l) => l.name));
   let bosses = 0;
   ordered.forEach((r, i) => {
+    const number = pack.length + i + 1;
     const boss = (i + 1) % BLOCK === 0;
-    out.push(toLevel(r, pack.length + i + 1, names[i], boss, boss ? bosses++ : 0));
+    if (number < PLATEAU_FIRST) out.push(toLevel(r, number, names[i], boss, boss ? bosses++ : 0));
+    else out.push(toLevel(r, number, plateauName(number, taken), boss, 0, boss ? PLATEAU_BOSS_NOTES[(number / BLOCK) % PLATEAU_BOSS_NOTES.length] : undefined));
+    if (number < PLATEAU_FIRST) taken.add(out[out.length - 1].name);
   });
   return out;
 }
@@ -288,4 +504,9 @@ export const EXPANSION = (expansion as { puzzles: PuzzleRecord[] }).puzzles;
 export const HARD = (hard as { puzzles: PuzzleRecord[] }).puzzles;
 /** Medium, Hard and Expert boards authored for the summit (levels 201–300). */
 export const SUMMIT = (summit as { puzzles: PuzzleRecord[] }).puzzles;
-export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 300, SUMMIT);
+/** Medium, Hard and Expert boards authored for the plateau (levels 301–600), and its cross and ring boards. */
+export const PLATEAU = (plateau as { puzzles: PuzzleRecord[] }).puzzles;
+export const SHAPED = (shaped as { puzzles: PuzzleRecord[] }).puzzles;
+/** Shaped boards for levels 11–300, every size. */
+export const EARLY = (early as { puzzles: PuzzleRecord[] }).puzzles;
+export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 600, SUMMIT, PLATEAU, SHAPED, EARLY);

@@ -1,7 +1,7 @@
 // Exhaustive solver: counts how many alien layouts satisfy the three rules.
 // Used to prove every board has exactly one answer. It knows nothing about the renderer or the deducer.
 
-import { sizeOf, type ColorGrid } from './rules';
+import { VOID, sizeOf, type ColorGrid } from './rules';
 
 export interface SolveResult {
   /** Number of solutions found, capped at `limit`. */
@@ -33,7 +33,8 @@ export function solve(grid: ColorGrid, limit = 2, blocked: ReadonlySet<number> =
       if (solutions.length >= limit) return;
     }
   };
-  walk(0, 0, 0);
+  // Void cells (shaped boards) are skipped by starting with the VOID bit already "used".
+  walk(0, 0, 1 << VOID);
   return { count: solutions.length, solutions };
 }
 

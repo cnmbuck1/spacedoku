@@ -16,6 +16,9 @@ export type PlaytestEvent =
   | { type: 'setting'; key: 'haptics' | 'sound' | 'music' | 'reminders' | 'progress'; on: boolean }
   | { type: 'retry'; board: string; streakLost?: number }
   | { type: 'restart'; board: string; found: number; streakLost?: number }
+  | { type: 'clear'; board: string; marks: number; found: number }
+  | { type: 'review-ask'; level: number }
+  | { type: 'shape-first'; shape: string }
   | { type: 'finish'; board: string; ms: number; misses: number; undos: number; hints?: number; streak?: number; continues?: number }
   | { type: 'hint'; board: string; kind: 'eliminate' | 'alien'; found: number; left: number }
   | { type: 'hint-nudge'; board: string; found: number }
@@ -45,7 +48,17 @@ export type PlaytestEvent =
   | { type: 'unlock'; species: number; name: string }
   | { type: 'gallery-open'; found: number }
   | { type: 'goals-open'; done: number }
-  | { type: 'reminders'; on: boolean; granted?: boolean; from: string };
+  | { type: 'reminders'; on: boolean; granted?: boolean; from: string }
+  // Levels 301–600 features (Chris, 2026-12-13).
+  | { type: 'shiny'; species: number; board: string }
+  | { type: 'wrong-mark'; board: string; cell: number; misses: number; twist: string }
+  | { type: 'crosses-done'; board: string; ms: number }
+  | { type: 'planet-arrive'; planet: number; level: number }
+  | { type: 'weekend-open'; sat: number; done: number }
+  | { type: 'weekend-start'; sat: number; slot: number; board: string }
+  | { type: 'weekend-clear'; sat: number; slot: number; ms: number; misses: number; set: number; visitor: number }
+  | { type: 'map-open'; planet: number }
+  | { type: 'map-play'; level: number; replay: boolean };
 
 const KEY = 'spacedoku.playtest.v1';
 const MAX = 2000;

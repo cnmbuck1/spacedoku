@@ -37,7 +37,7 @@ describe('Eliminate hint', () => {
       expect(st.complete, st.board.id).toBe(true);
       expect(st.missCount).toBe(0);
     }
-  });
+  }, 120000);
 
   it('cleans up around a found alien first', () => {
     const st = fresh(0);
@@ -154,5 +154,5 @@ describe('short hint lines', () => {
       }
     }
     expect(longest).toBeLessThanOrEqual(13);
-  });
+  }, 120000);
 });

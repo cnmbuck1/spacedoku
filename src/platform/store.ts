@@ -15,6 +15,7 @@ interface StorePlugin {
   /** Owned non-consumables, without contacting the App Store. */
   entitlements(): Promise<{ ids: string[] }>;
   environment(): Promise<{ testflight: boolean }>;
+  requestReview(): Promise<{ asked: boolean }>;
   addListener(event: 'transaction', fn: (t: StoreTransaction) => void): Promise<PluginListenerHandle>;
 }
 
@@ -43,6 +44,12 @@ export async function loadProducts(ids: string[]): Promise<StoreProduct[]> {
 export async function isTestFlight(): Promise<boolean> {
   if (!S) return false;
   try { return (await S.environment()).testflight === true; } catch { return false; }
+}
+
+/** Apple's rating sheet (iOS decides if it shows). No-op off iOS. */
+export async function requestReview(): Promise<void> {
+  if (!S) return;
+  try { await S.requestReview(); } catch { /* older build */ }
 }
 
 export async function buy(id: string): Promise<PurchaseResult> {

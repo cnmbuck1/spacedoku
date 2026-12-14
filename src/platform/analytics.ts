@@ -37,6 +37,9 @@ export function toAnalytics(e: PlaytestEvent, ctx: LevelContext | null = current
     case 'finish': return { name: 'level_complete', params: { ...lvl, seconds: secs(e.ms), misses: e.misses, hints: e.hints ?? 0, undos: e.undos, continues: e.continues ?? 0 } };
     case 'fail': return { name: 'level_fail', params: { ...lvl, seconds: secs(e.ms), found: e.found } };
     case 'restart': return { name: 'level_restart', params: { ...lvl, found: e.found } };
+    case 'shape-first': return { name: 'shape_first', params: { shape: e.shape } };
+    case 'review-ask': return { name: 'review_prompt', params: { level: e.level } };
+    case 'clear': return { name: 'board_clear', params: { ...lvl, marks: e.marks, found: e.found } };
     case 'hint': return { name: 'hint_used', params: { ...lvl, kind: e.kind, found: e.found } };
     case 'streak-ad': return { name: 'streak_continue_ad', params: { ...lvl, streak: e.streak, earned: e.earned ? 1 : 0 } };
     case 'daily-solve': return { name: 'daily_complete', params: { ...lvl, day: e.day, seconds: secs(e.ms), misses: e.misses, counted: e.counted ? 1 : 0, streak: e.streak } };
@@ -53,6 +56,11 @@ export function toAnalytics(e: PlaytestEvent, ctx: LevelContext | null = current
     case 'goal': return { name: 'goal_complete', params: { kind: e.kind } };
     case 'goal-claim': return { name: 'goal_claim', params: { kind: e.kind } };
     case 'unlock': return { name: 'alien_unlock', params: { species: e.species, name: e.name } };
+    case 'shiny': return { name: 'alien_shiny', params: { species: e.species } };
+    case 'planet-arrive': return { name: 'planet_arrive', params: { planet: e.planet, level: e.level } };
+    case 'weekend-start': return { name: 'weekend_start', params: { slot: e.slot } };
+    case 'weekend-clear': return { name: 'weekend_complete', params: { slot: e.slot, seconds: secs(e.ms), misses: e.misses, set: e.set, visitor: e.visitor } };
+    case 'map-play': return { name: 'map_play', params: { level: e.level, replay: e.replay ? 1 : 0 } };
     case 'reminders': return { name: 'reminders', params: { on: e.on ? 1 : 0, from: e.from, granted: e.granted === undefined ? -1 : e.granted ? 1 : 0 } };
     default: return null;
   }

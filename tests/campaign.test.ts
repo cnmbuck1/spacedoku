@@ -5,24 +5,28 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/puzzle/boards';
 import { canonicalKey, validateRecord } from '../src/puzzle/catalog';
-import { BLOCK, CAMPAIGN, CLIMB_LEVELS, EXPANSION, HARD, SAMPLE, SUMMIT, SUMMIT_FIRST, buildCampaign, playDifficulty } from '../src/puzzle/campaign';
+import { BLOCK, CAMPAIGN, CLIMB_LEVELS, EARLY, EARLY_SHAPE_FIRST, EXPANSION, HARD, PLATEAU, PLATEAU_FIRST, SAMPLE, SHAPED, SUMMIT, SUMMIT_FIRST, buildCampaign, playDifficulty } from '../src/puzzle/campaign';
+import { parseColorArt, shapeOf } from '../src/puzzle/rules';
 import type { PuzzleRecord } from '../src/puzzle/catalog';
 
-const recs: PuzzleRecord[] = [...SAMPLE, ...EXPANSION, ...HARD, ...SUMMIT];
+const recs: PuzzleRecord[] = [...SAMPLE, ...EXPANSION, ...HARD, ...SUMMIT, ...PLATEAU, ...SHAPED, ...EARLY];
 const byId = new Map(recs.map((r) => [r.id, r]));
 const diff = (id: string) => playDifficulty(byId.get(id)!);
 const rest = CAMPAIGN.slice(LEVELS.length);
 const climb = CAMPAIGN.slice(LEVELS.length, CLIMB_LEVELS);
 const deep = CAMPAIGN.slice(CLIMB_LEVELS, SUMMIT_FIRST - 1);
-const summit = CAMPAIGN.slice(SUMMIT_FIRST - 1);
+const summit = CAMPAIGN.slice(SUMMIT_FIRST - 1, PLATEAU_FIRST - 1);
+const plateau = CAMPAIGN.slice(PLATEAU_FIRST - 1);
 /** Levels 1–200 as shipped (build with PR 14); they never move. */
 const frozen = JSON.parse(readFileSync('tests/fixtures/levels-1-200.json', 'utf8')) as string[];
+/** Levels 1–300 as shipped in 1.0 (before levels 301–600); they never move either. */
+const frozen300 = JSON.parse(readFileSync('tests/fixtures/levels-1-300.json', 'utf8')) as string[];
 const score = (id: string) => byId.get(id)!.score;
 const blocksOf = <T>(xs: T[]) => Array.from({ length: Math.ceil(xs.length / BLOCK) }, (_, b) => xs.slice(b * BLOCK, (b + 1) * BLOCK));
 
 describe('campaign', () => {
-  it('runs to level 300, numbered in order, with unique boards and names, each puzzle as validated', () => {
-    expect(CAMPAIGN).toHaveLength(300);
+  it('runs to level 600, numbered in order, with unique boards and names, each puzzle as validated', () => {
+    expect(CAMPAIGN).toHaveLength(600);
     expect(CAMPAIGN.slice(0, LEVELS.length).map((l) => l.id)).toEqual(LEVELS.map((l) => l.id));
     CAMPAIGN.forEach((l, i) => expect(l.number).toBe(i + 1));
     expect(new Set(CAMPAIGN.map((l) => l.name)).size).toBe(CAMPAIGN.length);
@@ -36,8 +40,24 @@ describe('campaign', () => {
     }
   }, 240000);
 
-  it('keeps levels 1–200 exactly as they were', () => {
-    expect(CAMPAIGN.slice(0, SUMMIT_FIRST - 1).map((l) => l.id)).toEqual(frozen);
+  // Chris (2026-12-13) let levels 1–300 change for one thing only: a shaped board in each block of ten from level 12,
+  // of the same size and grade as the square board it replaced. Everything else stays as shipped.
+  it('keeps levels 1–300 as shipped, apart from one same-size, same-grade shaped board per block from level 12', () => {
+    const was = (i: number) => byId.get(frozen300[i]) ?? LEVELS.find((l) => l.id === frozen300[i]);
+    expect(frozen.every((id, i) => id === frozen300[i])).toBe(true);
+    const changed: number[] = [];
+    CAMPAIGN.slice(0, PLATEAU_FIRST - 1).forEach((l, i) => {
+      if (l.id === frozen300[i]) return;
+      changed.push(l.number);
+      expect(shapeOf(l.colors), `level ${l.number}`).not.toBe('square');
+      const old = was(i)!;
+      expect(l.n).toBe(old.n);
+      expect(l.grade).toBe(old.grade);
+      expect(l.boss).toBe(false);
+    });
+    expect(changed[0]).toBe(EARLY_SHAPE_FIRST);
+    expect(changed.length).toBe((PLATEAU_FIRST - 1 - LEVELS.length) / BLOCK);
+    for (let b = 1; b < (PLATEAU_FIRST - 1) / BLOCK; b++) expect(changed.filter((n) => Math.floor((n - 1) / BLOCK) === b)).toHaveLength(1);
   });
 
   it('ends every block on a boss that is a full grade above the rest of its block, then drops to an easier one', () => {
@@ -122,6 +142,49 @@ describe('campaign', () => {
   });
 
   it('is deterministic', () => {
-    expect(buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 300, SUMMIT).map((l) => l.id)).toEqual(CAMPAIGN.map((l) => l.id));
+    expect(buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 600, SUMMIT, PLATEAU, SHAPED, EARLY).map((l) => l.id)).toEqual(CAMPAIGN.map((l) => l.id));
+    // Without the early shapes, levels 1–300 are exactly the 1.0 list.
+    expect(buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 300, SUMMIT).map((l) => l.id)).toEqual(frozen300);
+  });
+
+  it('levels 301–600 are no harder than the summit: same grade mix, same typical boards, bosses within its range', () => {
+    expect(plateau).toHaveLength(300);
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const regular = (ls: typeof rest) => ls.filter((l) => !l.boss);
+    for (const g of [3, 4, 5]) {
+      const share = (ls: typeof rest) => regular(ls).filter((l) => l.grade === g).length / regular(ls).length;
+      expect(Math.abs(share(plateau) - share(summit)), `grade ${g} share`).toBeLessThan(0.02);
+      const avg = (ls: typeof rest) => mean(regular(ls).filter((l) => l.grade === g).map((l) => diff(l.id)));
+      // Typical boards of each grade sit within 4% of the summit's (regular Experts: never harder, within 8%).
+      if (g < 5) expect(Math.abs(avg(plateau) - avg(summit)) / avg(summit), `grade ${g} difficulty`).toBeLessThan(0.04);
+      else { expect(avg(plateau)).toBeLessThanOrEqual(avg(summit)); expect(avg(plateau)).toBeGreaterThan(avg(summit) * 0.92); }
+    }
+    for (const l of plateau) { expect(l.grade).toBeGreaterThanOrEqual(3); expect(l.n).toBeGreaterThanOrEqual(8); }
+    const bosses = plateau.filter((l) => l.boss).map((l) => score(l.id));
+    const summitBosses = summit.filter((l) => l.boss).map((l) => score(l.id));
+    expect(bosses).toHaveLength(30);
+    expect(Math.max(...bosses)).toBeLessThanOrEqual(Math.max(...summitBosses));
+    expect(mean(bosses)).toBeLessThanOrEqual(mean(summitBosses) + 150);
+    // No climb: each planet's levels are about as hard as the next.
+    const planets = blocksOf(plateau).reduce<typeof rest[]>((acc, b, i) => { (acc[Math.floor(i / 5)] ??= []).push(...b); return acc; }, []);
+    const avgs = planets.map((ls) => mean(ls.map((l) => diff(l.id))));
+    expect(Math.max(...avgs) - Math.min(...avgs)).toBeLessThan(0.05 * mean(avgs));
+    // Inside each planet the bosses rise; the next planet starts lower again.
+    for (const ls of planets) {
+      const bs = ls.filter((l) => l.boss).map((l) => score(l.id));
+      expect(bs).toEqual([...bs].sort((a, b) => a - b));
+    }
+  });
+
+  it('puts five shaped boards on every planet past 300 (crosses and rings, plus a diamond, heart or face), at the grade of the slot', () => {
+    const shaped = plateau.filter((l) => shapeOf(l.colors) !== 'square');
+    expect(shaped).toHaveLength(30);
+    expect(shaped.filter((l) => shapeOf(l.colors) === 'cross')).toHaveLength(9);
+    expect(shaped.filter((l) => shapeOf(l.colors) === 'ring')).toHaveLength(9);
+    for (const s of ['diamond', 'heart', 'face'] as const) expect(shaped.filter((l) => shapeOf(l.colors) === s)).toHaveLength(4);
+    expect(shaped.some((l) => l.boss)).toBe(false);
+    for (let p = 0; p < 6; p++) expect(shaped.filter((l) => Math.floor((l.number - PLATEAU_FIRST) / 50) === p)).toHaveLength(5);
+    for (const l of shaped) expect(l.lesson[0].text).toMatch(/shape|gaps/i);
+    expect(shapeOf(parseColorArt(SHAPED[0].art))).not.toBe('square');
   });
 });

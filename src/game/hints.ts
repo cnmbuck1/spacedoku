@@ -50,7 +50,7 @@ export function cleanupCells(st: PuzzleState): number[] {
     }
     for (const c of neighbours8(a, n)) out.add(c);
   }
-  return [...out].filter((c) => !st.marks[c] && !st.isRevealed(c)).sort((a, b) => a - b);
+  return [...out].filter((c) => !st.isVoid(c) && !st.marks[c] && !st.isRevealed(c)).sort((a, b) => a - b);
 }
 
 /** The next Eliminate hint, or null when there is nothing left to cross out (or the attempt is over). */
