@@ -163,6 +163,19 @@ def sync_images(asc: Asc, catalog: dict, have: dict, apply: bool) -> int:
     return failures
 
 
+def report_builds(asc: Asc, app_id: str):
+    """Read-only: the newest uploaded builds and their processing state (why a build can't be picked yet)."""
+    try:
+        print("Latest builds:")
+        for b in asc.call("GET", f"/builds?filter[app]={app_id}&sort=-uploadedDate&limit=4&include=preReleaseVersion")["data"]:
+            a = b["attributes"]
+            pre = asc.call("GET", f"/builds/{b['id']}/preReleaseVersion")["data"]["attributes"].get("version")
+            print(f"  {pre} ({a.get('version')}): {a.get('processingState')}, uploaded {a.get('uploadedDate')}"
+                  f"{', expired' if a.get('expired') else ''}, encryption answer {a.get('usesNonExemptEncryption')}")
+    except RuntimeError as e:
+        print(f"::warning::build report: {e}")
+
+
 def main() -> int:
     key_path, key_id, issuer = sys.argv[1:4]
     apply = "--apply" in sys.argv
@@ -177,6 +190,7 @@ def main() -> int:
         return 1
     app_id = apps[0]["id"]
     print(f"App: {apps[0]['attributes'].get('name')} ({app_id})")
+    report_builds(asc, app_id)
     try:
         detail = asc.call("GET", f"/apps/{app_id}/gameCenterDetail")["data"]
     except RuntimeError as e:
