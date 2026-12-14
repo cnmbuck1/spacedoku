@@ -1,5 +1,6 @@
 """Create Crystalien's Game Center leaderboards in App Store Connect (adapted from Rack & Roll's tools/gamecenter/setup.py).
 
+Also uploads tools/gamecenter/images/<id>.png as each leaderboard's English image (1024x1024 RGB).
 Reads tools/gamecenter/catalog.json and creates whatever App Store Connect doesn't have yet, matched by ID
 (vendorIdentifier), each with an English (U.S.) name and score suffix. The ids must match LEADERBOARDS in
 src/platform/gameCenter.ts. Anything that already exists is left alone (a missing English name is added), so
@@ -94,6 +95,87 @@ def add_localization(asc: Asc, lb_id: str, b: dict):
             "relationships": {"gameCenterLeaderboard": rel("gameCenterLeaderboards", lb_id)}}})
 
 
+def upload_image(asc: Asc, loc_id: str, path: str):
+    """Reserve, upload and commit a leaderboard image (1024x1024 RGB PNG) on one localization."""
+    size = os.path.getsize(path)
+    img = asc.call("POST", "/gameCenterLeaderboardImages", {"data": {
+        "type": "gameCenterLeaderboardImages",
+        "attributes": {"fileSize": size, "fileName": os.path.basename(path)},
+        "relationships": {"gameCenterLeaderboardLocalization": rel("gameCenterLeaderboardLocalizations", loc_id)}}})["data"]
+    with open(path, "rb") as f:
+        blob = f.read()
+    for op in img["attributes"].get("uploadOperations") or []:
+        part = blob[op["offset"]:op["offset"] + op["length"]]
+        headers = {h["name"]: h["value"] for h in op.get("requestHeaders") or []}
+        req = urllib.request.Request(op["url"], data=part, method=op.get("method", "PUT"), headers=headers)
+        with urllib.request.urlopen(req, timeout=120) as r:
+            r.read()
+    asc.call("PATCH", f"/gameCenterLeaderboardImages/{img['id']}", {"data": {
+        "type": "gameCenterLeaderboardImages", "id": img["id"], "attributes": {"uploaded": True}}})
+    for _ in range(20):
+        time.sleep(3)
+        state = asc.call("GET", f"/gameCenterLeaderboardImages/{img['id']}")["data"]["attributes"].get("assetDeliveryState") or {}
+        if state.get("state") in ("COMPLETE", "FAILED"):
+            return state
+    return state
+
+
+def sync_images(asc: Asc, catalog: dict, have: dict, apply: bool) -> int:
+    """Give each leaderboard's English localization the image in tools/gamecenter/images/<id>.png."""
+    failures = 0
+    print("Leaderboard images:")
+    for b in catalog["boards"]:
+        path = os.path.join(HERE, "images", f"{b['id']}.png")
+        lb_id = have.get(b["id"])
+        if not lb_id or not os.path.exists(path):
+            print(f"  ? {b['id']}: {'no leaderboard' if not lb_id else 'no image file'}, skipped")
+            continue
+        try:
+            loc = next((l for l in asc.all(f"/gameCenterLeaderboards/{lb_id}/localizations?limit=50")
+                        if l["attributes"].get("locale") == LOCALE), None)
+            if not loc:
+                print(f"  ? {b['id']}: no English localization yet, skipped")
+                continue
+            cur = None
+            try:
+                cur = asc.call("GET", f"/gameCenterLeaderboardLocalizations/{loc['id']}/gameCenterLeaderboardImage")
+                cur = cur and cur.get("data")
+            except RuntimeError as e:
+                if "404" not in str(e):
+                    raise
+            if cur:
+                st = (cur["attributes"].get("assetDeliveryState") or {}).get("state")
+                if st == "COMPLETE" and "--replace-images" not in sys.argv:
+                    print(f"  = {b['id']}: has an image ({cur['attributes'].get('fileName')})")
+                    continue
+                print(f"  - {b['id']}: replacing image ({st})")
+                if apply:
+                    asc.call("DELETE", f"/gameCenterLeaderboardImages/{cur['id']}")
+            print(f"  + {b['id']}: image {os.path.basename(path)}")
+            if apply:
+                state = upload_image(asc, loc["id"], path)
+                print(f"    -> {state.get('state')} {state.get('errors') or ''}")
+                if state.get("state") != "COMPLETE":
+                    failures += 1
+        except RuntimeError as e:
+            failures += 1
+            print(f"::warning::{b['id']} image: {e}")
+    return failures
+
+
+def report_builds(asc: Asc, app_id: str):
+    """Read-only: the newest uploaded builds and their processing state (why a build can't be picked yet)."""
+    try:
+        print("Latest builds:")
+        for b in asc.call("GET", f"/builds?filter[app]={app_id}&sort=-uploadedDate&limit=4&include=preReleaseVersion")["data"]:
+            a = b["attributes"]
+            pre = asc.call("GET", f"/builds/{b['id']}/preReleaseVersion")["data"]["attributes"].get("version")
+            print(f"  {pre} ({a.get('version')}): {a.get('processingState')}, uploaded {a.get('uploadedDate')}"
+                  f"{', expired' if a.get('expired') else ''}, encryption answer {a.get('usesNonExemptEncryption')}")
+    except RuntimeError as e:
+        print(f"::warning::build report: {e}")
+
+
 def main() -> int:
     key_path, key_id, issuer = sys.argv[1:4]
     apply = "--apply" in sys.argv
@@ -108,6 +190,7 @@ def main() -> int:
         return 1
     app_id = apps[0]["id"]
     print(f"App: {apps[0]['attributes'].get('name')} ({app_id})")
+    report_builds(asc, app_id)
     try:
         detail = asc.call("GET", f"/apps/{app_id}/gameCenterDetail")["data"]
     except RuntimeError as e:
@@ -163,6 +246,8 @@ def main() -> int:
         except RuntimeError as e:
             failures += 1
             print(f"::warning::{b['id']} check: {e}")
+
+    failures += sync_images(asc, catalog, have, apply)
 
     if failures:
         print(f"::error::{failures} item(s) failed (see warnings above). Fix and run again: existing items are skipped.")
