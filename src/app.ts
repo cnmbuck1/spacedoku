@@ -27,13 +27,14 @@ import { setAnalyticsLevel } from './platform/analytics';
 import { COLLECTION_KEY, Collection, SHINY_CHANCE, SPECIES, VISITORS, shinyLook, speciesForLevel, nextUnlock, unlockedBy, unlockedCount } from './game/collection';
 import { LEVELS_PER_PLANET, PLANETS, PLANETS_KEY, PlanetLog, planetForLevel, planetRange } from './game/planets';
 import { STARS_KEY, StarBook, parMs, starCount } from './game/stars';
+import type { StarResult } from './game/stars';
 import { WEEKEND_KEY, WEEKEND_SLOTS, WeekendProgress, daysToWeekend, visitorFor, weekendLevel, weekendOf, type WeekendLevel } from './game/weekend';
 import { GOALS_KEY, Goals, weekStart, type GoalReward, type GoalView } from './game/goals';
 import { visit } from './game/retention';
 import { planReminders } from './game/reminders';
 import { notifyPermission, onReminderTap, requestNotify, setReminders } from './platform/notify';
 import { CAMPAIGN as LEVELS, type CampaignLevel } from './puzzle/campaign';
-import { DAILY_EPOCH, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
+import { DAILY_EPOCH, TWIST_NAMES, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
 import { formatTime, shareResult } from './game/dailyShare';
 import { shareText } from './platform/share';
@@ -63,6 +64,8 @@ const HAPTICS_KEY = 'crystalien.haptics';
 const SOUND_KEY = 'crystalien.sound';
 /** Shapes the player has met (for the "New shape" banner). */
 const SHAPES_KEY = 'crystalien.shapes.v1';
+/** Board frame color on challenge-twist boards. */
+const TWIST_ACCENT = '#FFB547';
 const MUSIC_KEY = 'crystalien.music';
 /** Highest campaign level number cleared (the Levels leaderboard and the menu's stats). */
 /** Levels between ads between levels (for players without Remove Ads). */
@@ -318,7 +321,7 @@ export class App {
     $('adShop').addEventListener('click', () => { $('adCancel').click(); this.openShop(); });
     $('homeWeekend').addEventListener('click', () => this.openWeekend());
     $('homeMap').addEventListener('click', () => this.openMap());
-    for (const id of ['settingsSheet', 'shopSheet', 'howtoSheet', 'resetSheet', 'goalsSheet', 'gallerySheet', 'arriveSheet', 'weekendSheet', 'mapSheet']) {
+    for (const id of ['settingsSheet', 'shopSheet', 'howtoSheet', 'resetSheet', 'goalsSheet', 'gallerySheet', 'arriveSheet', 'weekendSheet', 'mapSheet', 'twistSheet']) {
       const sheet = $(id);
       sheet.addEventListener('click', (e) => {
         const t = e.target as Element;
@@ -326,6 +329,7 @@ export class App {
           sheet.hidden = true;
           // Landing on a planet whose first board is shaped: its banner waits for the arrival card.
           if (id === 'arriveSheet') this.showShapeIntro();
+          if (id === 'twistSheet') this.twistIntroClosed();
         }
       });
     }
@@ -448,6 +452,8 @@ export class App {
     this.gestures.reset();
     this.streak.settle();
     this.tl = '';
+    // A challenge card from the board before (opened as the menu closed) never stays over a new one.
+    $('twistSheet').hidden = true; this.twistOpenedAt = 0;
     const twist = this.dailyLvl?.daily.twist ?? this.wkndLvl?.weekend.twist ?? 'none';
     this.state = new PuzzleState(b, undefined, twist);
     // A board started under the open menu (map, Daily, weekend) starts its clock when the menu closes.
@@ -499,15 +505,23 @@ export class App {
       : 'A little harder than the rest of this set.';
     tag.classList.toggle('daily', !!daily || !!wk);
     tag.classList.toggle('replay', this.replaying && !b.boss);
-    // Crosses first has no reveals: the how-to line says so.
-    $('howto').innerHTML = twist === 'crosses' ? '<span><b>Tap</b> or <b>drag</b> to cross out</span><span class="dot" aria-hidden="true">·</span><span>Aliens pop out at the end</span>'
-      : '<span><b>Tap</b> or <b>drag</b> to mark</span><span class="dot" aria-hidden="true">·</span><span><b>Double-tap</b> to reveal</span>';
+    // Twist boards: the how-to line becomes an amber challenge strip for the whole attempt (Chris, 2026-12-16).
+    const howto = $('howto');
+    howto.classList.toggle('twist', twist !== 'none');
+    howto.innerHTML = twist === 'crosses'
+      ? '<span class="twist-flag">Crosses first</span><span><b>X</b> only empty crystals</span>'
+      : twist === 'clean'
+        ? '<span class="twist-flag">No wrong marks</span><span>an <b>X</b> on an alien costs a miss</span>'
+        : '<span><b>Tap</b> or <b>drag</b> to mark</span><span class="dot" aria-hidden="true">·</span><span><b>Double-tap</b> to reveal</span>';
     this.view.setBoss(b.boss);
+    // A twist board's frame glows amber, so the challenge is visible on the board itself.
+    this.view.setAccent(twist !== 'none' ? TWIST_ACCENT : PLANETS[Math.max(0, this.planetIdx)].accent);
     // The boss banner waits for the board to be on screen (not under the main menu).
     this.showBossIntro(!!b.boss && $('home').hidden === true);
     // First time on a new planet (or the one a player was already on when planets arrived): its arrival card.
     if (!this.onEvent && this.booted && $('home').hidden === true) this.maybeArrive();
     if (!b.boss && this.booted && $('home').hidden === true) this.showShapeIntro();
+    if (this.booted && $('home').hidden === true) this.showTwistIntro();
     setAnalyticsLevel(b);
     logEvent({ type: 'start', board: b.id });
     this.syncHud();
@@ -542,6 +556,8 @@ export class App {
         // Let the final miss flash and settle into its red X before the Retry card covers the lower board.
         this.endTimer = window.setTimeout(() => this.fail(), MISS_MS + 450);
       }
+      // Crosses first: an opened empty counts as crossed, so it can be the last one.
+      else this.checkCrossesDone();
     }
     this.syncHud();
     this.wake();
@@ -595,7 +611,7 @@ export class App {
       const hints = st.hintsUsed === 0 ? '' : st.hintsUsed === 1 ? ' · 1 hint' : ` · ${st.hintsUsed} hints`;
       $('finishStats').textContent = `${st.board.name} · ${time} · ${miss}${hints}`;
       $('finishKicker').textContent = `All ${st.n} found`;
-      this.showStars(st.board.number, gained);
+      this.showStars(st.board.number, gained, { ms, misses: st.missCount });
       const next = LEVELS[this.index + 1];
       if (this.replaying) {
         // A replay goes back to where the player was, not on from the old level.
@@ -914,6 +930,12 @@ export class App {
     this.tl += 'x';
     this.view.play('miss', cell);
     this.float(cell, st.failed ? 'Alien here · out of misses' : 'Alien here!', 'miss');
+    // The first refused X of an attempt says why, so it never reads as a bug.
+    if (!st.failed && st.wrongMarks.size === 1) {
+      this.showTip(TWIST_NAMES[st.twist], st.twist === 'crosses'
+        ? 'That crystal hides an alien, so it can\'t take an X. Cross out the empty crystals around it; the aliens pop out at the end. Sure of one? Double-tap it.'
+        : 'That crystal hides an alien, so it can\'t take an X. In this challenge a wrong X costs a miss.');
+    }
     haptic('invalid'); sfx('miss');
     this.bump('misses');
     logEvent({ type: 'wrong-mark', board: st.board.id, cell, misses: st.missCount, twist: st.twist });
@@ -1709,23 +1731,33 @@ export class App {
     }, RESULTS_DELAY_MS);
   }
 
-  /** The finish card's stars: ★ cleared, ★ no misses, ★ under par. Newly earned ones pop. */
-  private showStars(level: number, gained: string[]) {
+  /**
+   * The finish card's stars: ★ cleared, ★ no misses, ★ under par. They show THIS run (Chris, 2026-12-16: a run with
+   * 2 misses lit "No misses" because the card showed the level's best). A star kept from an earlier run shows faded,
+   * marked "earlier"; newly earned ones pop.
+   */
+  private showStars(level: number, gained: string[], run: StarResult) {
     const s = this.stars.get(level);
     const row = $('finishStars');
     row.hidden = !s;
     if (!s) return;
     const lvl = LEVELS[level - 1];
-    const par = formatTime(parMs(lvl.n, lvl.grade));
-    const items: [boolean, string, string][] = [[s.clear, 'clear', 'Cleared'], [s.clean, 'clean', 'No misses'], [s.fast, 'fast', `Under ${par}`]];
-    row.replaceChildren(...items.map(([on, k, label]) => {
+    const parAt = parMs(lvl.n, lvl.grade);
+    const par = formatTime(parAt);
+    const now = { clear: true, clean: run.misses === 0, fast: run.ms <= parAt };
+    const items: [boolean, boolean, string, string][] = [
+      [now.clear, s.clear, 'clear', 'Cleared'], [now.clean, s.clean, 'clean', 'No misses'], [now.fast, s.fast, 'fast', `Under ${par}`],
+    ];
+    row.replaceChildren(...items.map(([on, best, k, label]) => {
       const el = document.createElement('span');
-      el.className = `star${on ? ' on' : ''}${gained.includes(k) ? ' new' : ''}`;
+      el.className = `star${on ? ' on' : best ? ' kept' : ''}${gained.includes(k) ? ' new' : ''}`;
       el.innerHTML = '<i aria-hidden="true">★</i><small></small>';
       el.querySelector('small')!.textContent = label;
+      if (!on && best) { const e = document.createElement('em'); e.textContent = 'earlier'; el.append(e); }
       return el;
     }));
-    row.setAttribute('aria-label', `${starCount(s)} of 3 stars: ${items.map(([on, , l]) => `${l} ${on ? 'earned' : 'not yet'}`).join(', ')}`);
+    const said = (on: boolean, best: boolean) => (on ? 'earned' : best ? 'not this time, earned earlier' : 'not yet');
+    row.setAttribute('aria-label', `${starCount(s)} of 3 stars: ${items.map(([on, best, , l]) => `${l} ${said(on, best)}`).join(', ')}`);
   }
 
   private finishWeekend(ms: number) {
@@ -1930,6 +1962,37 @@ export class App {
   }
 
   /**
+   * Challenge twists get a card before the board (Chris, 2026-12-16: he and a friend both played a Crosses first Daily
+   * as a normal board). Shown at the start of every fresh attempt on a twist board; the clock waits for START.
+   */
+  private showTwistIntro() {
+    const st = this.state;
+    if (st.twist === 'none' || this.movedThisAttempt || st.over || !$('home').hidden || !$('twistSheet').hidden) return;
+    $('twistKicker').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · Today's challenge` : 'Weekend challenge';
+    $('twistName').textContent = TWIST_NAMES[st.twist];
+    $('twistSub').textContent = "This isn't a normal board.";
+    const rules = st.twist === 'crosses'
+      ? ['<b>Cross out</b> every empty crystal: tap or drag.',
+        '<b>Don\'t X an alien.</b> That crystal refuses it, and it costs a miss.',
+        'Cross the last empty one and <b>every alien pops out</b> on its own. Sure of one early? Double-tap it.']
+      : ['Play as usual: tap to mark, <b>double-tap</b> to reveal.',
+        '<b>Don\'t X an alien.</b> That crystal refuses it, and it costs a miss.',
+        'Only cross out crystals you\'re <b>sure</b> are empty.'];
+    $('twistRules').innerHTML = rules.map((r) => `<li><span>${r}</span></li>`).join('');
+    $('twistSheet').hidden = false;
+    this.twistOpenedAt = performance.now();
+    logEvent({ type: 'twist-intro', board: st.board.id, twist: st.twist });
+  }
+  private twistOpenedAt = 0;
+
+  /** START on the challenge card: the clock starts now, not while the player was reading. */
+  private twistIntroClosed() {
+    const st = this.state;
+    if (this.twistOpenedAt && !this.movedThisAttempt && !st.over) st.startedAt += performance.now() - this.twistOpenedAt;
+    this.twistOpenedAt = 0;
+  }
+
+  /**
    * Shaped boards are the game's signature (Chris, 2026-12-13): a banner names the shape as the board opens. The first
    * time a player meets each shape it also says the rules are the same.
    */
@@ -2020,6 +2083,7 @@ export class App {
     if (!!this.level.boss && !this.movedThisAttempt && !st.over) this.showBossIntro(true);
     if (!this.movedThisAttempt && !st.over) this.maybeArrive();
     if (!this.level.boss && !st.over) this.showShapeIntro();
+    if (!this.movedThisAttempt && !st.over) this.showTwistIntro();
     this.activity();
     this.wake();
   }

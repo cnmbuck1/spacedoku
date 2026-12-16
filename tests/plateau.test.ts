@@ -93,15 +93,28 @@ describe('challenge twists', () => {
     expect(st.over).toBe(true);
   });
 
-  it('Crosses first: no reveals; crossing every empty tile brings out every alien', () => {
+  it('Crosses first: crossing every empty tile brings out every alien', () => {
     const st = new PuzzleState(level, () => 5, 'crosses');
-    expect(st.reveal(level.creatures[0])).toBe('ignored');
     const empties = level.colors.map((_, c) => c).filter((c) => !level.creatures.includes(c));
     for (const c of empties.slice(0, -1)) st.toggleMark(c);
     expect(st.allCrossed).toBe(false);
     st.toggleMark(empties[empties.length - 1]);
     expect(st.allCrossed).toBe(true);
     expect(st.revealAll()).toEqual([...level.creatures].sort((a, b) => a - b));
+    expect(st.complete).toBe(true);
+  });
+
+  it('Crosses first: a double-tap on an alien brings it out with no miss; the rest still pop out at the end', () => {
+    const st = new PuzzleState(level, () => 5, 'crosses');
+    expect(st.reveal(level.creatures[0])).toBe('found');
+    expect(st.missCount).toBe(0);
+    const empties = level.colors.map((_, c) => c).filter((c) => !level.creatures.includes(c));
+    // A double-tap on an empty is a miss, and that tile counts as crossed.
+    expect(st.reveal(empties[0])).toBe('empty');
+    expect(st.missCount).toBe(1);
+    for (const c of empties.slice(1)) st.toggleMark(c);
+    expect(st.allCrossed).toBe(true);
+    expect(st.revealAll()).toEqual([...level.creatures].slice(1).sort((a, b) => a - b));
     expect(st.complete).toBe(true);
   });
 
