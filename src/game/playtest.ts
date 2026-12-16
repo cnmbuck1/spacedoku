@@ -53,6 +53,7 @@ export type PlaytestEvent =
   | { type: 'shiny'; species: number; board: string }
   | { type: 'wrong-mark'; board: string; cell: number; misses: number; twist: string }
   | { type: 'crosses-done'; board: string; ms: number }
+  | { type: 'twist-intro'; board: string; twist: string }
   | { type: 'planet-arrive'; planet: number; level: number }
   | { type: 'weekend-open'; sat: number; done: number }
   | { type: 'weekend-start'; sat: number; slot: number; board: string }
