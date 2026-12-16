@@ -51,20 +51,21 @@ export const COLORS: readonly CrystalColor[] = [
   { key: 'V', name: 'Violet' },
   { key: 'P', name: 'Magenta' },
   { key: 'W', name: 'White' },
-  { key: 'K', name: 'Onyx' },
+  { key: 'L', name: 'Lime' },
 ];
 
 /**
  * The crystal colors each board size uses, in swatch order. Smaller boards drop the colors that are easiest to
  * confuse on a phone: Violet first (between Blue and Magenta), then Orange (between Red and Yellow), then Teal.
- * Only 10×10 adds Onyx, a dark smoky stone that differs from the others by brightness rather than hue.
+ * Only 10×10 adds Lime, a bright yellow-green between Yellow and Green (it replaced a dark Onyx that was hard to
+ * see on the dark board, Chris 2026-12-16).
  */
 export const PALETTES: Record<number, readonly number[]> = {
   6: [0, 2, 3, 5, 7, 8], // Red Yellow Green Blue Magenta White
   7: [0, 2, 3, 4, 5, 7, 8], // + Teal
   8: [0, 1, 2, 3, 4, 5, 7, 8], // + Orange
   9: [0, 1, 2, 3, 4, 5, 6, 7, 8], // + Violet
-  10: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], // + Onyx
+  10: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], // + Lime
 };
 
 /** Color index of every cell, row by row. */

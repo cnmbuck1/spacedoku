@@ -31,7 +31,7 @@ export const CRYSTALS: readonly CrystalLook[] = [
   { base: '#9A55E3', hi: '#D6B1FF', lo: '#3F1572' }, // Violet
   { base: '#F06BB8', hi: '#FFC0E3', lo: '#7A1D55' }, // Pink
   { base: '#D9E2EA', hi: '#FFFFFF', lo: '#68768A' }, // White (quartz)
-  { base: '#3C4556', hi: '#A9B6CA', lo: '#0D1118' }, // Onyx (10×10 only)
+  { base: '#A8E62A', hi: '#E6FF9C', lo: '#3D6608' }, // Lime (10×10 only; replaced Onyx 2026-12-16)
 ];
 
 export function rgba(hex: string, a: number): string {

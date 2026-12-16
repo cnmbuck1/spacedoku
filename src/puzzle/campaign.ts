@@ -17,12 +17,11 @@ import type { Grade, PuzzleRecord } from './catalog';
 import { rng } from './generate';
 import { parseColorArt, shapeOf } from './rules';
 import sample from './catalog/sample.json';
-import expansion from './catalog/expansion.json';
-import hard from './catalog/hard.json';
-import summit from './catalog/summit.json';
-import plateau from './catalog/plateau.json';
-import shaped from './catalog/shaped.json';
 import early from './catalog/early.json';
+import compactDeep from './catalog/compact-deep.json';
+import compactSummit from './catalog/compact-summit.json';
+import compactPlateau from './catalog/compact-plateau.json';
+import compactShaped from './catalog/compact-shaped.json';
 
 export const BLOCK = 10;
 
@@ -187,9 +186,11 @@ export const CLIMB_LEVELS = 100;
 export const EXPERT_GRADE: Grade = 5;
 
 /** Grades of positions 1–9 in a deep-end block, rising and dipping, never two Hard boards side by side. */
+// Softer since 2026-12-16 (Chris: "some of the puzzles are too hard"): mostly Medium, two or three Hard, and only the
+// boss is Expert. All boards from 101 on are compact (catalog/compact.json): every color sits in a few rows or columns.
 const DEEP_PATTERNS: { from: number; grades: Grade[]; minN: number }[] = [
-  { from: 101, grades: [3, 4, 2, 3, 4, 3, 2, 3, 4], minN: 7 },
-  { from: 151, grades: [4, 3, 4, 2, 4, 3, 4, 3, 4], minN: 8 },
+  { from: 101, grades: [3, 2, 3, 4, 3, 2, 3, 4, 3], minN: 7 },
+  { from: 151, grades: [3, 4, 3, 2, 4, 3, 3, 4, 3], minN: 8 },
 ];
 
 /**
@@ -224,12 +225,17 @@ export function orderDeep(pool: readonly PuzzleRecord[], blocks: number, firstLe
     }
     if (chosen.length < want) throw new Error(`deep end: needs ${want} grade ${grade} boards, has ${chosen.length}`);
     for (const r of chosen) used.add(r.id);
-    // Deal them out: the hardest reasoning goes to the last block, respecting each block's size floor.
+    // Deal them out: the hardest reasoning goes to the last block, respecting each block's size floor. Each pick is
+    // the hardest board of the size the block has least of so far, so a block's sizes stay mixed.
     chosen.sort(byScore);
     for (let b = blocks - 1; b >= 0; b--) {
       for (let j = 0; j < need(b, grade); j++) {
-        let k = chosen.length - 1;
-        while (k >= 0 && chosen[k].n < plan[b].minN) k--;
+        const have = (n: number) => out[b].filter((r) => r.n === n).length;
+        let k = -1;
+        for (let i = chosen.length - 1; i >= 0; i--) {
+          if (chosen[i].n < plan[b].minN) continue;
+          if (k < 0 || have(chosen[i].n) < have(chosen[k].n)) k = i;
+        }
         if (k < 0) throw new Error(`deep end block ${b + 1}: no grade ${grade} board of ${plan[b].minN}×${plan[b].minN}+ left`);
         out[b].push(chosen.splice(k, 1)[0]);
       }
@@ -262,8 +268,28 @@ export function orderDeep(pool: readonly PuzzleRecord[], blocks: number, firstLe
   return result;
 }
 
-/** Levels 201–300 (the summit, Chris 2026-12-08): positions 1–9 of every block, mostly Hard and Expert. */
-const SUMMIT_GRADES: Grade[] = [4, 5, 3, 4, 4, 3, 5, 4, 4];
+/**
+ * Levels 201–600, positions 1–9 of every block. Was mostly Hard and Expert (2026-12-08); since 2026-12-16 it is 1 Easy,
+ * 5 Medium and 3 Hard, with the Expert kept for the boss, on compact boards.
+ */
+const SUMMIT_GRADES: Grade[] = [3, 4, 3, 2, 4, 3, 4, 3, 3];
+/** The grades that positions 1–9 can have, easiest first. */
+const REGULAR_GRADES: Grade[] = [2, 3, 4, 5];
+/** Board sizes of the regular boards from level 201 (2026-12-16), so 301–600 aren't nearly all 9×9. */
+const SIZE_MIX: [number, number][] = [[8, 0.2], [9, 0.55], [10, 0.25]];
+
+/**
+ * `want` boards from `xs`, the first ones by `rank` within each size, in SIZE_MIX's shares (a size that runs short is
+ * made up from the others, best ranked first).
+ */
+function takeMix(xs: readonly PuzzleRecord[], want: number, rank: (a: PuzzleRecord, b: PuzzleRecord) => number): PuzzleRecord[] {
+  const quota = SIZE_MIX.map(([n, share]) => [n, Math.floor(want * share)] as const);
+  const out: PuzzleRecord[] = [];
+  for (const [n, q] of quota) out.push(...xs.filter((r) => r.n === n).sort(rank).slice(0, q));
+  const taken = new Set(out.map((r) => r.id));
+  out.push(...xs.filter((r) => !taken.has(r.id)).sort(rank).slice(0, want - out.length));
+  return out;
+}
 export const SUMMIT_FIRST = 201;
 
 /**
@@ -276,24 +302,22 @@ export function orderSummit(pool: readonly PuzzleRecord[], blocks: number): Puzz
   const of = (g: Grade, want: number) => {
     const xs = pool.filter((r) => r.grade === g).sort(byScore);
     if (xs.length < want) throw new Error(`summit: needs ${want} grade ${g} boards, has ${xs.length}`);
-    return xs.slice(xs.length - want);
+    // Experts (the bosses) are the toughest; other grades take the toughest of each size in SIZE_MIX's shares.
+    return g === EXPERT_GRADE ? xs.slice(xs.length - want) : takeMix(xs, want, (a, b) => byScore(b, a)).sort(byScore);
   };
   const count = (g: Grade) => SUMMIT_GRADES.filter((x) => x === g).length * blocks;
   const experts = of(EXPERT_GRADE, count(EXPERT_GRADE) + blocks);
   const bosses = experts.slice(-blocks);
-  const deal: Record<number, PuzzleRecord[]> = { 3: of(3, count(3)), 4: of(4, count(4)), 5: experts.slice(0, -blocks) };
+  const deal: Record<number, PuzzleRecord[]> = { 2: of(2, count(2)), 3: of(3, count(3)), 4: of(4, count(4)), 5: experts.slice(0, -blocks) };
   const result: PuzzleRecord[] = [];
-  const perms = (xs: PuzzleRecord[]): PuzzleRecord[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])));
   for (let b = 0; b < blocks; b++) {
     const boss = bosses[b];
     // This block's boards of each grade: the next easiest ones.
-    const mine = ([3, 4, 5] as Grade[]).map((g) => deal[g].splice(0, SUMMIT_GRADES.filter((x) => x === g).length));
+    const mine = REGULAR_GRADES.map((g) => deal[g].splice(0, SUMMIT_GRADES.filter((x) => x === g).length));
     // Order them so as few sizes as possible repeat three in a row.
     let best: PuzzleRecord[] = [];
     let bestCost = Infinity;
-    const [p3, p4, p5] = mine.map(perms);
-    for (const a of p3) for (const c of p4) for (const d of p5) {
-      const t = { 3: [...a], 4: [...c], 5: [...d] } as Record<number, PuzzleRecord[]>;
+    for (const t of orderings(mine)) {
       const seq = SUMMIT_GRADES.map((g) => t[g].shift()!);
       const ns = [...result.slice(-2), ...seq, boss].map((r) => r.n);
       let cost = 0;
@@ -303,6 +327,24 @@ export function orderSummit(pool: readonly PuzzleRecord[], blocks: number): Puzz
     result.push(...best, boss);
   }
   return result;
+}
+
+/**
+ * Every way to order each grade's boards (one list per grade in REGULAR_GRADES), as fresh grade → boards maps.
+ * Generated lazily, so a search that stops at the first good order stays cheap.
+ */
+function* orderings(mine: PuzzleRecord[][]): Generator<Record<number, PuzzleRecord[]>> {
+  const perms = (xs: PuzzleRecord[]): PuzzleRecord[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])));
+  const ps = mine.map(perms);
+  const idx = ps.map(() => 0);
+  for (;;) {
+    const t: Record<number, PuzzleRecord[]> = {};
+    REGULAR_GRADES.forEach((g, i) => { t[g] = [...ps[i][idx[i]]]; });
+    yield t;
+    let i = ps.length - 1;
+    while (i >= 0 && ++idx[i] === ps[i].length) { idx[i] = 0; i--; }
+    if (i < 0) return;
+  }
 }
 
 /** Levels 301–600 (the plateau, Chris 2026-12-13): "they don't need to be any harder". */
@@ -326,12 +368,18 @@ export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly Puz
   const byId = (a: PuzzleRecord, b: PuzzleRecord) => (a.id < b.id ? -1 : 1);
   const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
   const target = (g: Grade) => median(summit.filter((r) => r.grade === g).map(playDifficulty));
-  /** The `want` boards of grade g nearest the summit's middle, easiest first. */
+  /** The summit's middle board of grade g and size n (or of grade g, if it has none of that size). */
+  const targetAt = (g: Grade, n: number) => {
+    const xs = summit.filter((r) => r.grade === g && r.n === n).map(playDifficulty);
+    return xs.length ? median(xs) : target(g);
+  };
+  /** The `want` boards of grade g nearest the summit's middle for their size, easiest first. */
   const nearest = (from: readonly PuzzleRecord[], g: Grade, want: number) => {
-    const t = target(g);
-    const xs = from.filter((r) => r.grade === g).sort((a, b) => Math.abs(playDifficulty(a) - t) - Math.abs(playDifficulty(b) - t) || byId(a, b));
+    const xs = from.filter((r) => r.grade === g);
     if (xs.length < want) throw new Error(`plateau: needs ${want} grade ${g} boards, has ${xs.length}`);
-    return xs.slice(0, want).sort((a, b) => playDifficulty(a) - playDifficulty(b) || byId(a, b));
+    const off = (r: PuzzleRecord) => Math.abs(playDifficulty(r) - targetAt(g, r.n));
+    return takeMix(xs, want, (a, b) => off(a) - off(b) || byId(a, b))
+      .sort((a, b) => playDifficulty(a) - playDifficulty(b) || byId(a, b));
   };
   const perPlanet = 5;
   // Shaped slots first: those positions don't need a square board.
@@ -351,7 +399,7 @@ export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly Puz
   if (allExperts.length < count(EXPERT_GRADE) + blocks) throw new Error(`plateau: needs ${count(EXPERT_GRADE) + blocks} Experts, has ${allExperts.length}`);
   const bossPool = allExperts.slice(-blocks);
   const summitRegular = summit.filter((r) => r.grade === EXPERT_GRADE).sort((a, b) => a.score - b.score).slice(0, -SUMMIT_BOSSES);
-  const regularTarget = median(summitRegular.map(playDifficulty));
+  const regularTarget = summitRegular.length ? median(summitRegular.map(playDifficulty)) : 0;
   const experts = [
     ...allExperts.slice(0, -blocks).filter((r) => r.score < bossPool[0].score)
       .sort((a, b) => Math.abs(playDifficulty(a) - regularTarget) - Math.abs(playDifficulty(b) - regularTarget) || byId(a, b))
@@ -381,12 +429,15 @@ export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly Puz
   const planets = Math.ceil(blocks / perPlanet);
   const bosses = snake(bossPool, planets).map((ps) => ps.sort((a, b) => a.score - b.score || byId(a, b))).flat();
   const deal: Record<number, PuzzleRecord[][]> = {
+    2: dealOut(nearest(pool, 2, count(2)), 2),
     3: dealOut(nearest(pool, 3, count(3)), 3),
     4: dealOut(nearest(pool, 4, count(4)), 4),
     5: dealOut(experts.slice(0, -blocks).sort((a, b) => playDifficulty(a) - playDifficulty(b) || byId(a, b)), 5),
   };
   // Shaped boards: crosses and rings take turns, each nearest the summit's middle for its grade.
-  const shapes = { cross: shaped.filter((r) => shapeOf(parseColorArt(r.art)) === 'cross'), ring: shaped.filter((r) => shapeOf(parseColorArt(r.art)) === 'ring') };
+  // Shaped boards of 8×8 and up, like the rest of the plateau.
+  const big = shaped.filter((r) => r.n >= 8);
+  const shapes = { cross: big.filter((r) => shapeOf(parseColorArt(r.art)) === 'cross'), ring: big.filter((r) => shapeOf(parseColorArt(r.art)) === 'ring') };
   const shapedFor = new Map<string, PuzzleRecord>();
   const taken = new Set<string>();
   shapedSlots.forEach((slot, i) => {
@@ -400,22 +451,19 @@ export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly Puz
   newSlots.forEach((slot, i) => {
     const shape = NEW_SHAPES[i % NEW_SHAPES.length];
     const t = target(slot.grade);
-    const r = shaped.filter((x) => !taken.has(x.id) && x.grade === slot.grade && shapeOf(parseColorArt(x.art)) === shape)
+    const r = big.filter((x) => !taken.has(x.id) && x.grade === slot.grade && shapeOf(parseColorArt(x.art)) === shape)
       .sort((a, b) => Math.abs(playDifficulty(a) - t) - Math.abs(playDifficulty(b) - t) || byId(a, b))[0];
     if (!r) throw new Error(`plateau: no ${shape} board of grade ${slot.grade} left`);
     taken.add(r.id);
     shapedFor.set(`${slot.block}:${slot.pos}`, r);
   });
   const result: PuzzleRecord[] = [];
-  const perms = (xs: PuzzleRecord[]): PuzzleRecord[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((p) => [x, ...p])));
   for (let b = 0; b < blocks; b++) {
     const boss = bosses[b];
-    const mine = ([3, 4, 5] as Grade[]).map((g) => deal[g][b]);
+    const mine = REGULAR_GRADES.map((g) => deal[g][b]);
     let best: PuzzleRecord[] = [];
     let bestCost = Infinity;
-    const [p3, p4, p5] = mine.map(perms);
-    for (const a of p3) for (const c of p4) for (const d of p5) {
-      const t = { 3: [...a], 4: [...c], 5: [...d] } as Record<number, PuzzleRecord[]>;
+    for (const t of orderings(mine)) {
       const seq = SUMMIT_GRADES.map((g, pos) => shapedFor.get(`${b}:${pos}`) ?? t[g].shift()!);
       const ns = [...result.slice(-2), ...seq, boss].map((r) => r.n);
       let cost = 0;
@@ -442,12 +490,15 @@ const EARLY_ROTATION = ['ring', 'diamond', 'cross'] as const;
  * Puts a shaped board into each block of levels 11–300, in place of a square board of the same size and grade (and
  * the nearest difficulty), so the curve doesn't move. Shapes take turns. Pure and deterministic.
  */
-export function shapeEarly(ordered: PuzzleRecord[], packLen: number, pool: readonly PuzzleRecord[], last = PLATEAU_FIRST - 1): PuzzleRecord[] {
+export function shapeEarly(ordered: PuzzleRecord[], packLen: number, earlyPool: readonly PuzzleRecord[], last = PLATEAU_FIRST - 1, latePool: readonly PuzzleRecord[] = earlyPool): PuzzleRecord[] {
   const out = [...ordered];
-  const used = new Set<string>();
-  const shapeIs = new Map(pool.map((r) => [r.id, shapeOf(parseColorArt(r.art))]));
+  // Boards already in the campaign (the plateau's shaped boards can come from the same pool) are never reused.
+  const used = new Set<string>(ordered.map((r) => r.id));
+  const shapeIs = new Map([...earlyPool, ...latePool].map((r) => [r.id, shapeOf(parseColorArt(r.art))]));
   let turn = 0;
   for (let first = packLen + 1; first + BLOCK - 1 <= last; first += BLOCK) {
+    // Levels 101+ take compact shaped boards (2026-12-16); 11–100 keep theirs.
+    const pool = first > CLIMB_LEVELS ? latePool : earlyPool;
     const block = (first - packLen - 1) / BLOCK;
     const order = first === packLen + 1 ? [EARLY_SHAPE_FIRST - first, ...EARLY_POS.map((p) => p - 1)] : EARLY_POS.map((_, k) => EARLY_POS[(k + block) % EARLY_POS.length] - 1);
     for (const off of order) {
@@ -469,17 +520,16 @@ export function shapeEarly(ordered: PuzzleRecord[], packLen: number, pool: reado
 
 export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], deepPool: readonly PuzzleRecord[] = [], total = 200, summitPool: readonly PuzzleRecord[] = [], plateauPool: readonly PuzzleRecord[] = [], shapedPool: readonly PuzzleRecord[] = [], earlyPool: readonly PuzzleRecord[] = []): CampaignLevel[] {
   const climb = orderRecords(records).slice(0, CLIMB_LEVELS - pack.length);
-  const rest = orderRecords(records).slice(CLIMB_LEVELS - pack.length);
   const deepBlocks = Math.max(0, Math.min(total, SUMMIT_FIRST - 1) - CLIMB_LEVELS) / BLOCK;
   const summitBlocks = Math.max(0, Math.min(total, PLATEAU_FIRST - 1) - (SUMMIT_FIRST - 1)) / BLOCK;
   const plateauBlocks = Math.max(0, total - (PLATEAU_FIRST - 1)) / BLOCK;
   const squares = [
     ...climb,
-    ...(deepBlocks > 0 ? orderDeep([...rest, ...deepPool], deepBlocks) : []),
+    ...(deepBlocks > 0 ? orderDeep(deepPool, deepBlocks) : []),
     ...(summitBlocks > 0 ? orderSummit(summitPool, summitBlocks) : []),
     ...(plateauBlocks > 0 ? orderPlateau(plateauPool, shapedPool, plateauBlocks, summitPool) : []),
   ];
-  const ordered = earlyPool.length ? shapeEarly(squares, pack.length, earlyPool, Math.min(total, PLATEAU_FIRST - 1)) : squares;
+  const ordered = earlyPool.length ? shapeEarly(squares, pack.length, earlyPool, Math.min(total, PLATEAU_FIRST - 1), shapedPool) : squares;
   // Unique names from the word lists, in a fixed shuffled order.
   const rand = rng(77);
   const names: string[] = [];
@@ -499,14 +549,15 @@ export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRe
 }
 
 export const SAMPLE = (sample as { puzzles: PuzzleRecord[] }).puzzles;
-export const EXPANSION = (expansion as { puzzles: PuzzleRecord[] }).puzzles;
-/** Hard and Expert boards authored for the deep end (levels 101–200). */
-export const HARD = (hard as { puzzles: PuzzleRecord[] }).puzzles;
-/** Medium, Hard and Expert boards authored for the summit (levels 201–300). */
-export const SUMMIT = (summit as { puzzles: PuzzleRecord[] }).puzzles;
-/** Medium, Hard and Expert boards authored for the plateau (levels 301–600), and its cross and ring boards. */
-export const PLATEAU = (plateau as { puzzles: PuzzleRecord[] }).puzzles;
-export const SHAPED = (shaped as { puzzles: PuzzleRecord[] }).puzzles;
-/** Shaped boards for levels 11–300, every size. */
+/** Shaped boards for levels 11–100, every size. */
 export const EARLY = (early as { puzzles: PuzzleRecord[] }).puzzles;
-export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, [...EXPANSION, ...HARD], 600, SUMMIT, PLATEAU, SHAPED, EARLY);
+// Levels 101–600 since 2026-12-16: compact boards, where every color sits in a few rows or columns (tools/compact.ts).
+/** The deep end (levels 101–200). */
+export const DEEP = (compactDeep as { puzzles: PuzzleRecord[] }).puzzles;
+/** The summit (levels 201–300). */
+export const SUMMIT = (compactSummit as { puzzles: PuzzleRecord[] }).puzzles;
+/** The plateau (levels 301–600). */
+export const PLATEAU = (compactPlateau as { puzzles: PuzzleRecord[] }).puzzles;
+/** Shaped boards for levels 101–600 (cross, ring, diamond, heart, alien face). */
+export const SHAPED = (compactShaped as { puzzles: PuzzleRecord[] }).puzzles;
+export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, DEEP, 600, SUMMIT, PLATEAU, SHAPED, EARLY);

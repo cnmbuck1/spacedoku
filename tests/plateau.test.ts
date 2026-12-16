@@ -7,7 +7,7 @@ import { PuzzleState } from '../src/game/state';
 import { StarBook, parMs, starCount } from '../src/game/stars';
 import { WEEKEND_POOL, WeekendProgress, daysToWeekend, visitorFor, weekendLevel, weekendOf, weekendRecords } from '../src/game/weekend';
 import { canonicalKey, makeRecord, validateRecord } from '../src/puzzle/catalog';
-import { EXPANSION, HARD, PLATEAU, SAMPLE, SHAPED, SUMMIT } from '../src/puzzle/campaign';
+import { DEEP, EARLY, PLATEAU, SAMPLE, SHAPED, SUMMIT } from '../src/puzzle/campaign';
 import { DAILY_POOL, dailyLevel, dailyTwist, dayDate, dayOf } from '../src/puzzle/daily';
 import { deduce } from '../src/puzzle/deduce';
 import { generate } from '../src/puzzle/generate';
@@ -243,7 +243,7 @@ describe('weekend set', () => {
 
   it('holds a shaped board and two square boards, different every weekend for a year, none from the campaign or Daily', () => {
     const sat = dayOf(2026, 12, 12);
-    const campaign = new Set([...LEVELS.map((l) => canonicalKey(l.colors)), ...[...SAMPLE, ...EXPANSION, ...HARD, ...SUMMIT, ...PLATEAU, ...SHAPED, ...DAILY_POOL].map((r) => canonicalKey(parseColorArt(r.art)))]);
+    const campaign = new Set([...LEVELS.map((l) => canonicalKey(l.colors)), ...[...SAMPLE, ...EARLY, ...DEEP, ...SUMMIT, ...PLATEAU, ...SHAPED, ...DAILY_POOL].map((r) => canonicalKey(parseColorArt(r.art)))]);
     const ids = new Set<string>();
     const outlines = new Set<string>();
     for (let w = 0; w < 52; w++) {
