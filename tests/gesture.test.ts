@@ -219,3 +219,25 @@ describe('swipe to unmark (Chris, 2026-12-07)', () => {
     expect(state.marks[20]).toBe(true);
   });
 });
+
+describe('the second tap of a double-tap (Chris, 2026-12-16: a Crosses first double-tap was scored as a wrong X)', () => {
+  it('holding the second tap past the window still makes a double-tap, not two taps', () => {
+    tap(empty); wait(DOUBLE_TAP_MS - 30); tap(empty, 120);
+    wait(1000);
+    expect(log).toEqual([`reveal ${empty} empty`]);
+  });
+
+  it('on a twist board, a double-tap a little slower than usual still brings out the alien, with no miss', () => {
+    state = new PuzzleState(board, () => now, 'crosses');
+    tap(creature); wait(DOUBLE_TAP_MS + 80); tap(creature);
+    wait(1000);
+    expect(log).toEqual([`reveal ${creature} found`]);
+    expect(state.missCount).toBe(0);
+  });
+
+  it('normal boards keep the quick window', () => {
+    tap(empty); wait(DOUBLE_TAP_MS + 80); tap(empty);
+    wait(1000);
+    expect(log).toEqual([`mark ${empty} true`, `mark ${empty} false`]);
+  });
+});

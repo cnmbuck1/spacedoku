@@ -74,14 +74,14 @@ export interface DailyLevel extends Level {
 
 /**
  * Challenge Dailies (Chris, 2026-12-13): every Wednesday the Daily has a twist, taking turns week by week:
- * "No wrong marks" (an X on an alien costs a miss) and "Crosses first" (no reveals; cross out every empty crystal).
+ * "No wrong marks" (an X on an alien costs a miss) and "Crosses first" (cross out every empty crystal; the aliens pop out at the end).
  */
 export type Twist = 'none' | 'clean' | 'crosses';
 export const TWIST_NAMES: Record<Twist, string> = { none: '', clean: 'No wrong marks', crosses: 'Crosses first' };
 export const TWIST_TIPS: Record<Twist, string> = {
   none: '',
   clean: 'Challenge: No wrong marks. An X on a crystal that hides an alien costs a miss.',
-  crosses: 'Challenge: Crosses first. No reveals: cross out every empty crystal and the aliens come out on their own.',
+  crosses: 'Challenge: Crosses first. Cross out every empty crystal and the aliens come out on their own. An X on an alien costs a miss.',
 };
 export function dailyTwist(day: number): Twist {
   if (dayDate(day).weekday !== 3) return 'none';

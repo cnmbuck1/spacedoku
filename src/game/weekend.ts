@@ -25,7 +25,7 @@ export interface WeekendSlot { title: string; note: string; twist: Twist }
 export const WEEKEND_SLOTS: readonly WeekendSlot[] = [
   { title: 'Odd shape', note: 'A cross, ring, diamond, heart or alien face. Same rules, new outline.', twist: 'none' },
   { title: 'No wrong marks', note: 'An X on an alien costs a miss.', twist: 'clean' },
-  { title: 'Crosses first', note: 'No reveals. Cross out every empty crystal and the aliens come out.', twist: 'crosses' },
+  { title: 'Crosses first', note: 'Cross out every empty crystal and the aliens come out. An X on an alien costs a miss.', twist: 'crosses' },
 ];
 
 export interface WeekendLevel extends Level {

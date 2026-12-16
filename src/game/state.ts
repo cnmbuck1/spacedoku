@@ -12,8 +12,9 @@ export interface Group { type: 'row' | 'col' | 'color'; index: number }
 /**
  * Challenge twists (Chris, 2026-12-13), for some Dailies and the weekend set:
  *   clean    No wrong marks: an X on a tile that hides an alien is refused and costs a miss.
- *   crosses  Crosses first: no reveals. Cross out every empty tile (an X on an alien costs a miss, as in clean);
- *            when the last empty tile gets its X, every alien pops out at once.
+ *   crosses  Crosses first: cross out every empty tile (an X on an alien costs a miss, as in clean); when the last
+ *            empty tile gets its X, every alien still hidden pops out at once. A double-tap still opens a tile
+ *            (Chris, 2026-12-16: refusing it read as broken), so a player sure of an alien can bring it out early.
  */
 export type { Twist } from '../puzzle/daily';
 import type { Twist } from '../puzzle/daily';
@@ -207,7 +208,7 @@ export class PuzzleState {
    * ignored and leave both counters unchanged.
    */
   reveal(cell: number, gap = 0): RevealResult {
-    if (cell < 0 || this.isVoid(cell) || this.marks[cell] || this.isRevealed(cell) || this.over || this.twist === 'crosses') return 'ignored';
+    if (cell < 0 || this.isVoid(cell) || this.marks[cell] || this.isRevealed(cell) || this.over) return 'ignored';
     if (this.solution.has(cell)) {
       this.found.add(cell);
       if (this.complete) this.finishedAt = this.now();

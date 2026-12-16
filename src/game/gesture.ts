@@ -15,6 +15,11 @@ import type { MarkStroke, PuzzleState, RevealResult } from './state';
 
 /** Longest gap between the first tap lifting and the second touching down. iOS's own double-tap is about 300 ms. */
 export const DOUBLE_TAP_MS = 280;
+/**
+ * On twist boards (No wrong marks, Crosses first) a single tap on an alien costs a miss, so a double-tap that comes a
+ * little slow must not fall apart into a tap. The window is wider there (Chris, 2026-12-16).
+ */
+export const TWIST_DOUBLE_TAP_MS = 420;
 
 export interface GestureEvents {
   /** A tile's white X changed. */
@@ -43,6 +48,9 @@ export class BoardGestures {
 
   constructor(private state: () => PuzzleState, private ev: GestureEvents) {}
 
+  /** The double-tap window for the board in play. */
+  private get window() { return this.state().twist === 'none' ? DOUBLE_TAP_MS : TWIST_DOUBLE_TAP_MS; }
+
   get hasPending() { return this.pending !== null; }
   /** A drag is under way (its marks arrive one by one, then strokeEnd). */
   get dragging() { return !!this.press?.moved; }
@@ -51,8 +59,11 @@ export class BoardGestures {
   /** Finger down on `cell` (-1 off the board). */
   down(cell: number) {
     if (this.press) this.cancel();
-    const second = !!this.pending && this.pending.cell === cell && cell >= 0 && this.ev.now() - this.pending.upAt <= DOUBLE_TAP_MS;
+    const second = !!this.pending && this.pending.cell === cell && cell >= 0 && this.ev.now() - this.pending.upAt <= this.window;
     if (this.pending && !second) this.commitPending();
+    // The second tap has landed: stop the window's timer, or a second tap held a little long would let it fire mid-press
+    // and split the double-tap into two taps (on a twist board, an X on an alien and a miss). Chris, 2026-12-16.
+    if (second && this.pending) { this.ev.cancel(this.pending.timer); this.pending.timer = null; }
     // What the start tile shows now decides the swipe. A tap still waiting on this same tile hasn't changed it yet,
     // so its X is as the player saw it before that tap.
     const st = this.state();
@@ -99,7 +110,7 @@ export class BoardGestures {
       return;
     }
     if (st.isRevealed(p.cell) || st.over) return; // opened tiles ignore taps; nothing to hold
-    const timer = this.ev.schedule(() => this.commitPending(), DOUBLE_TAP_MS);
+    const timer = this.ev.schedule(() => this.commitPending(), this.window);
     this.pending = { cell: p.cell, markedAtStart: st.marks[p.cell], upAt: this.ev.now(), timer };
     this.ev.pending(p.cell);
   }

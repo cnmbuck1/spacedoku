@@ -27,6 +27,7 @@ import { setAnalyticsLevel } from './platform/analytics';
 import { COLLECTION_KEY, Collection, SHINY_CHANCE, SPECIES, VISITORS, shinyLook, speciesForLevel, nextUnlock, unlockedBy, unlockedCount } from './game/collection';
 import { LEVELS_PER_PLANET, PLANETS, PLANETS_KEY, PlanetLog, planetForLevel, planetRange } from './game/planets';
 import { STARS_KEY, StarBook, parMs, starCount } from './game/stars';
+import type { StarResult } from './game/stars';
 import { WEEKEND_KEY, WEEKEND_SLOTS, WeekendProgress, daysToWeekend, visitorFor, weekendLevel, weekendOf, type WeekendLevel } from './game/weekend';
 import { GOALS_KEY, Goals, weekStart, type GoalReward, type GoalView } from './game/goals';
 import { visit } from './game/retention';
@@ -499,8 +500,8 @@ export class App {
       : 'A little harder than the rest of this set.';
     tag.classList.toggle('daily', !!daily || !!wk);
     tag.classList.toggle('replay', this.replaying && !b.boss);
-    // Crosses first has no reveals: the how-to line says so.
-    $('howto').innerHTML = twist === 'crosses' ? '<span><b>Tap</b> or <b>drag</b> to cross out</span><span class="dot" aria-hidden="true">·</span><span>Aliens pop out at the end</span>'
+    // Crosses first: crossing is the point, but a double-tap still brings out an alien the player is sure of.
+    $('howto').innerHTML = twist === 'crosses' ? '<span><b>Tap</b> or <b>drag</b> to cross out</span><span class="dot" aria-hidden="true">·</span><span><b>Double-tap</b> an alien you\'re sure of</span>'
       : '<span><b>Tap</b> or <b>drag</b> to mark</span><span class="dot" aria-hidden="true">·</span><span><b>Double-tap</b> to reveal</span>';
     this.view.setBoss(b.boss);
     // The boss banner waits for the board to be on screen (not under the main menu).
@@ -542,6 +543,8 @@ export class App {
         // Let the final miss flash and settle into its red X before the Retry card covers the lower board.
         this.endTimer = window.setTimeout(() => this.fail(), MISS_MS + 450);
       }
+      // Crosses first: an opened empty counts as crossed, so it can be the last one.
+      else this.checkCrossesDone();
     }
     this.syncHud();
     this.wake();
@@ -595,7 +598,7 @@ export class App {
       const hints = st.hintsUsed === 0 ? '' : st.hintsUsed === 1 ? ' · 1 hint' : ` · ${st.hintsUsed} hints`;
       $('finishStats').textContent = `${st.board.name} · ${time} · ${miss}${hints}`;
       $('finishKicker').textContent = `All ${st.n} found`;
-      this.showStars(st.board.number, gained);
+      this.showStars(st.board.number, gained, { ms, misses: st.missCount });
       const next = LEVELS[this.index + 1];
       if (this.replaying) {
         // A replay goes back to where the player was, not on from the old level.
@@ -1709,23 +1712,33 @@ export class App {
     }, RESULTS_DELAY_MS);
   }
 
-  /** The finish card's stars: ★ cleared, ★ no misses, ★ under par. Newly earned ones pop. */
-  private showStars(level: number, gained: string[]) {
+  /**
+   * The finish card's stars: ★ cleared, ★ no misses, ★ under par. They show THIS run (Chris, 2026-12-16: a run with
+   * 2 misses lit "No misses" because the card showed the level's best). A star kept from an earlier run shows faded,
+   * marked "earlier"; newly earned ones pop.
+   */
+  private showStars(level: number, gained: string[], run: StarResult) {
     const s = this.stars.get(level);
     const row = $('finishStars');
     row.hidden = !s;
     if (!s) return;
     const lvl = LEVELS[level - 1];
-    const par = formatTime(parMs(lvl.n, lvl.grade));
-    const items: [boolean, string, string][] = [[s.clear, 'clear', 'Cleared'], [s.clean, 'clean', 'No misses'], [s.fast, 'fast', `Under ${par}`]];
-    row.replaceChildren(...items.map(([on, k, label]) => {
+    const parAt = parMs(lvl.n, lvl.grade);
+    const par = formatTime(parAt);
+    const now = { clear: true, clean: run.misses === 0, fast: run.ms <= parAt };
+    const items: [boolean, boolean, string, string][] = [
+      [now.clear, s.clear, 'clear', 'Cleared'], [now.clean, s.clean, 'clean', 'No misses'], [now.fast, s.fast, 'fast', `Under ${par}`],
+    ];
+    row.replaceChildren(...items.map(([on, best, k, label]) => {
       const el = document.createElement('span');
-      el.className = `star${on ? ' on' : ''}${gained.includes(k) ? ' new' : ''}`;
+      el.className = `star${on ? ' on' : best ? ' kept' : ''}${gained.includes(k) ? ' new' : ''}`;
       el.innerHTML = '<i aria-hidden="true">★</i><small></small>';
       el.querySelector('small')!.textContent = label;
+      if (!on && best) { const e = document.createElement('em'); e.textContent = 'earlier'; el.append(e); }
       return el;
     }));
-    row.setAttribute('aria-label', `${starCount(s)} of 3 stars: ${items.map(([on, , l]) => `${l} ${on ? 'earned' : 'not yet'}`).join(', ')}`);
+    const said = (on: boolean, best: boolean) => (on ? 'earned' : best ? 'not this time, earned earlier' : 'not yet');
+    row.setAttribute('aria-label', `${starCount(s)} of 3 stars: ${items.map(([on, best, , l]) => `${l} ${said(on, best)}`).join(', ')}`);
   }
 
   private finishWeekend(ms: number) {
