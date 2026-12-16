@@ -4,11 +4,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/puzzle/boards';
 import { canonicalKey, makeRecord, puzzleId, validateCatalog, validateRecord, type PuzzleRecord } from '../src/puzzle/catalog';
-import { generate } from '../src/puzzle/generate';
-import { colorArt, parseColorArt } from '../src/puzzle/rules';
+import { COMPACT_SPAN, generate, groupSpan } from '../src/puzzle/generate';
+import { colorArt, colorsOf, parseColorArt, shapeOf } from '../src/puzzle/rules';
 
 const sample = JSON.parse(readFileSync('src/puzzle/catalog/sample.json', 'utf8')) as { puzzles: PuzzleRecord[] };
-const expansion = JSON.parse(readFileSync('src/puzzle/catalog/expansion.json', 'utf8')) as { puzzles: PuzzleRecord[] };
+const load = (name: string) => (JSON.parse(readFileSync(`src/puzzle/catalog/${name}.json`, 'utf8')) as { puzzles: PuzzleRecord[] }).puzzles;
+const compact = ['compact-deep', 'compact-summit', 'compact-plateau', 'compact-shaped'].flatMap(load);
 
 describe('duplicates', () => {
   const grid = LEVELS[0].colors;
@@ -63,8 +64,25 @@ describe('generator', () => {
       const seed = sample.puzzles.find((p) => p.n === n)!.seed!;
       expect(colorArt(generate(n, seed)!)).toEqual(sample.puzzles.find((p) => p.n === n && p.seed === seed)!.art);
     }
-    const ten = expansion.puzzles.find((p) => p.n === 10)!;
-    expect(colorArt(generate(10, ten.seed!)!)).toEqual(ten.art);
+    // Compact boards (levels 101+) come back from (size, seed) with the compact span, shaped ones with their shape.
+    for (const r of [compact.find((p) => p.n === 10)!, compact.find((p) => p.n === 8)!, compact.find((p) => shapeOf(parseColorArt(p.art)) === 'heart')!]) {
+      expect(colorArt(generate(r.n, r.seed!, { span: COMPACT_SPAN[r.n], shape: shapeOf(parseColorArt(r.art)) })!)).toEqual(r.art);
+    }
+  });
+
+  it('keeps every color of a compact board inside its span, and still finds unique boards', () => {
+    let made = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const g = generate(7, seed, { span: COMPACT_SPAN[7] });
+      if (!g) continue;
+      made++;
+      for (const c of colorsOf(g)) {
+        const [h, w] = groupSpan(g, 7, c);
+        expect(Math.min(h, w)).toBeLessThanOrEqual(COMPACT_SPAN[7].short);
+        expect(Math.max(h, w)).toBeLessThanOrEqual(COMPACT_SPAN[7].long);
+      }
+    }
+    expect(made).toBeGreaterThan(3);
   });
 });
 
@@ -77,12 +95,11 @@ describe('sample catalog', () => {
   }, 120000);
 });
 
-describe('expansion catalog (levels 171–200)', () => {
-  it('passes every check, uses the 10-color palette on 10×10, and repeats nothing already in the game', () => {
+describe('compact catalogs (levels 101–600)', () => {
+  it('pass every check, use the 10-color palette on 10×10, and repeat nothing already in the game', () => {
     const pack = LEVELS.map((l) => makeRecord(l.colors, null)!);
-    const { errors, bySize } = validateCatalog([...pack, ...sample.puzzles, ...expansion.puzzles]);
+    const { errors, bySize } = validateCatalog([...pack, ...sample.puzzles, ...load('early'), ...compact]);
     expect(errors).toEqual([]);
-    expect(expansion.puzzles).toHaveLength(30);
-    expect(bySize[10].count).toBeGreaterThanOrEqual(10);
+    expect(bySize[10].count).toBeGreaterThanOrEqual(40);
   }, 240000);
 });

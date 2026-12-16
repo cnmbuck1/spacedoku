@@ -18,7 +18,8 @@
     "ios:open": "npx cap open ios",
     "catalog": "rolldown tools/catalog.ts -f esm -p node -o node_modules/.cache/spacedoku/catalog.mjs --logLevel silent && node node_modules/.cache/spacedoku/catalog.mjs",
     "search": "rolldown tools/search.ts -f esm -p node -o node_modules/.cache/spacedoku/search.mjs --logLevel silent && node node_modules/.cache/spacedoku/search.mjs",
-    "daily": "rolldown tools/daily.ts -f esm -p node -o node_modules/.cache/spacedoku/daily.mjs --logLevel silent && node node_modules/.cache/spacedoku/daily.mjs"
+    "daily": "rolldown tools/daily.ts -f esm -p node -o node_modules/.cache/spacedoku/daily.mjs --logLevel silent && node node_modules/.cache/spacedoku/daily.mjs",
+    "compact": "rolldown tools/compact.ts -f esm -p node -o node_modules/.cache/spacedoku/compact.mjs --logLevel silent --inline-dynamic-imports && node node_modules/.cache/spacedoku/compact.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.5.1",

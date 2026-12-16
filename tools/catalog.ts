@@ -3,11 +3,15 @@
 //   npm run catalog -- generate --per-size 40 --out src/puzzle/catalog/sample.json
 //   npm run catalog -- validate src/puzzle/catalog/sample.json
 //   npm run catalog -- generate --sizes 9 --per-size 1000 --out /tmp/big.json     (throughput run)
+//   (expansion.json, hard.json, summit.json, plateau.json and shaped.json were replaced by the compact-*.json catalogs
+//   on 2026-12-16; their commands are kept for the record)
 //   npm run catalog -- generate --counts 8:8,9:10,10:12 --seed 1000 --min-grade 2 --exclude src/puzzle/catalog/sample.json \
 //     --out src/puzzle/catalog/expansion.json                                     (levels 171–200)
 //   npm run catalog -- generate --counts 10:12 --seed 8000 --min-grade 4 --max-grade 4 --exclude ... (hard.json, Hard)
 //   npm run catalog -- generate --counts 10:6 --seed 7000 --min-grade 5 --exclude ...                (hard.json, Expert)
 //   npm run catalog -- validate src/puzzle/catalog/sample.json src/puzzle/catalog/expansion.json src/puzzle/catalog/hard.json
+//   npm run catalog -- generate --compact --counts 9:9999 --tries 2000 --seed 3000000 --grade-share 1 --out /tmp/c9.json
+//                                                                                  (compact colors, levels 101+)
 //
 // Every admitted puzzle passed validateRecord (N colors, exhaustive uniqueness, a no-guess path at its grade, the
 // grade below fails) and is not a duplicate (recolor, rotation or mirror) of anything already admitted, including
@@ -15,7 +19,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { LEVELS } from '../src/puzzle/boards';
 import { canonicalKey, makeRecord, validateCatalog, validateRecord, type PuzzleRecord } from '../src/puzzle/catalog';
-import { generate } from '../src/puzzle/generate';
+import { COMPACT_SPAN, generate } from '../src/puzzle/generate';
 import { SIZES, parseColorArt, type BoardShape } from '../src/puzzle/rules';
 
 const args = process.argv.slice(2);
@@ -37,6 +41,10 @@ function generateCmd() {
   const maxGrade = Number(opt('max-grade', '5'));
   // --shape cross, ring, diamond, heart or face: shaped boards (levels 301+).
   const shape = opt('shape', 'square') as BoardShape;
+  // --compact: every color group fits in a few rows or columns (COMPACT_SPAN), levels 101+ since 2026-12-16.
+  const compact = args.includes('--compact');
+  // --tries: seeds to try per size (default 200 per wanted board).
+  const tries = Number(opt('tries', '0'));
   const seen = new Set(LEVELS.map((l) => canonicalKey(l.colors)));
   // --exclude other catalogs, so a new pack never repeats a board already in the game.
   for (const f of opt('exclude', '').split(',').filter(Boolean)) {
@@ -48,9 +56,9 @@ function generateCmd() {
     const t0 = Date.now();
     const mine: PuzzleRecord[] = [];
     let tried = 0, unique = 0, dup = 0, rejected = 0, overShare = 0;
-    for (let seed = seedStart; mine.length < perSize && seed < seedStart + perSize * 200; seed++) {
+    for (let seed = seedStart; mine.length < perSize && seed < seedStart + (tries || perSize * 200); seed++) {
       tried++;
-      const grid = generate(n, seed, { shape });
+      const grid = generate(n, seed, { shape, span: compact ? COMPACT_SPAN[n] : undefined });
       if (!grid) continue;
       unique++;
       const rec = makeRecord(grid, seed);

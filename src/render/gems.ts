@@ -1,7 +1,7 @@
 // BLOQ's pre-rendered gemstones and board compartment, loaded for Spacedoku.
 // Source: cnmbuck1/bloq Build 8 (branch build-5), src/render/gems.ts and src/assets/gems/. The images are copied
 // unchanged (see src/assets/gems/SOURCE.md); the loader below is BLOQ's, with the material mapping replaced by
-// Spacedoku's ten crystal colors (Onyx is the diamond render darkened at load).
+// Spacedoku's ten crystal colors (Lime is the diamond render tinted at load).
 
 import ruby from '../assets/gems/ruby.webp?inline';
 import amber from '../assets/gems/amber.webp?inline';
@@ -39,8 +39,8 @@ function load(src: string) {
  * Colour adjustments for a phone screen, applied once at load to a copy (the shipped render files are untouched):
  *  - Yellow (golden topaz, hue ~37°) is pushed towards lemon (~53°) so it no longer reads as amber orange (~22°).
  *  - Pink (pink sapphire) is lifted lighter and cooler so it separates from ruby by brightness as well as hue.
- *  - Onyx (10×10 only) is the diamond render pressed dark with a cool steel cast, keeping its facet highlights so it
- *    still reads as a crystal on the dark board, and stays far from White by brightness.
+ *  - Lime (10×10 only) is the diamond render tinted a bright yellow-green, keeping its facet highlights. It replaced
+ *    a dark Onyx that was hard to see on the dark board (Chris, 2026-12-16).
  * Average hue/lightness of the stones after this: ruby 357°/0.44, amber 22°/0.42, yellow 53°/0.44, pink 315°/0.51.
  */
 const TUNE: Record<number, (r: number, g: number, b: number) => [number, number, number]> = {
@@ -48,9 +48,9 @@ const TUNE: Record<number, (r: number, g: number, b: number) => [number, number,
   7: (r, g, b) => [r, g * 1.08 + 26, b * 1.1 + 18],
   9: (r, g, b) => {
     const l = (r * 0.3 + g * 0.55 + b * 0.15) / 255;
-    // Midtones fall to charcoal; only the brightest facet glints stay light.
-    const v = 14 + 150 * Math.pow(l, 2.4);
-    return [v * 0.86, v * 0.94, v * 1.12 + 6];
+    // The clear stone's light and shade, in lime; the brightest facets glint towards white.
+    const v = Math.min(1.4, l * 1.25 + 0.12), glint = Math.max(0, v - 1) * 255;
+    return [175 * v + glint, 240 * v + glint, 30 * v + glint];
   },
 };
 
