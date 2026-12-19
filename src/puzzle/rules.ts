@@ -82,14 +82,29 @@ export function sizeOf(grid: ColorGrid): number {
 export const colorsOf = (grid: ColorGrid): number[] => [...new Set(grid)].filter((c) => c !== VOID).sort((a, b) => a - b);
 
 /** The outline of a board: square, or a shaped board's cross or ring. */
-export type BoardShape = 'square' | 'cross' | 'ring' | 'diamond' | 'heart' | 'face';
+export type BoardShape = 'square' | 'cross' | 'ring' | 'diamond' | 'heart' | 'face' | 'star' | 'moon' | 'rocket';
 /** Every outline other than square, in the order shapeOf tries them. */
-export const SHAPES = ['cross', 'ring', 'diamond', 'heart', 'face'] as const;
+export const SHAPES = ['cross', 'ring', 'diamond', 'heart', 'face', 'star', 'moon', 'rocket'] as const;
+/** The outlines of levels 1–600 and the weekend set's rotation (star, moon and rocket are for 601+). */
+export const CLASSIC_SHAPES = ['cross', 'ring', 'diamond', 'heart', 'face'] as const;
 /** How a shape is named to the player, with its symbol (board tag, banner, map). */
 export const SHAPE_NAMES: Record<Exclude<BoardShape, 'square'>, { name: string; mark: string }> = {
   cross: { name: 'Cross', mark: '✚' }, ring: { name: 'Ring', mark: '◯' }, diamond: { name: 'Diamond', mark: '◆' },
   heart: { name: 'Heart', mark: '♥' }, face: { name: 'Alien face', mark: '☻' },
+  star: { name: 'Star', mark: '★' }, moon: { name: 'Crescent moon', mark: '☾' }, rocket: { name: 'Rocket', mark: '🚀' },
 };
+
+/**
+ * 9×9 outlines drawn as art ('X' is outside the board). Star, moon and rocket arrived with levels 601–1000
+ * (Chris, 2026-12-19): every row and column keeps at least two tiles and every tile has a neighbour on the board.
+ */
+const SHAPE_ART = {
+  heart: ['X...X...X', '.........', '.........', '.........', '.........', '.........', 'X.......X', 'XX.....XX', 'XXX...XXX'],
+  face: ['X.......X', '.........', '..X...X..', '..X...X..', '.........', '..X...X..', '...XXX...', '.........', 'X.......X'],
+  star: ['XXX...XXX', 'XXX...XXX', '.........', '.........', 'X.......X', 'XX.....XX', 'XX.....XX', 'X...X...X', 'X..XXX..X'],
+  moon: ['XX.....XX', 'X........', '......XXX', '.....XXXX', '.....XXXX', '.....XXXX', '......XXX', 'X........', 'XX.....XX'],
+  rocket: ['XXX...XXX', 'XX.....XX', 'XX.....XX', 'XX.....XX', 'XX.....XX', 'X.......X', '.........', '...X.X...', '..XX.XX..'],
+} as const;
 
 /**
  * The void cells of a shape on an n×n board. Cross: a bite out of each corner (1×1 to 3×3 by size); diamond: corner triangles; heart and face: 9×9 art. Ring: a hole in
@@ -115,11 +130,9 @@ export function shapeMask(shape: BoardShape, n: number): Set<number> {
       const rr = Math.min(r, n - 1 - r), cc = Math.min(c, n - 1 - c);
       if (rr + cc < k) out.add(r * n + c);
     }
-  } else if (shape === 'heart' || shape === 'face') {
+  } else if (shape in SHAPE_ART) {
     // Drawn for 9×9 (the only size these are generated at); other sizes get the 9×9 art centred, cropped.
-    const art = shape === 'heart'
-      ? ['X...X...X', '.........', '.........', '.........', '.........', '.........', 'X.......X', 'XX.....XX', 'XXX...XXX']
-      : ['X.......X', '.........', '..X...X..', '..X...X..', '.........', '..X...X..', '...XXX...', '.........', 'X.......X'];
+    const art = SHAPE_ART[shape as keyof typeof SHAPE_ART];
     const off = Math.floor((n - 9) / 2);
     art.forEach((row, r) => [...row].forEach((ch, c) => {
       const R = r + off, C = c + off;

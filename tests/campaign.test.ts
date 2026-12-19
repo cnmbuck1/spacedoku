@@ -5,29 +5,32 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/puzzle/boards';
 import { canonicalKey, validateRecord } from '../src/puzzle/catalog';
-import { BLOCK, CAMPAIGN, CLIMB_LEVELS, DEEP, EARLY, EARLY_SHAPE_FIRST, PLATEAU, PLATEAU_FIRST, SAMPLE, SHAPED, SUMMIT, SUMMIT_FIRST, buildCampaign, playDifficulty } from '../src/puzzle/campaign';
+import { BLOCK, CAMPAIGN, CLIMB_LEVELS, DEEP, EARLY, EARLY_SHAPE_FIRST, FRONTIER, FRONTIER_FIRST, PLATEAU, PLATEAU_FIRST, SAMPLE, SHAPED, SUMMIT, SUMMIT_FIRST, buildCampaign, playDifficulty } from '../src/puzzle/campaign';
 import { COMPACT_SPAN, groupSpan } from '../src/puzzle/generate';
 import { colorsOf, parseColorArt, shapeOf } from '../src/puzzle/rules';
 import type { PuzzleRecord } from '../src/puzzle/catalog';
 
-const recs: PuzzleRecord[] = [...SAMPLE, ...DEEP, ...SUMMIT, ...PLATEAU, ...SHAPED, ...EARLY];
+const recs: PuzzleRecord[] = [...SAMPLE, ...DEEP, ...SUMMIT, ...PLATEAU, ...SHAPED, ...EARLY, ...FRONTIER.squares, ...FRONTIER.shaped];
 const byId = new Map(recs.map((r) => [r.id, r]));
 const diff = (id: string) => playDifficulty(byId.get(id)!);
 const rest = CAMPAIGN.slice(LEVELS.length);
 const climb = CAMPAIGN.slice(LEVELS.length, CLIMB_LEVELS);
 const deep = CAMPAIGN.slice(CLIMB_LEVELS, SUMMIT_FIRST - 1);
 const summit = CAMPAIGN.slice(SUMMIT_FIRST - 1, PLATEAU_FIRST - 1);
-const plateau = CAMPAIGN.slice(PLATEAU_FIRST - 1);
+const plateau = CAMPAIGN.slice(PLATEAU_FIRST - 1, FRONTIER_FIRST - 1);
+const frontierLevels = CAMPAIGN.slice(FRONTIER_FIRST - 1);
 /** Levels 1–200 as shipped (build with PR 14); they never move. */
 const frozen = JSON.parse(readFileSync('tests/fixtures/levels-1-200.json', 'utf8')) as string[];
 /** Levels 1–300 as shipped in 1.0 (before levels 301–600). Only 1–100 still hold (101–300 went compact, 2026-12-16). */
 const frozen300 = JSON.parse(readFileSync('tests/fixtures/levels-1-300.json', 'utf8')) as string[];
+/** Levels 1–600 as shipped in 1.1.1 (before levels 601–1000, Chris 2026-12-19). Players are mid-way, so they never move. */
+const frozen600 = JSON.parse(readFileSync('tests/fixtures/levels-1-600.json', 'utf8')) as string[];
 const score = (id: string) => byId.get(id)!.score;
 const blocksOf = <T>(xs: T[]) => Array.from({ length: Math.ceil(xs.length / BLOCK) }, (_, b) => xs.slice(b * BLOCK, (b + 1) * BLOCK));
 
 describe('campaign', () => {
-  it('runs to level 600, numbered in order, with unique boards and names, each puzzle as validated', () => {
-    expect(CAMPAIGN).toHaveLength(600);
+  it('runs to level 1000, numbered in order, with unique boards and names, each puzzle as validated', () => {
+    expect(CAMPAIGN).toHaveLength(1000);
     expect(CAMPAIGN.slice(0, LEVELS.length).map((l) => l.id)).toEqual(LEVELS.map((l) => l.id));
     CAMPAIGN.forEach((l, i) => expect(l.number).toBe(i + 1));
     expect(new Set(CAMPAIGN.map((l) => l.name)).size).toBe(CAMPAIGN.length);
@@ -39,7 +42,12 @@ describe('campaign', () => {
       expect(l.grade).toBe(r.grade);
       expect(l.lesson.length).toBeGreaterThan(0);
     }
-  }, 240000);
+  }, 480000);
+
+  it('keeps levels 1–600 exactly as shipped in 1.1.1', () => {
+    expect(CAMPAIGN.slice(0, 600).map((l) => l.id)).toEqual(frozen600);
+    expect(CAMPAIGN.slice(0, 600).some((l) => l.challenge)).toBe(false);
+  });
 
   // Chris (2026-12-13) let levels 1–300 change for a shaped board in each block of ten from level 12, of the same size
   // and grade as the square board it replaced. On 2026-12-16 levels 101–300 were rebuilt compact; 1–100 stay as shipped.
@@ -148,7 +156,8 @@ describe('campaign', () => {
   });
 
   it('is deterministic', () => {
-    expect(buildCampaign(LEVELS, SAMPLE, DEEP, 600, SUMMIT, PLATEAU, SHAPED, EARLY).map((l) => l.id)).toEqual(CAMPAIGN.map((l) => l.id));
+    expect(buildCampaign(LEVELS, SAMPLE, DEEP, 1000, SUMMIT, PLATEAU, SHAPED, EARLY, FRONTIER).map((l) => l.id)).toEqual(CAMPAIGN.map((l) => l.id));
+    expect(buildCampaign(LEVELS, SAMPLE, DEEP, 600, SUMMIT, PLATEAU, SHAPED, EARLY).map((l) => l.id)).toEqual(frozen600);
     // Without the early shapes, levels 1–100 are exactly the 1.0 list.
     expect(buildCampaign(LEVELS, SAMPLE, DEEP, 100).map((l) => l.id)).toEqual(frozen300.slice(0, CLIMB_LEVELS));
   });
@@ -180,6 +189,49 @@ describe('campaign', () => {
       const bs = ls.filter((l) => l.boss).map((l) => score(l.id));
       expect(bs).toEqual([...bs].sort((a, b) => a - b));
     }
+  });
+
+  it('levels 601–1000 are no harder than the summit either, with bosses within its range', () => {
+    expect(frontierLevels).toHaveLength(400);
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const regular = (ls: typeof rest) => ls.filter((l) => !l.boss);
+    for (const g of [2, 3, 4]) {
+      const share = (ls: typeof rest) => regular(ls).filter((l) => l.grade === g).length / regular(ls).length;
+      expect(Math.abs(share(frontierLevels) - share(summit)), `grade ${g} share`).toBeLessThan(0.02);
+      const avg = (ls: typeof rest) => mean(regular(ls).filter((l) => l.grade === g).map((l) => diff(l.id)));
+      expect(avg(frontierLevels), `grade ${g} difficulty`).toBeLessThan(avg(summit) * 1.02);
+      expect(avg(frontierLevels), `grade ${g} difficulty`).toBeGreaterThan(avg(summit) * 0.85);
+    }
+    for (const l of frontierLevels) { expect(l.grade).toBeGreaterThanOrEqual(2); expect(l.n).toBeGreaterThanOrEqual(8); }
+    const bosses = frontierLevels.filter((l) => l.boss);
+    expect(bosses).toHaveLength(40);
+    for (const b of bosses) expect(b.grade).toBe(5);
+    const summitBosses = summit.filter((l) => l.boss).map((l) => score(l.id));
+    expect(Math.max(...bosses.map((l) => score(l.id)))).toBeLessThanOrEqual(Math.max(...summitBosses));
+    expect(CAMPAIGN[999].lesson[0].text).toMatch(/very last board/);
+  });
+
+  it('puts eight shaped boards on every planet past 600, including a star, a crescent moon and a rocket', () => {
+    const shaped = frontierLevels.filter((l) => shapeOf(l.colors) !== 'square');
+    expect(shaped).toHaveLength(64);
+    for (const s of ['star', 'moon', 'rocket'] as const) expect(shaped.filter((l) => shapeOf(l.colors) === s)).toHaveLength(8);
+    expect(shaped.some((l) => l.boss)).toBe(false);
+    for (let p = 0; p < 8; p++) {
+      const mine = shaped.filter((l) => Math.floor((l.number - FRONTIER_FIRST) / 50) === p).map((l) => shapeOf(l.colors));
+      expect(mine).toHaveLength(8);
+      for (const s of ['star', 'moon', 'rocket'] as const) expect(mine).toContain(s);
+    }
+  });
+
+  it('has one challenge level per block from 601, on a square, non-boss board, the two twists taking turns', () => {
+    const blocks = blocksOf(frontierLevels);
+    blocks.forEach((b, i) => {
+      const ch = b.filter((l) => l.challenge);
+      expect(ch, `block from ${b[0].number}`).toHaveLength(1);
+      expect(ch[0].boss).toBe(false);
+      expect(shapeOf(ch[0].colors)).toBe('square');
+      expect(ch[0].challenge).toBe(i % 2 ? 'crosses' : 'clean');
+    });
   });
 
   // Chris (2026-12-16): colors that sprawl over 5–6 rows and columns make boards hard to read. From level 101 every

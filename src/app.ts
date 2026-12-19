@@ -179,6 +179,8 @@ export class App {
   private get onEvent() { return !!(this.dailyLvl || this.wkndLvl); }
   /** Replaying a level already cleared (from the planet map): progress stays where it was. */
   private replaying = false;
+  /** The player chose "Play it normally" on this challenge level (until they move to another level). */
+  private challengeOff = false;
   /** Replay stars and best times, which planets' arrival cards were seen, and this weekend's set. */
   readonly stars = new StarBook();
   readonly planets = new PlanetLog();
@@ -266,6 +268,13 @@ export class App {
       logEvent({ type: 'retry', board: this.state.board.id, streakLost: this.streak.atRisk });
       this.reload();
     });
+    $('twistSkip').addEventListener('click', () => {
+      // A challenge level played as a normal board: no twist, no bonus star, a fresh clock.
+      $('twistSheet').hidden = true; this.twistOpenedAt = 0;
+      this.challengeOff = true;
+      logEvent({ type: 'challenge-skip', board: this.state.board.id });
+      this.start();
+    });
     $('btnNext').addEventListener('click', () => {
       logEvent({ type: 'next', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
       // After a replay or a weekend board: wherever that finish card said.
@@ -280,7 +289,7 @@ export class App {
       logEvent({ type: 'menu', from: 'finish', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
       // The menu's Play button starts the next level: after the Daily, the campaign level the player was on.
       if (this.replaying || this.wkndLvl) this.load(this.frontier());
-      else this.load(this.dailyLvl ? this.index : (this.index + 1) % LEVELS.length);
+      else this.load(this.dailyLvl ? this.index : Math.min(this.index + 1, LEVELS.length - 1));
       this.nextAction = null;
       this.openHome();
     });
@@ -424,6 +433,8 @@ export class App {
 
   /** Starts a fresh attempt on campaign board i: board, marks and both counters reset. */
   load(i: number, replay = false) {
+    // "Play it normally" on a challenge level holds for that level's retries, not the next level.
+    if (i !== this.index || this.onEvent) this.challengeOff = false;
     this.dailyLvl = null;
     this.wkndLvl = null;
     this.index = i;
@@ -454,7 +465,9 @@ export class App {
     this.tl = '';
     // A challenge card from the board before (opened as the menu closed) never stays over a new one.
     $('twistSheet').hidden = true; this.twistOpenedAt = 0;
-    const twist = this.dailyLvl?.daily.twist ?? this.wkndLvl?.weekend.twist ?? 'none';
+    // Challenge levels (601+) play their twist unless the player chose to play the board normally.
+    const challenge = this.onEvent ? undefined : LEVELS[this.index].challenge;
+    const twist = this.dailyLvl?.daily.twist ?? this.wkndLvl?.weekend.twist ?? (challenge && !this.challengeOff ? challenge : 'none');
     this.state = new PuzzleState(b, undefined, twist);
     // A board started under the open menu (map, Daily, weekend) starts its clock when the menu closes.
     if (!$('home').hidden) this.homeOpenedAt = performance.now();
@@ -494,16 +507,17 @@ export class App {
     const tag = $('boardTag');
     const shape = shapeOf(b.colors);
     const shapeName = shape === 'square' ? null : SHAPE_NAMES[shape];
-    tag.hidden = !b.boss && !daily && !wk && !this.replaying && !shapeName;
+    const chTag = !!challenge && twist !== 'none';
+    tag.hidden = !b.boss && !daily && !wk && !this.replaying && !shapeName && !chTag;
     const expert = b.grade >= 5;
     const shapeTag = shapeName ? `${shapeName.mark} ${shapeName.name.toUpperCase()}` : '';
     tag.textContent = daily ? `DAILY · ${daily.label.toUpperCase()}` : wk ? `WEEKEND ${wk.slot + 1}/3` : b.boss ? (expert ? 'BOSS · EXPERT' : 'BOSS · HARDER')
-      : this.replaying ? (shapeTag ? `REPLAY · ${shapeTag}` : 'REPLAY') : shapeTag;
+      : this.replaying ? (shapeTag ? `REPLAY · ${shapeTag}` : 'REPLAY') : chTag ? 'CHALLENGE · BONUS ★' : shapeTag;
     tag.classList.toggle('shape', !!shapeName && !b.boss && !daily && !wk);
     document.querySelector('#bossIntro .boss-intro-text')!.textContent = expert
       ? 'Expert board: the toughest kind. Follow the chains.'
       : 'A little harder than the rest of this set.';
-    tag.classList.toggle('daily', !!daily || !!wk);
+    tag.classList.toggle('daily', !!daily || !!wk || (chTag && !b.boss && !this.replaying));
     tag.classList.toggle('replay', this.replaying && !b.boss);
     // Twist boards: the how-to line becomes an amber challenge strip for the whole attempt (Chris, 2026-12-16).
     const howto = $('howto');
@@ -599,7 +613,10 @@ export class App {
     // A tester jumping ahead from the map replays: no unlock and no new max level.
     const ahead = this.replaying && st.board.number > prevMax;
     const unlock = ahead ? null : unlockedBy(st.board.number, prevMax);
-    const gained = this.stars.record(st.board.number, st.n, st.board.grade, { ms, misses: st.missCount });
+    const challengeWon = !!LEVELS[this.index].challenge && st.twist !== 'none';
+    const gained = this.stars.record(st.board.number, st.n, st.board.grade, { ms, misses: st.missCount }, challengeWon);
+    // The last level of a planet, cleared for the first time: its badge goes up on the Map.
+    const planetDone = !ahead && st.board.number > prevMax && st.board.number % LEVELS_PER_PLANET === 0;
     const rewards = this.goals.record({ type: 'clear', misses: st.missCount, hints: st.hintsUsed, n: st.n });
     if (!ahead && st.board.number > maxLevel()) { try { localStorage.setItem(MAX_LEVEL_KEY, String(st.board.number)); } catch { /* private mode */ } }
     this.postScores();
@@ -611,8 +628,9 @@ export class App {
       const hints = st.hintsUsed === 0 ? '' : st.hintsUsed === 1 ? ' · 1 hint' : ` · ${st.hintsUsed} hints`;
       $('finishStats').textContent = `${st.board.name} · ${time} · ${miss}${hints}`;
       $('finishKicker').textContent = `All ${st.n} found`;
-      this.showStars(st.board.number, gained, { ms, misses: st.missCount });
+      this.showStars(st.board.number, gained, { ms, misses: st.missCount }, challengeWon);
       const next = LEVELS[this.index + 1];
+      $('finishNext').textContent = '★ Next up: a boss level, a little harder.';
       if (this.replaying) {
         // A replay goes back to where the player was, not on from the old level.
         const f = this.frontier();
@@ -620,8 +638,21 @@ export class App {
         this.nextAction = () => this.load(f);
         $('finishNext').hidden = true;
       } else {
-        $('btnNext').textContent = !next ? 'BACK TO LEVEL 1' : next.boss ? 'NEXT: BOSS LEVEL' : 'NEXT PUZZLE';
+        $('btnNext').textContent = !next ? 'OPEN THE MAP' : next.boss ? 'NEXT: BOSS LEVEL' : 'NEXT PUZZLE';
         $('finishNext').hidden = !next?.boss;
+        if (!next) {
+          // The end of the map (Chris, 2026-12-19): no more wrapping back to level 1.
+          $('finishTitle').textContent = `All ${LEVELS.length} levels cleared!`;
+          $('finishNext').textContent = 'You found every alien on the map. New planets are on the way. Until then, replay any level for stars.';
+          $('finishNext').hidden = false;
+          this.nextAction = () => { this.openHome(); this.openMap(); };
+          logEvent({ type: 'campaign-complete', level: st.board.number });
+        }
+      }
+      if (planetDone) {
+        const p = planetForLevel(st.board.number);
+        window.setTimeout(() => this.toast(`${PLANETS[p].name} complete! Its badge is on the Map.`), 900);
+        logEvent({ type: 'planet-complete', planet: p });
       }
       this.showStreak(won.count, won.newBest);
       this.showUnlock(unlock);
@@ -629,7 +660,7 @@ export class App {
       this.syncHud();
       this.showResults(true);
       // A happy moment (a boss or a streak milestone, with no misses) after a few days of play: Apple's rating sheet.
-      if (!this.replaying && this.review.shouldAsk(this.today(), maxLevel(), { boss: !!this.level.boss, streak: won.count, misses: st.missCount, hints: st.hintsUsed })) {
+      if (!this.replaying && this.review.shouldAsk(this.today(), maxLevel(), { boss: !!this.level.boss, streak: won.count, misses: st.missCount, hints: st.hintsUsed, planetDone })) {
         window.setTimeout(() => { void requestReview(); logEvent({ type: 'review-ask', level: st.board.number }); }, 1600);
       }
     }, RESULTS_DELAY_MS);
@@ -1736,7 +1767,7 @@ export class App {
    * 2 misses lit "No misses" because the card showed the level's best). A star kept from an earlier run shows faded,
    * marked "earlier"; newly earned ones pop.
    */
-  private showStars(level: number, gained: string[], run: StarResult) {
+  private showStars(level: number, gained: string[], run: StarResult, challengeWon = false) {
     const s = this.stars.get(level);
     const row = $('finishStars');
     row.hidden = !s;
@@ -1748,9 +1779,11 @@ export class App {
     const items: [boolean, boolean, string, string][] = [
       [now.clear, s.clear, 'clear', 'Cleared'], [now.clean, s.clean, 'clean', 'No misses'], [now.fast, s.fast, 'fast', `Under ${par}`],
     ];
+    // Challenge levels (601+): a fourth, bonus star for taking the challenge.
+    if (lvl.challenge) items.push([challengeWon, !!s.challenge, 'challenge', 'Challenge']);
     row.replaceChildren(...items.map(([on, best, k, label]) => {
       const el = document.createElement('span');
-      el.className = `star${on ? ' on' : best ? ' kept' : ''}${gained.includes(k) ? ' new' : ''}`;
+      el.className = `star${on ? ' on' : best ? ' kept' : ''}${gained.includes(k) ? ' new' : ''}${k === 'challenge' ? ' bonus' : ''}`;
       el.innerHTML = '<i aria-hidden="true">★</i><small></small>';
       el.querySelector('small')!.textContent = label;
       if (!on && best) { const e = document.createElement('em'); e.textContent = 'earlier'; el.append(e); }
@@ -1869,11 +1902,14 @@ export class App {
       const { first, last } = planetRange(k);
       const open = k <= reach || this.tester;
       const b = document.createElement('button');
-      b.className = `map-planet${k === p ? ' on' : ''}${open ? '' : ' locked'}`;
+      // A finished planet wears a badge; a gold one when every level on it has all three stars (Chris, 2026-12-19).
+      const done = maxLevel() >= last;
+      const gold = done && this.stars.total(first, last) === 3 * LEVELS_PER_PLANET;
+      b.className = `map-planet${k === p ? ' on' : ''}${open ? '' : ' locked'}${done ? ' done' : ''}${gold ? ' gold' : ''}`;
       b.style.setProperty('--planet', pl.accent);
-      b.innerHTML = '<canvas aria-hidden="true"></canvas><b></b>';
+      b.innerHTML = `<canvas aria-hidden="true"></canvas><b></b>${done ? `<i class="planet-badge" aria-hidden="true">${gold ? '★' : '✓'}</i>` : ''}`;
       b.querySelector('b')!.textContent = open ? pl.name : '???';
-      b.setAttribute('aria-label', open ? `${pl.name}, levels ${first} to ${last}, ${this.stars.total(first, last)} stars` : `Locked planet, levels ${first} to ${last}`);
+      b.setAttribute('aria-label', open ? `${pl.name}, levels ${first} to ${last}, ${this.stars.total(first, last)} stars${gold ? ', gold badge' : done ? ', complete' : ''}` : `Locked planet, levels ${first} to ${last}`);
       this.paintPlanet(b.querySelector('canvas')!, 56, k);
       if (open) b.addEventListener('click', () => this.openMap(k)); else b.disabled = true;
       return b;
@@ -1881,7 +1917,10 @@ export class App {
     const pl = PLANETS[p];
     const { first, last } = planetRange(p);
     $('mapName').textContent = pl.name;
-    $('mapSub').textContent = `Levels ${first}–${last} · ★ ${this.stars.total(first, last)} of ${3 * LEVELS_PER_PLANET}`;
+    const challenges = LEVELS.slice(first - 1, last).filter((l) => l.challenge).length;
+    $('mapSub').textContent = `Levels ${first}–${last} · ★ ${this.stars.total(first, last)} of ${3 * LEVELS_PER_PLANET}`
+      + (challenges ? ` · Challenge ★ ${this.stars.bonus(first, last)} of ${challenges}` : '')
+      + (maxLevel() >= last ? ' · Complete' : '');
     $('mapCard').style.setProperty('--planet', pl.accent);
     const front = LEVELS[this.frontier()].number;
     $('mapLevels').replaceChildren(...LEVELS.slice(first - 1, last).map((l) => {
@@ -1889,12 +1928,13 @@ export class App {
       const open = l.number <= front || this.tester;
       const b = document.createElement('button');
       const sh = shapeOf(l.colors);
-      b.className = `map-level${l.boss ? ' boss' : ''}${sh !== 'square' ? ' shaped' : ''}${l.number === front ? ' here' : ''}${open ? '' : ' locked'}`;
+      b.className = `map-level${l.boss ? ' boss' : ''}${sh !== 'square' ? ' shaped' : ''}${l.challenge ? ' challenge' : ''}${l.number === front ? ' here' : ''}${open ? '' : ' locked'}`;
       if (sh !== 'square') b.dataset.mark = SHAPE_NAMES[sh].mark;
+      else if (l.challenge) b.dataset.mark = st?.challenge ? '✦' : '✧';
       b.innerHTML = '<b></b><small></small>';
       b.querySelector('b')!.textContent = String(l.number);
       b.querySelector('small')!.textContent = open ? '★'.repeat(starCount(st)) + '☆'.repeat(3 - starCount(st)) : '';
-      b.setAttribute('aria-label', `Level ${l.number}, ${l.name}${l.boss ? ', boss' : ''}. ${open ? `${starCount(st)} of 3 stars` : 'Locked'}`);
+      b.setAttribute('aria-label', `Level ${l.number}, ${l.name}${l.boss ? ', boss' : ''}${l.challenge ? ', challenge level' : ''}. ${open ? `${starCount(st)} of 3 stars${st?.challenge ? ' and the challenge star' : ''}` : 'Locked'}`);
       if (open) b.addEventListener('click', () => this.playFromMap(l.number - 1)); else b.disabled = true;
       return b;
     }));
@@ -1968,9 +2008,12 @@ export class App {
   private showTwistIntro() {
     const st = this.state;
     if (st.twist === 'none' || this.movedThisAttempt || st.over || !$('home').hidden || !$('twistSheet').hidden) return;
-    $('twistKicker').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · Today's challenge` : 'Weekend challenge';
+    const campaign = !this.onEvent;
+    $('twistKicker').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · Today's challenge` : this.wkndLvl ? 'Weekend challenge' : `Level ${st.board.number} · Challenge level`;
     $('twistName').textContent = TWIST_NAMES[st.twist];
-    $('twistSub').textContent = "This isn't a normal board.";
+    $('twistSub').textContent = campaign ? 'Take the challenge for a bonus star, or play it as a normal board.' : "This isn't a normal board.";
+    $('twistSkip').hidden = !campaign;
+    $('twistGo').textContent = campaign ? 'TAKE THE CHALLENGE' : 'START';
     const rules = st.twist === 'crosses'
       ? ['<b>Cross out</b> every empty crystal: tap or drag.',
         '<b>Don\'t X an alien.</b> That crystal refuses it, and it costs a miss.',

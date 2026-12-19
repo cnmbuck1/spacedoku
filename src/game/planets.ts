@@ -1,4 +1,5 @@
-// Planets (Chris, 2026-12-13): the campaign is a map of twelve planets, fifty levels each. Every planet has its own
+// Planets (Chris, 2026-12-13): the campaign is a map of planets, fifty levels each (twelve to level 600, twenty to
+// level 1000 since 2026-12-19). Every planet has its own
 // sky color, board accent and music, and a card welcomes the player when they arrive. Five species of alien live on
 // each planet (one per block of ten levels, see collection.ts). No DOM here, so it is unit tested.
 
@@ -35,7 +36,9 @@ export interface Planet {
 }
 
 /** What moves in a planet's sky. */
-export type Motif = 'stars' | 'glints' | 'embers' | 'snow' | 'leaves' | 'gold' | 'bubbles' | 'fireflies' | 'sand' | 'nebula' | 'aurora' | 'starfield';
+export type Motif = 'stars' | 'glints' | 'embers' | 'snow' | 'leaves' | 'gold' | 'bubbles' | 'fireflies' | 'sand' | 'nebula' | 'aurora' | 'starfield'
+  // Levels 601–1000 (Chris, 2026-12-19): a new kind of sky for each of the eight new planets.
+  | 'rain' | 'prisms' | 'ash' | 'spores' | 'comets' | 'petals' | 'vortex' | 'shards';
 
 export interface Scene {
   motif: Motif;
@@ -77,8 +80,25 @@ export const PLANETS: Planet[] = [
     music: { chords: [FLYD, DM9, CMAJ7, AM9], bar: 12, wave: 'sine', sparkle: 86, sparkleGap: 2, pulse: 0, arp: { step: 0.6, pattern: 'random', voice: 'glass', octave: 1, gain: 0.035 }, trem: 0.4, drone: true }, scene: { motif: 'nebula', top: '#3F1C58', ground: '#7B4FA8', mote: '#FFC2F2', rings: true } },
   { name: 'Aurelis', tagline: 'Frozen seas under dancing lights.', sky: '#10272A', accent: '#8AF0C4',
     music: { chords: [CMAJ7, EM7, FMAJ7, G6SUS], bar: 11, wave: 'triangle', sparkle: 88, sparkleGap: 2.2, pulse: 0, arp: { step: 0.24, pattern: 'updown', voice: 'glass', octave: 2, gain: 0.02 }, trem: 6.5 }, scene: { motif: 'aurora', top: '#0E3A40', ground: '#BFE9F0', mote: '#8AF0C4' } },
-  { name: 'Lumen Prime', tagline: 'The edge of the map, where starlight begins.', sky: '#1B1F38', accent: '#FFF0B3',
+  { name: 'Lumen Prime', tagline: 'Where starlight begins and the old star charts end.', sky: '#1B1F38', accent: '#FFF0B3',
     music: { chords: [FMAJ7, G6SUS, AM9, CMAJ7], bar: 10, wave: 'sawtooth', sparkle: 84, sparkleGap: 2.4, pulse: 0.02, arp: { step: 0.25, pattern: 'up', voice: 'pluck', octave: 1, gain: 0.04 }, beat: 'tick', drone: true }, scene: { motif: 'starfield', top: '#25295A', ground: '#E8D9A0', mote: '#FFF6D0', rings: true } },
+  // Levels 601–1000 (Chris, 2026-12-19): past the edge of the old map. Each has its own sky motif and music.
+  { name: 'Tidelock', tagline: 'An ocean world where it never stops raining.', sky: '#0C1E33', accent: '#5FC8FF',
+    music: { chords: [DM9, FMAJ7, AM9, EM7], bar: 10, wave: 'sine', sparkle: 79, sparkleGap: 2.6, pulse: 0.02, arp: { step: 0.48, pattern: 'updown', voice: 'marimba', octave: 0, gain: 0.07 }, beat: 'bubbles', trem: 2.4 }, scene: { motif: 'rain', top: '#133B5E', ground: '#1F5E8A', mote: '#BFE6FF', suns: 0 } },
+  { name: 'Prismara', tagline: 'A glass world that splits every sunbeam into colors.', sky: '#141E2E', accent: '#9FF3FF',
+    music: { chords: [CMAJ7, AMADD, FLYD, G6SUS], bar: 11, wave: 'triangle', sparkle: 88, sparkleGap: 1.8, pulse: 0, arp: { step: 0.22, pattern: 'up', voice: 'bell', octave: 2, gain: 0.03 }, trem: 7 }, scene: { motif: 'prisms', top: '#24405A', ground: '#C6F4FF', mote: '#FFFFFF', suns: 1 } },
+  { name: 'Cindera', tagline: 'Volcanoes, lava rivers and very warm aliens.', sky: '#2A120E', accent: '#FF6A4A',
+    music: { chords: [AM9, EM7, DM9, AM9], bar: 7, wave: 'sawtooth', sparkle: 74, sparkleGap: 4, pulse: 0.045, arp: { step: 0.36, pattern: 'bass', voice: 'pluck', octave: 0, gain: 0.08 }, beat: 'drum', drone: true }, scene: { motif: 'ash', top: '#4A1A12', ground: '#B8381E', mote: '#C9B8B0' } },
+  { name: 'Gloomhollow', tagline: 'Deep caves lit by glowing spores.', sky: '#0E1A1C', accent: '#7DFFB2',
+    music: { chords: [EM7, AM9, EM7, FLYD], bar: 12, wave: 'sine', sparkle: 81, sparkleGap: 3.6, pulse: 0.03, arp: { step: 0.7, pattern: 'random', voice: 'glass', octave: 1, gain: 0.035 }, beat: 'tick', drone: true }, scene: { motif: 'spores', top: '#123236', ground: '#264A3E', mote: '#7DFFB2' } },
+  { name: 'Vega Station', tagline: 'A space station where comets fly past the windows.', sky: '#111A33', accent: '#7DA8FF',
+    music: { chords: [G6SUS, CMAJ7, FMAJ7, AM9], bar: 8, wave: 'triangle', sparkle: 84, sparkleGap: 2.8, pulse: 0.02, arp: { step: 0.2, pattern: 'up', voice: 'pluck', octave: 1, gain: 0.035 }, beat: 'tick' }, scene: { motif: 'comets', top: '#1E2E5E', ground: '#59647E', mote: '#DDE8FF', rings: true } },
+  { name: 'Bloomara', tagline: 'A garden planet. Petals float on the breeze.', sky: '#2A1428', accent: '#FF8FC8',
+    music: { chords: [FMAJ7, CMAJ7, DM9, G6SUS], bar: 9, wave: 'triangle', sparkle: 86, sparkleGap: 2.4, pulse: 0, arp: { step: 0.3, pattern: 'updown', voice: 'marimba', octave: 1, gain: 0.07 }, beat: 'shaker' }, scene: { motif: 'petals', top: '#4E2148', ground: '#8E3F7A', mote: '#FFB8DD', suns: 2 } },
+  { name: 'Voidreach', tagline: 'The quiet dark, swirling around a sleeping black hole.', sky: '#0C0A1A', accent: '#B48CFF',
+    music: { chords: [DM9, FLYD, EM7, DM9], bar: 13, wave: 'sine', sparkle: 76, sparkleGap: 3.2, pulse: 0.025, arp: { step: 0.9, pattern: 'random', voice: 'bell', octave: 1, gain: 0.04 }, trem: 0.3, drone: true }, scene: { motif: 'vortex', top: '#1C1438', ground: '#2E2450', mote: '#D9C7FF' } },
+  { name: 'Crystara', tagline: 'The crystal homeworld, where every alien began.', sky: '#13203A', accent: '#7DF0FF',
+    music: { chords: [AM9, FMAJ7, CMAJ7, G6SUS], bar: 9, wave: 'sawtooth', sparkle: 88, sparkleGap: 1.6, pulse: 0.02, arp: { step: 0.26, pattern: 'updown', voice: 'glass', octave: 2, gain: 0.03 }, beat: 'shaker', drone: true }, scene: { motif: 'shards', top: '#1F3A66', ground: '#59DDEB', mote: '#E8FDFF', rings: true, suns: 1 } },
 ];
 
 /** The planet of campaign level `number` (1-based). */

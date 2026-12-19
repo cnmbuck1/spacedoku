@@ -6,7 +6,8 @@
 import type { Grade } from '../puzzle/catalog';
 
 export interface StarResult { ms: number; misses: number }
-export interface LevelStars { clear: boolean; clean: boolean; fast: boolean; bestMs: number }
+/** `challenge`: the bonus star for clearing a 601+ challenge level with its twist on (Chris, 2026-12-19). */
+export interface LevelStars { clear: boolean; clean: boolean; fast: boolean; bestMs: number; challenge?: boolean }
 
 /** Seconds per open tile at each grade: about how long a steady player takes. */
 const PACE: Record<Grade, number> = { 1: 0.9, 2: 1.2, 3: 1.6, 4: 2.2, 5: 3 };
@@ -29,7 +30,7 @@ export class StarBook {
       const s = JSON.parse(this.store?.getItem(STARS_KEY) ?? 'null') as Record<string, [number, number]> | null;
       // Saved compactly: level → [star bits, best ms].
       if (s && typeof s === 'object') for (const [k, [bits, ms]] of Object.entries(s)) {
-        this.by.set(Number(k), { clear: !!(bits & 1), clean: !!(bits & 2), fast: !!(bits & 4), bestMs: Number(ms) || 0 });
+        this.by.set(Number(k), { clear: !!(bits & 1), clean: !!(bits & 2), fast: !!(bits & 4), bestMs: Number(ms) || 0, challenge: !!(bits & 8) });
       }
     } catch { /* fresh */ }
   }
@@ -37,13 +38,13 @@ export class StarBook {
   get(level: number): LevelStars | undefined { return this.by.get(level); }
 
   /** Records a clear. Returns the stars newly earned by this clear (empty when nothing improved). */
-  record(level: number, n: number, grade: Grade, r: StarResult): ('clear' | 'clean' | 'fast')[] {
+  record(level: number, n: number, grade: Grade, r: StarResult, challenge = false): ('clear' | 'clean' | 'fast' | 'challenge')[] {
     const old = this.by.get(level) ?? { clear: false, clean: false, fast: false, bestMs: 0 };
-    const now = { clear: true, clean: r.misses === 0, fast: r.ms <= parMs(n, grade) };
-    const gained = (['clear', 'clean', 'fast'] as const).filter((k) => now[k] && !old[k]);
+    const now = { clear: true, clean: r.misses === 0, fast: r.ms <= parMs(n, grade), challenge };
+    const gained = (['clear', 'clean', 'fast', 'challenge'] as const).filter((k) => now[k] && !old[k]);
     const next: LevelStars = {
       clear: true, clean: old.clean || now.clean, fast: old.fast || now.fast,
-      bestMs: old.bestMs ? Math.min(old.bestMs, r.ms) : r.ms,
+      bestMs: old.bestMs ? Math.min(old.bestMs, r.ms) : r.ms, challenge: !!old.challenge || challenge,
     };
     this.by.set(level, next);
     this.save();
@@ -57,9 +58,16 @@ export class StarBook {
     return t;
   }
 
+  /** Challenge bonus stars on levels first..last (they don't count toward the three per level). */
+  bonus(first = 1, last = Infinity): number {
+    let t = 0;
+    for (const [k, s] of this.by) if (k >= first && k <= last && s.challenge) t++;
+    return t;
+  }
+
   private save() {
     const out: Record<number, [number, number]> = {};
-    for (const [k, s] of this.by) out[k] = [Number(s.clear) | (Number(s.clean) << 1) | (Number(s.fast) << 2), s.bestMs];
+    for (const [k, s] of this.by) out[k] = [Number(s.clear) | (Number(s.clean) << 1) | (Number(s.fast) << 2) | (Number(!!s.challenge) << 3), s.bestMs];
     try { this.store?.setItem(STARS_KEY, JSON.stringify(out)); } catch { /* private mode */ }
   }
 }

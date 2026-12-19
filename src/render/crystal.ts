@@ -197,10 +197,12 @@ export interface AlienMood {
 export interface AlienLook {
   /** Highlight, body and shade colors. */
   body: [string, string, string];
-  eyes: 1 | 2 | 3;
+  eyes: 1 | 2 | 3 | 4;
   antenna: 'bobble' | 'single' | 'horns' | 'none' | 'curl' | 'stalks'
     // Levels 301–600 (Chris 2026-12-13): new head-tops so the later species look new, not recolored.
-    | 'leaf' | 'star' | 'halo' | 'crest' | 'feelers' | 'trio';
+    | 'leaf' | 'star' | 'halo' | 'crest' | 'feelers' | 'trio'
+    // Levels 601–1000 (Chris 2026-12-19): more head-tops.
+    | 'shards' | 'propeller' | 'flame' | 'bunny' | 'mushroom';
   /** Antenna tip color. */
   tip?: string;
   ears?: boolean;
@@ -215,8 +217,12 @@ export interface AlienLook {
   freckles?: boolean;
   /** A small crystal set in the forehead, this color. */
   gem?: string;
-  /** Mouth: the usual smile, a little fang, or a tongue poking out. */
-  mouth?: 'smile' | 'fang' | 'tongue';
+  /** Mouth: the usual smile, a little fang, a tongue poking out, or two buck teeth (601+). */
+  mouth?: 'smile' | 'fang' | 'tongue' | 'teeth';
+  /** Levels 601–1000: a tuft of hair on top (this color), goggles across the eyes (lens tint), a soft glow around the head. */
+  tuft?: string;
+  visor?: string;
+  glow?: string;
   /** A rare shiny variant: twinkles around the head (the colors come from collection.ts shinyLook). */
   shiny?: boolean;
 }
@@ -235,6 +241,11 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
   const look = mood.species;
   const [cLight, cMid, cShade] = look?.body ?? ['#D8FFE2', THEME.alien, THEME.alienShade];
   const hw = hr * 1.08 * (look?.wide ?? 1);
+  if (look?.glow) {
+    const aura = g.createRadialGradient(cx, headY, hr * 0.6, cx, headY, hr * 1.9);
+    aura.addColorStop(0, look.glow); aura.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = aura; g.beginPath(); g.arc(cx, headY, hr * 1.9, 0, Math.PI * 2); g.fill();
+  }
   // Antennae (Blip: two with bobbles).
   const kind = look?.antenna ?? 'bobble';
   g.strokeStyle = cShade; g.lineWidth = Math.max(1.2, s * 0.045); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -303,6 +314,51 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
       g.beginPath(); g.moveTo(cx + side * hr * 0.28, headY - hr * 0.85); g.lineTo(tx, ty); g.stroke();
       g.fillStyle = tip; g.beginPath(); g.arc(tx, ty, s * 0.045, 0, Math.PI * 2); g.fill();
     }
+  } else if (kind === 'shards') {
+    // Three crystal spikes growing out of the head, the middle one tallest.
+    for (const [dx, h, lean] of [[-0.42, 0.55, -0.35], [0, 0.85, 0], [0.42, 0.5, 0.35]] as const) {
+      const bx = cx + dx * hr, by = headY - hr * 0.82 + Math.abs(dx) * hr * 0.25;
+      const tx = bx + lean * hr * 0.5 + wiggle * hr * 0.15, ty = by - hr * (h + 0.12 * startle);
+      const w = hr * 0.15;
+      g.fillStyle = tip;
+      g.beginPath(); g.moveTo(bx - w, by + hr * 0.1); g.lineTo(tx - w * 0.6, ty + hr * 0.12); g.lineTo(tx, ty); g.lineTo(tx + w * 0.6, ty + hr * 0.12); g.lineTo(bx + w, by + hr * 0.1); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      g.beginPath(); g.moveTo(bx - w * 0.2, by); g.lineTo(tx - w * 0.2, ty + hr * 0.12); g.lineTo(tx, ty); g.closePath(); g.fill();
+    }
+  } else if (kind === 'propeller') {
+    // A little beanie propeller on a short post; it spins with the wiggle.
+    const px = cx + wiggle * hr * 0.2, py = headY - hr * (1.25 + 0.12 * startle);
+    g.beginPath(); g.moveTo(cx, headY - hr * 0.9); g.lineTo(px, py); g.stroke();
+    const spin = Math.cos((wiggle + startle) * 6);
+    g.fillStyle = tip;
+    for (const side of [-1, 1]) { g.beginPath(); g.ellipse(px + side * hr * 0.32 * spin, py, hr * 0.32 * Math.abs(spin) + hr * 0.04, hr * 0.08, 0, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = cShade; g.beginPath(); g.arc(px, py, hr * 0.07, 0, Math.PI * 2); g.fill();
+  } else if (kind === 'flame') {
+    // A flickering flame on top of the head.
+    const fx = cx + wiggle * hr * 0.3, base = headY - hr * 0.8, ht = hr * (0.9 + 0.15 * startle + 0.08 * Math.sin(wiggle * 9));
+    for (const [k, col] of [[1, tip], [0.55, '#FFF3C4']] as const) {
+      g.fillStyle = col;
+      g.beginPath(); g.moveTo(fx - hr * 0.3 * k, base);
+      g.quadraticCurveTo(fx - hr * 0.35 * k, base - ht * 0.6 * k, fx + wiggle * hr * 0.2, base - ht * k);
+      g.quadraticCurveTo(fx + hr * 0.35 * k, base - ht * 0.6 * k, fx + hr * 0.3 * k, base); g.closePath(); g.fill();
+    }
+  } else if (kind === 'bunny') {
+    // Two tall rounded ears standing up from the head.
+    for (const side of [-1, 1]) {
+      const bx = cx + side * hr * 0.38, by = headY - hr * 0.7;
+      g.save(); g.translate(bx, by); g.rotate(side * (0.18 + 0.08 * startle) + wiggle * 0.2);
+      g.fillStyle = cMid; g.beginPath(); g.ellipse(0, -hr * 0.55, hr * 0.2, hr * 0.62, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = tip; g.beginPath(); g.ellipse(0, -hr * 0.52, hr * 0.1, hr * 0.44, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }
+  } else if (kind === 'mushroom') {
+    // A spotted mushroom cap sitting on top.
+    const mx = cx + wiggle * hr * 0.25, my = headY - hr * (1.05 + 0.1 * startle);
+    g.fillStyle = tip;
+    g.beginPath(); g.ellipse(mx, my, hr * 0.62, hr * 0.38, 0, Math.PI, Math.PI * 2); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    for (const [dx, dy, r] of [[-0.3, -0.18, 0.08], [0.12, -0.28, 0.07], [0.36, -0.1, 0.06]] as const) { g.beginPath(); g.arc(mx + dx * hr, my + dy * hr, r * hr, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = cLight; g.fillRect(mx - hr * 0.1, my, hr * 0.2, hr * 0.2);
   } else if (kind === 'horns') {
     g.fillStyle = tip;
     for (const side of [-1, 1]) {
@@ -322,6 +378,15 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
   head.addColorStop(0, cLight); head.addColorStop(0.55, cMid); head.addColorStop(1, cShade);
   g.fillStyle = head;
   g.beginPath(); g.ellipse(cx, headY, hw, hr, 0, 0, Math.PI * 2); g.fill();
+  if (look?.tuft) {
+    // Three curly strands of hair on the crown.
+    g.save(); g.strokeStyle = look.tuft; g.lineWidth = Math.max(1.4, hr * 0.11); g.lineCap = 'round';
+    for (const dx of [-0.18, 0, 0.18]) {
+      g.beginPath(); g.moveTo(cx + dx * hr, headY - hr * 0.92);
+      g.quadraticCurveTo(cx + dx * hr * 2.2 + wiggle * hr * 0.3, headY - hr * 1.35, cx + dx * hr * 3 + hr * 0.12, headY - hr * 1.18); g.stroke();
+    }
+    g.restore();
+  }
   if (look?.spots) {
     g.fillStyle = cShade; g.globalAlpha = 0.55;
     for (const [dx, dy, r] of [[-0.55, -0.55, 0.13], [0.5, -0.62, 0.1], [0.72, -0.2, 0.08]] as const) { g.beginPath(); g.arc(cx + dx * hw, headY + dy * hr, r * hr, 0, Math.PI * 2); g.fill(); }
@@ -356,7 +421,9 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
   }
   // Eyes: Blip has one big eye; other species have two or three smaller ones.
   const eyeCount = look?.eyes ?? 1;
-  const eyeSpots: [number, number, number][] = eyeCount === 1 ? [[0, -0.05, 0.48]] : eyeCount === 2 ? [[-0.36, -0.05, 0.3], [0.36, -0.05, 0.3]] : [[-0.42, 0.02, 0.24], [0.42, 0.02, 0.24], [0, -0.36, 0.27]];
+  const eyeSpots: [number, number, number][] = eyeCount === 1 ? [[0, -0.05, 0.48]] : eyeCount === 2 ? [[-0.36, -0.05, 0.3], [0.36, -0.05, 0.3]]
+    : eyeCount === 3 ? [[-0.42, 0.02, 0.24], [0.42, 0.02, 0.24], [0, -0.36, 0.27]]
+      : [[-0.34, -0.32, 0.2], [0.34, -0.32, 0.2], [-0.42, 0.08, 0.17], [0.42, 0.08, 0.17]];
   for (const [dx, dy, rr] of eyeSpots) {
     const ex = cx + dx * hw, ey = headY + dy * hr, er = hr * rr * (1 + 0.22 * startle);
     if (smile > 0.5) {
@@ -375,6 +442,19 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
       }
     }
   }
+  if (look?.visor) {
+    // Goggles: a tinted lens band across the eyes, with a strap and a glint.
+    const vy = headY - hr * (eyeCount === 4 ? 0.12 : 0.05), vh = hr * (eyeCount === 1 ? 0.56 : 0.42);
+    g.save(); g.beginPath(); g.ellipse(cx, headY, hw, hr, 0, 0, Math.PI * 2); g.clip();
+    g.fillStyle = cShade; g.fillRect(cx - hw, vy - vh * 0.18, hw * 2, vh * 0.36);
+    g.restore();
+    g.fillStyle = look.visor; g.globalAlpha = 0.55;
+    g.beginPath(); g.ellipse(cx, vy, hw * 0.82, vh / 2, 0, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1; g.strokeStyle = cShade; g.lineWidth = Math.max(1, hr * 0.07);
+    g.beginPath(); g.ellipse(cx, vy, hw * 0.82, vh / 2, 0, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = Math.max(1, hr * 0.06);
+    g.beginPath(); g.ellipse(cx, vy, hw * 0.7, vh * 0.36, 0, Math.PI * 1.1, Math.PI * 1.4); g.stroke();
+  }
   // Mouth: a small smile, wider when happy, an "o" when startled.
   g.strokeStyle = 'rgba(22,35,58,0.75)'; g.lineWidth = Math.max(1, hr * 0.08); g.lineCap = 'round';
   if (startle > 0.35) { g.fillStyle = 'rgba(22,35,58,0.8)'; g.beginPath(); g.ellipse(cx, headY + hr * 0.62, hr * 0.1, hr * 0.13 * startle, 0, 0, Math.PI * 2); g.fill(); }
@@ -385,6 +465,11 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
       g.beginPath(); g.ellipse(cx + hr * 0.05, headY + hr * 0.7, hr * 0.09, hr * 0.11, 0, 0, Math.PI * 2); g.fill();
     }
     g.beginPath(); g.arc(cx, headY + hr * 0.5, w, Math.PI * 0.2, Math.PI * 0.8); g.stroke();
+    if (look?.mouth === 'teeth') {
+      g.fillStyle = '#FFFFFF';
+      const ty = headY + hr * 0.5 + w * 0.92;
+      for (const side of [-1, 1]) { g.fillRect(cx + (side < 0 ? -hr * 0.1 : hr * 0.01), ty - hr * 0.03, hr * 0.09, hr * 0.12); }
+    }
     if (look?.mouth === 'fang') {
       g.fillStyle = '#FFFFFF';
       const fx = cx + w * 0.45, fy = headY + hr * 0.5 + w * 0.9;

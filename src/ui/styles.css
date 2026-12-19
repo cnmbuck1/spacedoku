@@ -714,3 +714,14 @@ button { font: inherit; color: inherit; }
 .howto.twist { position: relative; z-index: 1; margin-top: 8px; padding: 7px 12px; border-radius: 12px; flex-wrap: nowrap; white-space: nowrap; background: #2A2213; border: 1px solid rgba(255,181,71,0.55); color: #FFE2B0; }
 .howto.twist b { color: #FFD27A; }
 .howto.twist .twist-flag { color: #FFB547; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; }
+
+/* Levels 601–1000 (Chris, 2026-12-19): planet badges, challenge levels and the bonus star. */
+.map-planet { position: relative; }
+.planet-badge { position: absolute; top: 2px; right: 6px; width: 16px; height: 16px; border-radius: 50%; font-style: normal; font-size: 10px; line-height: 16px; text-align: center; background: #2FBF71; color: #06140C; font-weight: 800; box-shadow: 0 0 6px rgba(47,191,113,0.6); }
+.map-planet.gold .planet-badge { background: #FFD86B; color: #3A2A00; box-shadow: 0 0 8px rgba(255,216,107,0.8); }
+.map-level.challenge { position: relative; border-color: rgba(255,181,71,0.75); }
+.map-level.challenge::after { content: attr(data-mark); position: absolute; top: 1px; right: 4px; font-size: 9px; color: #FFB547; }
+.finish-stars .star.bonus.on i { color: #FFB547; text-shadow: 0 0 10px rgba(255,181,71,0.7); }
+.finish-stars .star.bonus.kept i { color: rgba(255,181,71,0.35); }
+.finish-stars .star.new:nth-child(4) i { animation-delay: 420ms; }
+.twist-card #twistSkip { margin-top: 8px; }

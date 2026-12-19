@@ -15,13 +15,16 @@ import type { Level, LessonStep } from './boards';
 import { LEVELS } from './boards';
 import type { Grade, PuzzleRecord } from './catalog';
 import { rng } from './generate';
-import { parseColorArt, shapeOf } from './rules';
+import { parseColorArt, shapeOf, type BoardShape } from './rules';
+import type { Twist } from './daily';
 import sample from './catalog/sample.json';
 import early from './catalog/early.json';
 import compactDeep from './catalog/compact-deep.json';
 import compactSummit from './catalog/compact-summit.json';
 import compactPlateau from './catalog/compact-plateau.json';
 import compactShaped from './catalog/compact-shaped.json';
+import compactFrontier from './catalog/compact-frontier.json';
+import compactFrontierShaped from './catalog/compact-frontier-shaped.json';
 
 export const BLOCK = 10;
 
@@ -144,10 +147,24 @@ const PLANET_WORDS: [string[], string[]][] = [
   [['Pink', 'Swirling', 'Glowing', 'Cosmic', 'Velvet', 'Hazy', 'Bright', 'Dreaming', 'Stellar', 'Soft'], ['Cloud', 'Pillar', 'Veil', 'Haze', 'Cradle', 'Plume', 'Stream', 'Eddy', 'Nursery', 'Halo']],
   [['Frozen', 'Shimmering', 'Polar', 'Crystal', 'Silent', 'Northern', 'Icy', 'Pale', 'Dancing', 'Frosted'], ['Floe', 'Fjord', 'Glacier', 'Lights', 'Shelf', 'Tundra', 'Berg', 'Sound', 'Cap', 'Drift']],
   [['Radiant', 'Golden', 'Starlit', 'Endless', 'Brilliant', 'Distant', 'Gleaming', 'Shining', 'Dawning', 'Silver'], ['Gate', 'Crown', 'Beacon', 'Horizon', 'Spark', 'Lantern', 'Summit', 'Edge', 'Star', 'Crest']],
+  // Levels 601–1000 (Chris, 2026-12-19).
+  [['Rainy', 'Stormy', 'Grey', 'Pattering', 'Rolling', 'Foggy', 'Wet', 'Drizzly', 'Briny', 'Drumming'], ['Sea', 'Swell', 'Harbor', 'Breakwater', 'Puddle', 'Squall', 'Tide Pool', 'Pier', 'Wave', 'Inlet']],
+  [['Glass', 'Rainbow', 'Mirror', 'Clear', 'Prism', 'Bright', 'Polished', 'Sparkling', 'Crystal', 'Gleaming'], ['Spire', 'Hall', 'Garden', 'Bridge', 'Dome', 'Arcade', 'Terrace', 'Window', 'Tower', 'Maze']],
+  [['Molten', 'Smoky', 'Red', 'Scorched', 'Rumbling', 'Ashen', 'Glowing', 'Burning', 'Black', 'Hot'], ['Crater', 'Vent', 'Caldera', 'Flow', 'Cone', 'Ridge', 'Fissure', 'Plain', 'Spring', 'Peak']],
+  [['Echoing', 'Dim', 'Glowing', 'Dripping', 'Deep', 'Mossy', 'Winding', 'Hidden', 'Hushed', 'Lantern'], ['Cavern', 'Tunnel', 'Grotto', 'Chamber', 'Hollow', 'Passage', 'Pool', 'Burrow', 'Vault', 'Den']],
+  [['Upper', 'Lower', 'Orbital', 'Docking', 'Main', 'Comet', 'Signal', 'Solar', 'Quiet', 'Night'], ['Deck', 'Bay', 'Ring', 'Module', 'Hatch', 'Corridor', 'Lab', 'Dock', 'Hub', 'Window']],
+  [['Blooming', 'Sunny', 'Petal', 'Honey', 'Rose', 'Wild', 'Sweet', 'Lazy', 'Dewy', 'Painted'], ['Meadow', 'Garden', 'Orchard', 'Hedge', 'Arbor', 'Field', 'Bower', 'Lawn', 'Patch', 'Path']],
+  [['Silent', 'Dark', 'Endless', 'Far', 'Swirling', 'Hollow', 'Starless', 'Drifting', 'Lonely', 'Velvet'], ['Void', 'Rim', 'Spiral', 'Deep', 'Expanse', 'Edge', 'Gulf', 'Horizon', 'Eddy', 'Reach']],
+  [['Crystal', 'First', 'Ancient', 'Shining', 'Sacred', 'Gem', 'Royal', 'Clear', 'Brilliant', 'Home'], ['Hall', 'Heart', 'Throne', 'Spire', 'Cradle', 'Grove', 'Chamber', 'Garden', 'Crown', 'Gate']],
 ];
 
+/** Levels 601–1000 (Chris, 2026-12-19): the frontier, eight more planets at the plateau's difficulty. */
+export const FRONTIER_FIRST = 601;
+/** The last board of the game gets its own heads-up. */
+const FINAL_NOTE = 'The very last board. Every alien on the map is watching!';
+
 /**
- * A name for plateau level `number` (301–600), from its planet's words in a fixed shuffled order, skipping any name
+ * A name for plateau level `number` (301–1000), from its planet's words in a fixed shuffled order, skipping any name
  * already in `taken` (levels 1–300 and earlier planets), which it then joins.
  */
 function plateauName(number: number, taken: Set<string>): string {
@@ -166,6 +183,11 @@ function plateauName(number: number, taken: Set<string>): string {
 export interface CampaignLevel extends Level {
   /** The hardest level of its block of ten. */
   boss: boolean;
+  /**
+   * A challenge level (601+, Chris 2026-12-19): one per block plays "No wrong marks" or "Crosses first". The player
+   * can take the challenge for a bonus star or play the board normally.
+   */
+  challenge?: Exclude<Twist, 'none'>;
 }
 
 function toLevel(r: PuzzleRecord, number: number, name: string, boss: boolean, bossIndex: number, bossNote?: string): CampaignLevel {
@@ -364,7 +386,17 @@ const NEW_SHAPES = ['diamond', 'heart', 'face'] as const;
  * gently inside each planet and start over on the next. Three levels per planet are shaped boards (a cross or a
  * ring) of the same grade as the slot they take. Pure and deterministic; throws if a pool is short.
  */
-export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly PuzzleRecord[], blocks: number, summit: readonly PuzzleRecord[]): PuzzleRecord[] {
+export interface ExtraShapes {
+  /** More shaped slots per planet, [block, position], each a grade the shapes below can fill. */
+  slots: [number, number][];
+  /** The outlines those slots take, in turn (shifted by one on each planet, so each slot sees every outline). */
+  shapes: readonly BoardShape[];
+}
+
+/** Levels 601–1000: three more shaped slots per planet (all Medium positions) for the star, moon and rocket. */
+export const FRONTIER_EXTRA: ExtraShapes = { slots: [[1, 7], [3, 8], [4, 0]], shapes: ['star', 'moon', 'rocket'] };
+
+export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly PuzzleRecord[], blocks: number, summit: readonly PuzzleRecord[], extra?: ExtraShapes): PuzzleRecord[] {
   const byId = (a: PuzzleRecord, b: PuzzleRecord) => (a.id < b.id ? -1 : 1);
   const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
   const target = (g: Grade) => median(summit.filter((r) => r.grade === g).map(playDifficulty));
@@ -387,7 +419,9 @@ export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly Puz
   for (let b = 0; b < blocks; b++) for (const [blk, pos] of SHAPED_SLOTS) if (b % perPlanet === blk) shapedSlots.push({ block: b, pos, grade: SUMMIT_GRADES[pos] });
   const newSlots: { block: number; pos: number; grade: Grade }[] = [];
   for (let b = 0; b < blocks; b++) for (const [blk, pos] of NEW_SHAPE_SLOTS) if (b % perPlanet === blk) newSlots.push({ block: b, pos, grade: SUMMIT_GRADES[pos] });
-  const allShaped = [...shapedSlots, ...newSlots];
+  const extraSlots: { block: number; pos: number; grade: Grade }[] = [];
+  if (extra) for (let b = 0; b < blocks; b++) for (const [blk, pos] of extra.slots) if (b % perPlanet === blk) extraSlots.push({ block: b, pos, grade: SUMMIT_GRADES[pos] });
+  const allShaped = [...shapedSlots, ...newSlots, ...extraSlots];
   const isShaped = (b: number, pos: number) => allShaped.some((x) => x.block === b && x.pos === pos);
   /** Square boards of grade g that block b needs. */
   const need = (b: number, g: Grade) => SUMMIT_GRADES.filter((x, pos) => x === g && !isShaped(b, pos)).length;
@@ -457,6 +491,17 @@ export function orderPlateau(pool: readonly PuzzleRecord[], shaped: readonly Puz
     taken.add(r.id);
     shapedFor.set(`${slot.block}:${slot.pos}`, r);
   });
+  extraSlots.forEach((slot, i) => {
+    const k = extra!.slots.length;
+    const planet = Math.floor(slot.block / perPlanet);
+    const shape = extra!.shapes[((i % k) + planet) % extra!.shapes.length];
+    const t = target(slot.grade);
+    const r = big.filter((x) => !taken.has(x.id) && x.grade === slot.grade && shapeOf(parseColorArt(x.art)) === shape)
+      .sort((a, b) => Math.abs(playDifficulty(a) - t) - Math.abs(playDifficulty(b) - t) || byId(a, b))[0];
+    if (!r) throw new Error(`plateau: no ${shape} board of grade ${slot.grade} left`);
+    taken.add(r.id);
+    shapedFor.set(`${slot.block}:${slot.pos}`, r);
+  });
   const result: PuzzleRecord[] = [];
   for (let b = 0; b < blocks; b++) {
     const boss = bosses[b];
@@ -518,16 +563,25 @@ export function shapeEarly(ordered: PuzzleRecord[], packLen: number, earlyPool: 
   return out;
 }
 
-export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], deepPool: readonly PuzzleRecord[] = [], total = 200, summitPool: readonly PuzzleRecord[] = [], plateauPool: readonly PuzzleRecord[] = [], shapedPool: readonly PuzzleRecord[] = [], earlyPool: readonly PuzzleRecord[] = []): CampaignLevel[] {
+/** The frontier's pools (levels 601–1000): square boards and shaped boards. */
+export interface FrontierPools { squares: readonly PuzzleRecord[]; shaped: readonly PuzzleRecord[] }
+
+/** Positions tried in turn for a block's challenge level: Easy and Medium boards first, never the boss. */
+const CHALLENGE_POS = [3, 5, 2, 7, 0, 8];
+
+export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRecord[], deepPool: readonly PuzzleRecord[] = [], total = 200, summitPool: readonly PuzzleRecord[] = [], plateauPool: readonly PuzzleRecord[] = [], shapedPool: readonly PuzzleRecord[] = [], earlyPool: readonly PuzzleRecord[] = [], frontier?: FrontierPools): CampaignLevel[] {
   const climb = orderRecords(records).slice(0, CLIMB_LEVELS - pack.length);
   const deepBlocks = Math.max(0, Math.min(total, SUMMIT_FIRST - 1) - CLIMB_LEVELS) / BLOCK;
   const summitBlocks = Math.max(0, Math.min(total, PLATEAU_FIRST - 1) - (SUMMIT_FIRST - 1)) / BLOCK;
-  const plateauBlocks = Math.max(0, total - (PLATEAU_FIRST - 1)) / BLOCK;
+  const plateauBlocks = Math.max(0, Math.min(total, FRONTIER_FIRST - 1) - (PLATEAU_FIRST - 1)) / BLOCK;
+  const frontierBlocks = Math.max(0, total - (FRONTIER_FIRST - 1)) / BLOCK;
+  if (frontierBlocks > 0 && !frontier) throw new Error('levels past 600 need the frontier pools');
   const squares = [
     ...climb,
     ...(deepBlocks > 0 ? orderDeep(deepPool, deepBlocks) : []),
     ...(summitBlocks > 0 ? orderSummit(summitPool, summitBlocks) : []),
     ...(plateauBlocks > 0 ? orderPlateau(plateauPool, shapedPool, plateauBlocks, summitPool) : []),
+    ...(frontierBlocks > 0 ? orderPlateau(frontier!.squares, frontier!.shaped, frontierBlocks, summitPool, FRONTIER_EXTRA) : []),
   ];
   const ordered = earlyPool.length ? shapeEarly(squares, pack.length, earlyPool, Math.min(total, PLATEAU_FIRST - 1), shapedPool) : squares;
   // Unique names from the word lists, in a fixed shuffled order.
@@ -542,9 +596,15 @@ export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRe
     const number = pack.length + i + 1;
     const boss = (i + 1) % BLOCK === 0;
     if (number < PLATEAU_FIRST) out.push(toLevel(r, number, names[i], boss, boss ? bosses++ : 0));
-    else out.push(toLevel(r, number, plateauName(number, taken), boss, 0, boss ? PLATEAU_BOSS_NOTES[(number / BLOCK) % PLATEAU_BOSS_NOTES.length] : undefined));
+    else out.push(toLevel(r, number, plateauName(number, taken), boss, 0, boss ? (number === total && number >= FRONTIER_FIRST ? FINAL_NOTE : PLATEAU_BOSS_NOTES[(number / BLOCK) % PLATEAU_BOSS_NOTES.length]) : undefined));
     if (number < PLATEAU_FIRST) taken.add(out[out.length - 1].name);
   });
+  // Challenge levels from 601: one square board per block, "No wrong marks" and "Crosses first" taking turns.
+  for (let first = FRONTIER_FIRST; first + BLOCK - 1 <= out.length; first += BLOCK) {
+    const block = (first - FRONTIER_FIRST) / BLOCK;
+    const pos = CHALLENGE_POS.find((p) => shapeOf(out[first - 1 + p].colors) === 'square');
+    if (pos !== undefined) out[first - 1 + pos].challenge = block % 2 ? 'crosses' : 'clean';
+  }
   return out;
 }
 
@@ -560,4 +620,11 @@ export const SUMMIT = (compactSummit as { puzzles: PuzzleRecord[] }).puzzles;
 export const PLATEAU = (compactPlateau as { puzzles: PuzzleRecord[] }).puzzles;
 /** Shaped boards for levels 101–600 (cross, ring, diamond, heart, alien face). */
 export const SHAPED = (compactShaped as { puzzles: PuzzleRecord[] }).puzzles;
-export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, DEEP, 600, SUMMIT, PLATEAU, SHAPED, EARLY);
+/** The frontier (levels 601–1000): square boards, and shaped boards including the star, moon and rocket. */
+export const FRONTIER: FrontierPools = {
+  squares: (compactFrontier as { puzzles: PuzzleRecord[] }).puzzles,
+  shaped: (compactFrontierShaped as { puzzles: PuzzleRecord[] }).puzzles,
+};
+/** How many levels the game has. */
+export const TOTAL_LEVELS = 1000;
+export const CAMPAIGN: CampaignLevel[] = buildCampaign(LEVELS, SAMPLE, DEEP, TOTAL_LEVELS, SUMMIT, PLATEAU, SHAPED, EARLY, FRONTIER);

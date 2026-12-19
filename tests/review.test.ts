@@ -5,19 +5,26 @@ const mem = () => { const m = new Map<string, string>(); return { getItem: (k: s
 const boss = { boss: true, streak: 1, misses: 0, hints: 0 };
 
 describe('rating prompt', () => {
-  it('waits for three days of play and level 20, then asks at a boss clear with no misses', () => {
+  it('waits for two days of play and level 15, then asks at a happy moment', () => {
     const s = mem(); const r = new ReviewPolicy(s);
-    r.open(100); r.open(100); r.open(101);
-    expect(r.shouldAsk(101, 40, boss)).toBe(false);
-    r.open(102);
-    expect(r.shouldAsk(102, 19, boss)).toBe(false);
-    expect(r.shouldAsk(102, 40, { ...boss, misses: 1 })).toBe(false);
-    expect(r.shouldAsk(102, 40, { boss: false, streak: 4, misses: 0, hints: 0 })).toBe(false);
-    expect(r.shouldAsk(102, 40, boss)).toBe(true);
+    r.open(100); r.open(100);
+    expect(r.shouldAsk(100, 40, boss)).toBe(false);
+    r.open(101);
+    expect(r.shouldAsk(101, 14, boss)).toBe(false);
+    expect(r.shouldAsk(101, 40, { ...boss, misses: 2 })).toBe(false);
+    expect(r.shouldAsk(101, 40, { boss: false, streak: 4, misses: 0, hints: 0 })).toBe(false);
+    expect(r.shouldAsk(101, 40, { boss: false, streak: 3, misses: 1, hints: 0 })).toBe(false);
+    expect(r.shouldAsk(101, 40, { ...boss, misses: 1 })).toBe(true);
     // Remembered across launches; then a long gap before the next ask.
     const again = new ReviewPolicy(s);
-    expect(again.shouldAsk(102 + REVIEW_GAP_DAYS - 1, 60, boss)).toBe(false);
-    expect(again.shouldAsk(102 + REVIEW_GAP_DAYS, 60, { boss: false, streak: 10, misses: 0, hints: 2 })).toBe(true);
+    expect(again.shouldAsk(101 + REVIEW_GAP_DAYS - 1, 60, boss)).toBe(false);
+    expect(again.shouldAsk(101 + REVIEW_GAP_DAYS, 60, { boss: false, streak: 6, misses: 0, hints: 2 })).toBe(true);
+  });
+
+  it('asks when a planet is finished, even with misses', () => {
+    const r = new ReviewPolicy(mem());
+    r.open(1); r.open(2);
+    expect(r.shouldAsk(2, 50, { boss: true, streak: 1, misses: 2, hints: 0, planetDone: true })).toBe(true);
   });
 
   it('asks at most three times ever', () => {

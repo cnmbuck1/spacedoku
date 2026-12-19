@@ -65,6 +65,44 @@ async function trimCmd() {
   write(pools);
 }
 
+// Levels 601–1000 (Chris, 2026-12-19), the frontier: fresh compact boards in their own two pools.
+//   Raw pools (2026-12-19): `npm run catalog -- generate --compact --grade-share 1 --exclude <every catalog>` with
+//   --counts 8:9999 --tries 2500 --seed 6100000, 9:9999 --tries 2500 --seed 6000000, 10:9999 --tries 1300 at seeds
+//   6200000 and 6300000, and each of the eight shapes at 9:9999 --tries 1500 --seed 7000000 (--shape star, moon, ...).
+//   4. npm run compact -- frontier /tmp/gen/f*.json -- /tmp/gen/s9-*.json   (merge, de-duplicate, write full pools)
+//   5. npm run compact -- trim-frontier                                    (a fresh run: keep only what 601–1000 use)
+const FRONTIER_NAMES = ['compact-frontier', 'compact-frontier-shaped'];
+const writeNamed = (names: string[], pools: PuzzleRecord[][]) => pools.forEach((xs, i) => {
+  writeFileSync(file(names[i]), `${JSON.stringify({ version: 1, generated: new Date().toISOString().slice(0, 10), puzzles: [...xs].sort(byScore) }, null, 0).replace(/\{"id"/g, '\n{"id"')}\n`);
+  console.log(`wrote ${xs.length} boards to ${file(names[i])}`);
+});
+
+function frontierCmd() {
+  const files = args.slice(1);
+  const at = files.indexOf('--');
+  // Never repeat a board from levels 1–600, the Daily or the weekend set.
+  const seen = new Set<string>();
+  for (const name of [...NAMES, 'sample', 'early', 'daily', 'weekend']) for (const r of read([file(name)])) seen.add(canonicalKey(parseColorArt(r.art)));
+  const dedupe = (xs: PuzzleRecord[]) => xs.filter((r) => { const k = canonicalKey(parseColorArt(r.art)); if (seen.has(k)) return false; seen.add(k); return true; });
+  const squares = dedupe(read(at < 0 ? files : files.slice(0, at))).filter((r) => r.n >= 8 && r.grade >= 2);
+  const shaped = dedupe(read(at < 0 ? [] : files.slice(at + 1))).filter((r) => r.n >= 8 && r.grade >= 2);
+  writeNamed(FRONTIER_NAMES, [squares, shaped]);
+}
+
+async function trimFrontierCmd() {
+  const { EARLY, SAMPLE, DEEP, SUMMIT, PLATEAU, SHAPED, TOTAL_LEVELS, FRONTIER_FIRST, buildCampaign } = await import('../src/puzzle/campaign');
+  const { LEVELS } = await import('../src/puzzle/boards');
+  let pools = FRONTIER_NAMES.map((n) => read([file(n)]));
+  const build = (p: PuzzleRecord[][]) => buildCampaign(LEVELS, SAMPLE, DEEP, TOTAL_LEVELS, SUMMIT, PLATEAU, SHAPED, EARLY, { squares: p[0], shaped: p[1] }).slice(FRONTIER_FIRST - 1).map((l) => l.id);
+  const ids = build(pools);
+  const used = new Set(ids);
+  pools = pools.map((xs) => xs.filter((r) => used.has(r.id)));
+  if (build(pools).join() !== ids.join()) throw new Error('trimmed frontier pools do not reproduce levels 601–1000');
+  writeNamed(FRONTIER_NAMES, pools);
+}
+
 if (args[0] === 'split') splitCmd();
 else if (args[0] === 'trim') await trimCmd();
-else { console.log('usage: compact split <squares...> -- <shaped...> | compact trim'); process.exit(2); }
+else if (args[0] === 'frontier') frontierCmd();
+else if (args[0] === 'trim-frontier') await trimFrontierCmd();
+else { console.log('usage: compact split <squares...> -- <shaped...> | compact trim | compact frontier <squares...> -- <shaped...> | compact trim-frontier'); process.exit(2); }
