@@ -9,7 +9,7 @@ import { colorArt, colorsOf, parseColorArt, shapeOf } from '../src/puzzle/rules'
 
 const sample = JSON.parse(readFileSync('src/puzzle/catalog/sample.json', 'utf8')) as { puzzles: PuzzleRecord[] };
 const load = (name: string) => (JSON.parse(readFileSync(`src/puzzle/catalog/${name}.json`, 'utf8')) as { puzzles: PuzzleRecord[] }).puzzles;
-const compact = ['compact-deep', 'compact-summit', 'compact-plateau', 'compact-shaped'].flatMap(load);
+const compact = ['compact-deep', 'compact-summit', 'compact-plateau', 'compact-shaped', 'compact-frontier', 'compact-frontier-shaped'].flatMap(load);
 
 describe('duplicates', () => {
   const grid = LEVELS[0].colors;
@@ -95,11 +95,11 @@ describe('sample catalog', () => {
   }, 120000);
 });
 
-describe('compact catalogs (levels 101–600)', () => {
+describe('compact catalogs (levels 101–1000)', () => {
   it('pass every check, use the 10-color palette on 10×10, and repeat nothing already in the game', () => {
     const pack = LEVELS.map((l) => makeRecord(l.colors, null)!);
     const { errors, bySize } = validateCatalog([...pack, ...sample.puzzles, ...load('early'), ...compact]);
     expect(errors).toEqual([]);
     expect(bySize[10].count).toBeGreaterThanOrEqual(40);
-  }, 240000);
+  }, 480000);
 });

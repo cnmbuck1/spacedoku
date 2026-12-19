@@ -217,16 +217,20 @@ describe('replay stars', () => {
 });
 
 describe('planets', () => {
-  it('twelve planets of fifty levels cover all 600 levels', () => {
-    expect(PLANETS).toHaveLength(12);
-    expect(PLANETS.length * LEVELS_PER_PLANET).toBe(600);
-    expect(new Set(PLANETS.map((p) => p.name)).size).toBe(12);
+  it('twenty planets of fifty levels cover all 1000 levels', () => {
+    expect(PLANETS).toHaveLength(20);
+    expect(PLANETS.length * LEVELS_PER_PLANET).toBe(1000);
+    expect(new Set(PLANETS.map((p) => p.name)).size).toBe(20);
+    expect(new Set(PLANETS.map((p) => p.scene.motif)).size).toBe(20);
     expect(planetForLevel(1)).toBe(0);
     expect(planetForLevel(50)).toBe(0);
     expect(planetForLevel(51)).toBe(1);
     expect(planetForLevel(301)).toBe(6);
     expect(planetForLevel(600)).toBe(11);
+    expect(planetForLevel(601)).toBe(12);
+    expect(planetForLevel(1000)).toBe(19);
     expect(planetRange(6)).toEqual({ first: 301, last: 350 });
+    expect(planetRange(19)).toEqual({ first: 951, last: 1000 });
   });
 
   it('shows each arrival card once, never for the first planet, and also for the planet a player is already on', () => {

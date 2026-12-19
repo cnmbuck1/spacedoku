@@ -5,7 +5,7 @@
 import type { Level } from '../puzzle/boards';
 import type { PuzzleRecord } from '../puzzle/catalog';
 import { dayDate } from '../puzzle/daily';
-import { SHAPES, parseColorArt, shapeOf } from '../puzzle/rules';
+import { CLASSIC_SHAPES as SHAPES, parseColorArt, shapeOf } from '../puzzle/rules';
 import type { Twist } from './state';
 import { VISITORS } from './collection';
 import weekend from '../puzzle/catalog/weekend.json';

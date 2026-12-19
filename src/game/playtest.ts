@@ -54,6 +54,9 @@ export type PlaytestEvent =
   | { type: 'wrong-mark'; board: string; cell: number; misses: number; twist: string }
   | { type: 'crosses-done'; board: string; ms: number }
   | { type: 'twist-intro'; board: string; twist: string }
+  | { type: 'challenge-skip'; board: string }
+  | { type: 'campaign-complete'; level: number }
+  | { type: 'planet-complete'; planet: number }
   | { type: 'planet-arrive'; planet: number; level: number }
   | { type: 'weekend-open'; sat: number; done: number }
   | { type: 'weekend-start'; sat: number; slot: number; board: string }

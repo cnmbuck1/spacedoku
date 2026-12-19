@@ -7,7 +7,7 @@ import type { AlienLook } from '../render/crystal';
 
 export interface Species { name: string; blurb: string; look?: AlienLook }
 
-/** Sixty species, one per block of ten levels (600 levels). Species 0, Blip, is the original alien. */
+/** A hundred species, one per block of ten levels (1000 levels). Species 0, Blip, is the original alien. */
 export const SPECIES: Species[] = [
   { name: 'Blip', blurb: 'The first alien anyone found. Curious, friendly, always waving.' },
   { name: 'Zuzu', blurb: 'Two eyes, twice the curiosity.', look: { body: ['#E4F2FF', '#8FC4FF', '#3F72B8'], eyes: 2, antenna: 'bobble', tip: '#FFE48A' } },
@@ -78,6 +78,56 @@ export const SPECIES: Species[] = [
   { name: 'Comet', blurb: 'Always in a hurry, always smiling.', look: { body: ['#E4FFFF', '#7DF0FF', '#2A8EA6'], eyes: 2, antenna: 'feelers', tip: '#FFFFFF', stripes: true, mouth: 'tongue' } },
   { name: 'Radiant', blurb: 'Wears a crown of light and a crystal heart.', look: { body: ['#FFF0FA', '#FFB8E6', '#A8488A'], eyes: 3, antenna: 'crest', tip: '#FFE48A', gem: '#FFFFFF', ears: true } },
   { name: 'Infinity', blurb: 'The last alien on the map. Or is it?', look: { body: ['#FFFFFF', '#E6E0FF', '#6A5AD0'], eyes: 3, antenna: 'trio', tip: '#FFE48A', gem: '#7DF0FF', stripes: true, ears: true, blush: 'rgba(200,180,255,0.5)' } },
+  // Levels 601–1000 (Chris 2026-12-19): forty more, five per new planet, with new head-tops (crystal shards,
+  // propeller, flame, bunny ears, mushroom cap), four eyes, goggles, hair tufts, buck teeth and a glow.
+  // Planet Tidelock, 601–650: the rain ocean.
+  { name: 'Puddle', blurb: 'Jumps in every puddle. Every single one.', look: { body: ['#E0F4FF', '#7CC4F2', '#2B6FA8'], eyes: 2, antenna: 'bunny', tip: '#BDE8FF', mouth: 'teeth', freckles: true } },
+  { name: 'Drizzle', blurb: 'Carries its own little rain cloud.', look: { body: ['#EEF3FA', '#AFC2D9', '#58708F'], eyes: 4, antenna: 'single', tip: '#7DD8FF', wide: 1.12 } },
+  { name: 'Snorkel', blurb: 'Never takes its goggles off, even to sleep.', look: { body: ['#E4FFF4', '#6FE0B6', '#22876A'], eyes: 2, antenna: 'propeller', tip: '#FFD36B', visor: '#7DD8FF' } },
+  { name: 'Barnacle', blurb: 'Sticks to crystals and refuses to let go.', look: { body: ['#F3EEE6', '#BFAF98', '#6E5F4A'], eyes: 1, antenna: 'shards', tip: '#E8F7FF', spots: true, wide: 1.2 } },
+  { name: 'Monsoon', blurb: 'Loud, wet and very happy to see you.', look: { body: ['#E2E8FF', '#7F95F0', '#30409E'], eyes: 3, antenna: 'feelers', tip: '#BDF7FF', tuft: '#BDF7FF', mouth: 'tongue' } },
+  // Planet Prismara, 651–700: the glass world.
+  { name: 'Facet', blurb: 'Has more sides than you can count.', look: { body: ['#FFFFFF', '#CFF6FF', '#5AA6C2'], eyes: 2, antenna: 'shards', tip: '#FFB8F0', gem: '#FFFFFF' } },
+  { name: 'Spectra', blurb: 'Glows a new color every time it giggles.', look: { body: ['#FFF0FA', '#FFB3E0', '#9E4A8E'], eyes: 4, antenna: 'star', tip: '#9FF3FF', glow: 'rgba(255,180,230,0.45)' } },
+  { name: 'Lens', blurb: 'Sees everything twice as big.', look: { body: ['#F2F7FF', '#B8CCF5', '#4E64A8'], eyes: 1, antenna: 'none', visor: '#FFE48A', ears: true } },
+  { name: 'Bauble', blurb: 'Round, shiny and easy to roll.', look: { body: ['#FFFBE6', '#FFE38A', '#B8902A'], eyes: 2, antenna: 'halo', tip: '#9FF3FF', wide: 1.28, mouth: 'teeth' } },
+  { name: 'Glaze', blurb: 'So clear you can almost see through it.', look: { body: ['#F0FFFC', '#A8F0E2', '#3F9E8C'], eyes: 3, antenna: 'propeller', tip: '#FF9CC8', stripes: true } },
+  // Planet Cindera, 701–750: the volcano world.
+  { name: 'Magma', blurb: 'Warm hugs. Very warm. Maybe too warm.', look: { body: ['#FFE2D6', '#FF7A4F', '#A8321A'], eyes: 2, antenna: 'flame', tip: '#FFB03B', glow: 'rgba(255,120,60,0.45)', mouth: 'fang' } },
+  { name: 'Cinder', blurb: 'Small, sooty and always smiling.', look: { body: ['#C9C4C2', '#6F6866', '#2E2A29'], eyes: 2, antenna: 'flame', tip: '#FF6A4A', freckles: true, blush: 'rgba(255,120,80,0.55)' } },
+  { name: 'Basalt', blurb: 'Made of cooled lava and good manners.', look: { body: ['#D6D2E0', '#7E7896', '#3A3550'], eyes: 1, antenna: 'shards', tip: '#FF8A4A', wide: 1.24, stripes: true } },
+  { name: 'Sizzle', blurb: 'Pops like popcorn when it is excited.', look: { body: ['#FFF3D6', '#FFC45C', '#B8741E'], eyes: 4, antenna: 'bobble', tip: '#FF6A4A', mouth: 'tongue', tuft: '#FF6A4A' } },
+  { name: 'Ignis', blurb: 'Keeps the volcano lit at night.', look: { body: ['#FFE6E0', '#FF5E5E', '#9E2030'], eyes: 3, antenna: 'horns', tip: '#FFE48A', gem: '#FFB03B', visor: '#FFB03B' } },
+  // Planet Gloomhollow, 751–800: the glowing caves.
+  { name: 'Spore', blurb: 'Leaves a trail of tiny lights.', look: { body: ['#E6FFF0', '#7DE6A8', '#2A8A58'], eyes: 2, antenna: 'mushroom', tip: '#B48CFF', glow: 'rgba(125,255,178,0.4)' } },
+  { name: 'Gloom', blurb: 'Not sad. Just likes the dark.', look: { body: ['#B8B8D6', '#5C5C8A', '#272744'], eyes: 4, antenna: 'feelers', tip: '#7DFFB2', glow: 'rgba(125,255,178,0.35)' } },
+  { name: 'Morel', blurb: 'Wrinkly, wise and a little bit squishy.', look: { body: ['#F4ECDF', '#C7A982', '#6E5434'], eyes: 2, antenna: 'mushroom', tip: '#FF8F6B', wide: 1.2, freckles: true } },
+  { name: 'Echo', blurb: 'Repeats whatever you say. Whatever you say.', look: { body: ['#E6F2FF', '#9EC0EA', '#3E6AA0'], eyes: 1, antenna: 'bunny', tip: '#7DFFB2', ears: true } },
+  { name: 'Lantern', blurb: 'Lights the way for lost explorers.', look: { body: ['#FFFCE0', '#FFEF8A', '#B8A22A'], eyes: 2, antenna: 'single', tip: '#7DFFB2', glow: 'rgba(255,239,138,0.5)', mouth: 'teeth' } },
+  // Planet Vega Station, 801–850: the space station.
+  { name: 'Bolt', blurb: 'Fixes anything with a wink and a wrench.', look: { body: ['#ECF0F6', '#AEB9C9', '#55627A'], eyes: 2, antenna: 'propeller', tip: '#FFB03B', visor: '#7DA8FF', mouth: 'teeth' } },
+  { name: 'Rivet', blurb: 'Holds the whole station together. Probably.', look: { body: ['#F6EADC', '#D9A46B', '#8A5524'], eyes: 1, antenna: 'single', tip: '#7DF0FF', spots: true, ears: true } },
+  { name: 'Glitch', blurb: 'Blinks in tiny squares.', look: { body: ['#E6FFE8', '#7DF08A', '#2A8A3A'], eyes: 4, antenna: 'stalks', tip: '#FFFFFF', stripes: true } },
+  { name: 'Radar', blurb: 'Always listening for the next comet.', look: { body: ['#E8EEFF', '#8FA6FF', '#3446B0'], eyes: 3, antenna: 'halo', tip: '#FFE48A', ears: true, mouth: 'fang' } },
+  { name: 'Astro', blurb: 'Wears its helmet visor down for style.', look: { body: ['#FFFFFF', '#DDE4F0', '#6E7C99'], eyes: 2, antenna: 'bobble', tip: '#FF6A4A', visor: '#FFB03B', tuft: '#FF6A4A' } },
+  // Planet Bloomara, 851–900: the garden planet.
+  { name: 'Blossom', blurb: 'Smells like spring in every season.', look: { body: ['#FFEEF6', '#FF9FCB', '#B04A80'], eyes: 2, antenna: 'leaf', tip: '#8AF0A6', tuft: '#FFFFFF', blush: 'rgba(255,120,170,0.55)' } },
+  { name: 'Clover', blurb: 'Lucky, and it knows it.', look: { body: ['#ECFFE6', '#8FE08A', '#3A8A34'], eyes: 4, antenna: 'leaf', tip: '#FFE48A', freckles: true } },
+  { name: 'Buzzy', blurb: 'Visits every flower twice to be sure.', look: { body: ['#FFF9D6', '#FFD84A', '#9E7A12'], eyes: 2, antenna: 'feelers', tip: '#2E2A29', stripes: true, visor: '#7DD8FF' } },
+  { name: 'Tulip', blurb: 'Opens up once it trusts you.', look: { body: ['#FFE8E4', '#FF8F80', '#B04436'], eyes: 1, antenna: 'bunny', tip: '#FFE0E8', mouth: 'teeth' } },
+  { name: 'Bramblebee', blurb: 'Half flower, half bee, all heart.', look: { body: ['#F6EDFF', '#C9A2F0', '#6A3EA0'], eyes: 3, antenna: 'mushroom', tip: '#FFD84A', wide: 1.16, mouth: 'tongue' } },
+  // Planet Voidreach, 901–950: the quiet dark.
+  { name: 'Hush', blurb: 'Speaks only in whispers.', look: { body: ['#B9B0D6', '#5E5290', '#251C48'], eyes: 2, antenna: 'halo', tip: '#D9C7FF', glow: 'rgba(180,140,255,0.4)' } },
+  { name: 'Eclipse', blurb: 'Half light, half shadow, all mystery.', look: { body: ['#E6E0F0', '#2E2A3E', '#0E0C18'], eyes: 1, antenna: 'star', tip: '#FFE48A', gem: '#FFE48A', blush: 'rgba(255,200,120,0.4)' } },
+  { name: 'Nebby', blurb: 'Curled up in a pocket of stardust.', look: { body: ['#FFE6F6', '#E39BF5', '#7A3AA6'], eyes: 4, antenna: 'curl', tip: '#7DF0FF', tuft: '#7DF0FF', freckles: true } },
+  { name: 'Gravity', blurb: 'Everything falls toward it. Gently.', look: { body: ['#DCD6F5', '#7C6FD0', '#2E2470'], eyes: 3, antenna: 'shards', tip: '#B48CFF', wide: 1.26, glow: 'rgba(180,140,255,0.35)' } },
+  { name: 'Wormhole', blurb: 'Shows up where you least expect it.', look: { body: ['#E6FFFB', '#5FE3D0', '#1E7A70'], eyes: 2, antenna: 'propeller', tip: '#B48CFF', visor: '#B48CFF', stripes: true } },
+  // Planet Crystara, 951–1000: the crystal homeworld.
+  { name: 'Geode', blurb: 'Plain outside. Dazzling inside.', look: { body: ['#F0EBE6', '#B5A79A', '#5E5045'], eyes: 2, antenna: 'shards', tip: '#C9A2F0', gem: '#C9A2F0', freckles: true } },
+  { name: 'Quartz', blurb: 'Clear as a bell and twice as bright.', look: { body: ['#FFFFFF', '#E6F6FF', '#7AA6C8'], eyes: 4, antenna: 'shards', tip: '#FFFFFF', glow: 'rgba(200,240,255,0.5)' } },
+  { name: 'Amethyst', blurb: 'Royal purple from antenna to toes.', look: { body: ['#F4E6FF', '#B98AF0', '#5A2EA0'], eyes: 2, antenna: 'flame', tip: '#E6C8FF', ears: true, gem: '#FFFFFF' } },
+  { name: 'Elder', blurb: 'The oldest alien of all. Tells the best stories.', look: { body: ['#F6F2E6', '#D8CFAE', '#7A6E48'], eyes: 3, antenna: 'mushroom', tip: '#7DF0FF', tuft: '#FFFFFF', wide: 1.22, mouth: 'teeth' } },
+  { name: 'Crystalien', blurb: 'The first crystal alien. You found them all.', look: { body: ['#E8FDFF', '#7DF0FF', '#2A6FA8'], eyes: 2, antenna: 'shards', tip: '#FFE48A', gem: '#FFE48A', glow: 'rgba(125,240,255,0.5)', ears: true, blush: 'rgba(255,170,210,0.5)' } },
 ];
 
 // ---- Shiny variants (Chris, 2026-12-13): now and then a found alien is a rare shiny one. ----

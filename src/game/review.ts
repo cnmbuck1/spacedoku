@@ -6,14 +6,18 @@ interface Storage { getItem(k: string): string | null; setItem(k: string, v: str
 export const REVIEW_KEY = 'crystalien.review.v1';
 
 /** Played on at least this many different days, and reached this level, before the first ask. */
-export const REVIEW_MIN_DAYS = 3;
-export const REVIEW_MIN_LEVEL = 20;
+// Looser since 2026-12-19 (growth: more chances to ask happy players): 2 days and level 15, was 3 and 20.
+export const REVIEW_MIN_DAYS = 2;
+export const REVIEW_MIN_LEVEL = 15;
 /** Days between asks, and asks at most ever from our side (iOS caps it at 3 a year too). */
 export const REVIEW_GAP_DAYS = 60;
 export const REVIEW_MAX_ASKS = 3;
 
-/** A happy moment: a boss cleared or a win-streak milestone (5, 10, 15...), with no misses on the board. */
-export interface ReviewMoment { boss: boolean; streak: number; misses: number; hints: number }
+/**
+ * A happy moment: a boss cleared with at most one miss, a planet finished, or a clean board on a win streak of 3, 6,
+ * 9... (since 2026-12-19; it was a flawless boss or a streak of 5, 10...).
+ */
+export interface ReviewMoment { boss: boolean; streak: number; misses: number; hints: number; planetDone?: boolean }
 
 export class ReviewPolicy {
   private days = 0;
@@ -39,7 +43,7 @@ export class ReviewPolicy {
     if (this.asked.length >= REVIEW_MAX_ASKS) return false;
     const last = this.asked[this.asked.length - 1];
     if (last !== undefined && today - last < REVIEW_GAP_DAYS) return false;
-    const happy = m.misses === 0 && (m.boss || (m.streak >= 5 && m.streak % 5 === 0));
+    const happy = !!m.planetDone || (m.boss && m.misses <= 1) || (m.misses === 0 && m.streak >= 3 && m.streak % 3 === 0);
     if (!happy) return false;
     this.asked.push(today);
     this.save();
