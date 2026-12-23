@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { lessonStep } from '../src/game/lesson';
 import { PuzzleState } from '../src/game/state';
 import { LEVELS } from '../src/puzzle/boards';
+import { CAMPAIGN } from '../src/puzzle/campaign';
 
 const cell = (n: number, r: number, c: number) => (r - 1) * n + (c - 1);
 
@@ -42,15 +43,31 @@ describe('empty-group cue', () => {
     expect(s.emptyGroups()).toEqual([]);
   });
 
-  it('counts crystals ruled out by a found alien (its lines and neighbours) and by misses', () => {
+  it('waits for crystals a found alien rules out to be crossed out, and counts misses', () => {
     const s = new PuzzleState(lv, () => 0);
-    s.reveal(at(1, 3)); // Red alien: row 1, column 3 and the neighbours (2,2), (2,3), (2,4) are taken
-    // Column 2: row 1 taken (row), row 2 taken (touches). Cross out rows 3 and 4; row 5 is a miss? No: Magenta's
-    // alien is at row 5, column 2. Use a miss at row 6, column 2 and marks on rows 3-5 (a wrong mark at row 5).
-    for (const r of [3, 4, 5]) s.toggleMark(at(r, 2));
-    expect(s.emptyGroups()).toEqual([]);
+    s.reveal(at(1, 3)); // Red alien: rules out (1,2) by its row and (2,2) by touch, but neither has an X yet
+    for (const r of [3, 4, 5]) s.toggleMark(at(r, 2)); // (5,2) is Magenta's alien, so that X is wrong
     s.reveal(at(6, 2)); // a miss (Yellow's alien is at row 6, column 4)
+    expect(s.emptyGroups()).toEqual([]);
+    s.toggleMark(at(1, 2));
+    expect(s.emptyGroups()).toEqual([]);
+    s.toggleMark(at(2, 2));
     expect(s.emptyGroups()).toContainEqual({ type: 'col', index: 1 });
+  });
+
+  it('does not flag a row whose only unmarked crystals are a found color (level 640, row 2)', () => {
+    const lv640 = CAMPAIGN[639];
+    const { n, colors } = lv640;
+    const s = new PuzzleState(lv640, () => 0);
+    const green = colors[cell(n, 2, 4)];
+    s.reveal(lv640.creatures.find((c) => colors[c] === green)!);
+    const row2 = Array.from({ length: n }, (_, k) => n + k);
+    const greens = row2.filter((c) => colors[c] === green);
+    expect(greens).toEqual([cell(n, 2, 4), cell(n, 2, 5)]);
+    for (const c of row2) if (colors[c] !== green) s.toggleMark(c);
+    expect(s.emptyGroups()).not.toContainEqual({ type: 'row', index: 1 });
+    for (const c of greens) s.toggleMark(c);
+    expect(s.emptyGroups()).toContainEqual({ type: 'row', index: 1 });
   });
 
   it('never flags a solved group, and a correct solve never raises a warning', () => {

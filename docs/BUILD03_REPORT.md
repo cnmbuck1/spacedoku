@@ -89,8 +89,8 @@ The cue is computed from what the player can see (`PuzzleState.emptyGroups`). A 
 when all of these are true:
 
 - No alien has been found in it.
-- Every one of its crystals is ruled out. A crystal is ruled out if it is crossed out, a confirmed miss, or shares
-  a row, column or color with a found alien, or touches one.
+- Every one of its crystals is crossed out or a confirmed miss. (Revised 2026-12-23: a crystal that only a found
+  alien rules out no longer counts, because flagging it gave that deduction away.)
 
 The cue is a dashed amber outline that fades in, plus a line under the board such as "No candidates left in row
 4. Check your marks." It clears as soon as a candidate comes back.

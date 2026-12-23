@@ -1,7 +1,7 @@
 // Spacedoku puzzle state: marks, reveals, the two counters, the undo stack and the playtest record for one attempt.
 // The renderer reads this; the gesture layer calls into it. It has no DOM or canvas code, so it is unit tested.
 
-import { VOID, colOf, colorsOf, neighbours8, rowOf } from '../puzzle/rules';
+import { VOID, colOf, colorsOf, rowOf } from '../puzzle/rules';
 import type { Level } from '../puzzle/boards';
 
 export type RevealResult = 'found' | 'empty' | 'ignored';
@@ -175,19 +175,17 @@ export class PuzzleState {
   get foundColors(): Set<number> { return new Set([...this.found].map((c) => this.board.colors[c])); }
 
   /**
-   * Groups that have no possible alien left on the visible board: a row, column or color with no alien found yet
-   * where every crystal is crossed out, a confirmed miss, shares a row, column or color with a found alien, or touches one.
-   * Uses only what the player can see (never the hidden layout), so it can only fire after a wrong white X.
+   * Groups the player has fully ruled out: a row, column or color with no alien found yet where every crystal is
+   * crossed out or a confirmed miss. A crystal that a found alien rules out still counts as open until the player
+   * crosses it out: flagging the group sooner would give that deduction away (Chris, 2026-12-23).
+   * Never uses the hidden layout, so it can only fire after a wrong white X.
    */
   emptyGroups(): Group[] {
     const { n } = this;
     const colors = this.board.colors;
-    const fr = new Set<number>(), fc = new Set<number>(), fk = new Set<number>();
-    for (const c of this.found) { fr.add(rowOf(c, n)); fc.add(colOf(c, n)); fk.add(colors[c]); }
-    const near = new Set<number>();
-    for (const c of this.found) for (const k of neighbours8(c, n)) near.add(k);
-    const open = (cell: number) => colors[cell] !== VOID && !this.marks[cell] && !this.misses.has(cell) && !this.found.has(cell) && !near.has(cell)
-      && !fr.has(rowOf(cell, n)) && !fc.has(colOf(cell, n)) && !fk.has(colors[cell]);
+    const fr = new Set<number>(), fc = new Set<number>(), fk = this.foundColors;
+    for (const c of this.found) { fr.add(rowOf(c, n)); fc.add(colOf(c, n)); }
+    const open = (cell: number) => colors[cell] !== VOID && !this.marks[cell] && !this.misses.has(cell);
     const out: Group[] = [];
     for (let i = 0; i < n; i++) {
       if (!fr.has(i) && !Array.from({ length: n }, (_, k) => i * n + k).some(open)) out.push({ type: 'row', index: i });
