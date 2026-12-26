@@ -52,7 +52,8 @@ and 3 Hints every 30th. Share Result opens the share sheet with a Wordle-style e
 💡 Hint, 🔮 Reveal). A device date set back more than a day records nothing (`src/game/dailyProgress.ts`). The
 Daily never touches the level win streak or the saved campaign level.
 
-Tap the wordmark five times to open the Playtest sheet (level picker, miss and lesson log, copy as JSON).
+In TestFlight and dev copies, tap the wordmark five times to open the Playtest sheet (level picker, miss and lesson
+log, copy as JSON). App Store copies ignore the taps.
 
 ## Run it
 
