@@ -187,7 +187,8 @@ export class App {
   readonly weekend = new WeekendProgress();
   /** The constructor has finished (the first board loads under the main menu, so no arrival card then). */
   private booted = false;
-  /** TestFlight (or dev) copy: the map opens every planet so testers can jump ahead without moving their save. */
+  /** TestFlight (or dev) copy: the map opens every planet so testers can jump ahead without moving their save, and
+   *  five taps on the wordmark open the Playtest sheet. Always false on App Store installs. */
   private tester = !!import.meta.env.DEV;
   /** Planet on show (its sky, accent and music). */
   private planetIdx = -1;
@@ -398,13 +399,6 @@ export class App {
       navigator.clipboard?.writeText(text).then(() => this.toast('Playtest log copied'), () => this.toast('Copy failed'));
     });
     $('ptClear').addEventListener('click', () => { clearPlaytestLog(); $('ptLog').textContent = summarize(); });
-    const boards = $('ptBoards');
-    LEVELS.forEach((b, i) => {
-      const btn = document.createElement('button');
-      btn.className = 'btn btn-secondary'; btn.innerHTML = `${b.number}${b.boss ? '★' : ''}<small>${b.n}×${b.n}</small>`; btn.setAttribute('aria-label', `Play level ${b.number}, ${b.name}, ${b.n} by ${b.n}`);
-      btn.addEventListener('click', () => { $('playtest').hidden = true; this.load(i); this.closeHome(); });
-      boards.append(btn);
-    });
 
     window.addEventListener('resize', () => this.layout());
     // The board takes whatever height the lesson line leaves; re-fit it whenever that changes.
@@ -2086,14 +2080,30 @@ export class App {
     this.toastTimer = window.setTimeout(() => t.classList.remove('show'), 1400);
   }
 
+  /** Testers only. A level picked in the Playtest sheet counts as reached, so on an App Store copy it would let any
+   *  player skip ahead, unlock aliens and post a false Highest Level to Game Center. */
   private wordmarkTap() {
+    if (!this.tester) return;
     const now = performance.now();
     this.wordTaps = [...this.wordTaps.filter((t) => now - t < 2500), now];
     if (this.wordTaps.length >= 5) {
       this.wordTaps = [];
+      this.fillPlaytestLevels();
       $('ptLog').textContent = summarize();
       $('playtest').hidden = false;
     }
+  }
+
+  /** The Playtest level picker, built the first time a tester opens it. */
+  private fillPlaytestLevels() {
+    const boards = $('ptBoards');
+    if (boards.childElementCount) return;
+    LEVELS.forEach((b, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-secondary'; btn.innerHTML = `${b.number}${b.boss ? '★' : ''}<small>${b.n}×${b.n}</small>`; btn.setAttribute('aria-label', `Play level ${b.number}, ${b.name}, ${b.n} by ${b.n}`);
+      btn.addEventListener('click', () => { $('playtest').hidden = true; this.load(i); this.closeHome(); });
+      boards.append(btn);
+    });
   }
 
   /** Main menu: over the board, which keeps its attempt; Play picks up right where the player left it. */
