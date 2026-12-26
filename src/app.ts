@@ -25,7 +25,7 @@ import { HomeHero } from './ui/homeHero';
 import { drawCrystal } from './render/crystal';
 import { setAnalyticsLevel } from './platform/analytics';
 import { COLLECTION_KEY, Collection, SHINY_CHANCE, SPECIES, VISITORS, shinyLook, speciesForLevel, nextUnlock, unlockedBy, unlockedCount } from './game/collection';
-import { LEVELS_PER_PLANET, PLANETS, PLANETS_KEY, PlanetLog, planetForLevel, planetRange } from './game/planets';
+import { LEVELS_PER_PLANET, PLANETS, calmTheme, PLANETS_KEY, PlanetLog, planetForLevel, planetRange } from './game/planets';
 import { STARS_KEY, StarBook, parMs, starCount } from './game/stars';
 import type { StarResult } from './game/stars';
 import { WEEKEND_KEY, WEEKEND_SLOTS, WeekendProgress, daysToWeekend, visitorFor, weekendLevel, weekendOf, type WeekendLevel } from './game/weekend';
@@ -1015,7 +1015,7 @@ export class App {
     app.style.setProperty('--planet', pl.accent);
     this.view.setAccent(pl.accent);
     this.sky.set(pl);
-    setMusicTheme(pl.music);
+    setMusicTheme(calmTheme(pl.music));
   }
 
   /** The arrival card for the planet of the level on screen, the first time the player lands there. */

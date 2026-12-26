@@ -23,6 +23,30 @@ export interface MusicTheme {
   drone?: boolean;
 }
 
+/**
+ * The calm mix every planet plays through (Chris, 2026-12-26: bells too far forward, wants something more settling).
+ * A chord lasts 10 to 13 seconds, about the pace of a slow breath; the pattern voice and sparkles are slower, lower and
+ * quieter, and the fast shimmer becomes a slow sway over a low, steady hum. Each planet keeps its own chords, voice and percussion.
+ */
+export function calmTheme(t: MusicTheme): MusicTheme {
+  const ringing = t.arp && (t.arp.voice === 'bell' || t.arp.voice === 'glass');
+  return {
+    ...t,
+    bar: Math.min(13, Math.max(10, t.bar + 1.5)),
+    sparkle: t.sparkle - 12,
+    sparkleGap: t.sparkleGap * 2.4,
+    pulse: t.pulse * 0.7,
+    drone: true,
+    trem: t.trem ? Math.min(0.3, t.trem) : t.trem,
+    arp: t.arp && {
+      ...t.arp,
+      step: Math.max(ringing ? 1 : 0.6, t.arp.step * (ringing ? 2 : 1.7)),
+      octave: Math.min(1, t.arp.octave),
+      gain: t.arp.gain * (ringing ? 0.5 : 0.6),
+    },
+  };
+}
+
 export interface Planet {
   name: string;
   /** One line for the arrival card. */

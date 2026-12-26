@@ -8,6 +8,8 @@ let master: GainNode;
 let sfxBus: GainNode;
 let musicBus: GainNode;
 let reverb: ConvolverNode;
+/** The music's own hall. It feeds musicBus, so the music's echoes follow its volume and stop when it does. */
+let musicHall: ConvolverNode;
 let soundOn = true;
 let musicOn = false;
 
@@ -36,6 +38,10 @@ function ensure(): AudioContext | null {
   reverb.buffer = impulse(ctx, 2.4);
   const wet = ctx.createGain(); wet.gain.value = 0.55;
   reverb.connect(wet).connect(master);
+  musicHall = ctx.createConvolver();
+  musicHall.buffer = impulse(ctx, 3.4);
+  const musicWet = ctx.createGain(); musicWet.gain.value = 0.7;
+  musicHall.connect(musicWet).connect(musicBus);
   return ctx;
 }
 
@@ -93,6 +99,26 @@ function bell(at: number, f: number, gain: number, decay = 0.9, wet = 0.5, bus: 
     const og = c.createGain(); og.gain.value = g;
     o.connect(og).connect(out);
     o.start(at); o.stop(at + decay + 0.05);
+  }
+}
+
+/**
+ * The music's chime (Chris, 2026-12-26: the bells sat too far forward): a slow, rounded attack, no metallic partials
+ * and a lowpass, mostly heard through the hall, so it glows behind the pad instead of ringing over it.
+ */
+function chime(at: number, f: number, gain: number, decay = 3) {
+  const c = ctx!;
+  const filt = c.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 1300; filt.Q.value = 0.2;
+  const out = c.createGain();
+  out.gain.setValueAtTime(0, at);
+  out.gain.linearRampToValueAtTime(gain, at + 0.09);
+  out.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+  const dry = c.createGain(); dry.gain.value = 0.45;
+  filt.connect(out); out.connect(dry).connect(musicBus); out.connect(musicHall);
+  for (const [mult, g] of [[1, 1], [2, 0.1]] as const) {
+    const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f * mult;
+    const og = c.createGain(); og.gain.value = g;
+    o.connect(og).connect(filt); o.start(at); o.stop(at + decay + 0.05);
   }
 }
 
@@ -181,7 +207,7 @@ export function sfx(kind: SfxKind, n = 0) {
   }
 }
 
-// ---- Music: a slow, generative space pad with sparse crystal sparkles. Never the same twice. ----
+// ---- Music: a slow, generative space pad that swells like a breath, with faint chimes behind it. Never the same twice. ----
 
 /** Each planet has its own loop (src/game/planets.ts). Default: Pebblon's Am9 · Fmaj7 · Cmaj7 · G6sus, low and wide. */
 export interface MusicTheme {
@@ -197,7 +223,7 @@ export interface MusicTheme {
 }
 let theme: MusicTheme = {
   chords: [[45, 52, 59, 60, 64], [41, 48, 52, 57, 64], [48, 55, 59, 64, 67], [43, 50, 55, 60, 64]],
-  bar: 9, wave: 'sawtooth', sparkle: 81, sparkleGap: 3.2, pulse: 0,
+  bar: 11, wave: 'sawtooth', sparkle: 69, sparkleGap: 7, pulse: 0,
 };
 /** Switch the music to a planet's loop; the next chord picks it up, so the change is a smooth crossfade. */
 export function setMusicTheme(t: MusicTheme) { if (t !== theme) { theme = t; chordIx = 0; } }
@@ -212,36 +238,57 @@ function pad(at: number, notes: number[]) {
   const BAR = theme.bar;
   const c = ctx!;
   const filt = c.createBiquadFilter(); filt.type = 'lowpass'; filt.Q.value = 0.4;
-  filt.frequency.setValueAtTime(500, at);
-  filt.frequency.linearRampToValueAtTime(1100, at + BAR * 0.5);
-  filt.frequency.linearRampToValueAtTime(600, at + BAR + 2);
+  filt.frequency.setValueAtTime(380, at);
+  filt.frequency.linearRampToValueAtTime(820, at + BAR * 0.45);
+  filt.frequency.linearRampToValueAtTime(420, at + BAR + 2);
   const g = c.createGain();
   g.gain.setValueAtTime(0, at);
   // Sine and triangle pads have fewer harmonics than a saw, so they get more gain to sit at the same loudness.
-  const level = theme.wave === 'sawtooth' ? 0.05 : theme.wave === 'triangle' ? 0.08 : 0.11;
-  g.gain.linearRampToValueAtTime(level, at + 3);
-  g.gain.setValueAtTime(level, at + BAR - 1);
+  const level = theme.wave === 'sawtooth' ? 0.052 : theme.wave === 'triangle' ? 0.072 : 0.092;
+  // Each chord is one slow breath: in over the first part of the bar, out over the rest, into the next chord.
+  g.gain.linearRampToValueAtTime(level, at + BAR * 0.42);
+  g.gain.linearRampToValueAtTime(level * 0.5, at + BAR);
   g.gain.linearRampToValueAtTime(0, at + BAR + 2.5);
   let out: AudioNode = g;
   if (theme.trem) {
     // Tremolo: an LFO swings the pad's level.
-    const tg = c.createGain(); tg.gain.value = 0.65;
+    const tg = c.createGain(); tg.gain.value = 0.85;
     const lfo = c.createOscillator(); lfo.frequency.value = theme.trem;
-    const depth = c.createGain(); depth.gain.value = 0.35;
+    const depth = c.createGain(); depth.gain.value = 0.15;
     lfo.connect(depth).connect(tg.gain); lfo.start(at); lfo.stop(at + BAR + 2.6);
     g.connect(tg); out = tg;
   }
   filt.connect(g); out.connect(musicBus);
-  const send = c.createGain(); send.gain.value = 0.7; out.connect(send).connect(reverb);
+  const send = c.createGain(); send.gain.value = 0.7; out.connect(send).connect(musicHall);
   if (theme.drone) {
     const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = hz(notes[0] - 12);
-    const dg = c.createGain(); dg.gain.setValueAtTime(0, at); dg.gain.linearRampToValueAtTime(0.09, at + 2); dg.gain.setValueAtTime(0.09, at + BAR - 0.5); dg.gain.linearRampToValueAtTime(0, at + BAR + 1.5);
+    const dg = c.createGain(); dg.gain.setValueAtTime(0, at); dg.gain.linearRampToValueAtTime(0.05, at + 2); dg.gain.setValueAtTime(0.05, at + BAR - 0.5); dg.gain.linearRampToValueAtTime(0, at + BAR + 1.5);
     o.connect(dg).connect(musicBus); o.start(at); o.stop(at + BAR + 1.6);
   }
   for (const m of notes) for (const det of [-6, 6]) {
     const o = c.createOscillator(); o.type = theme.wave; o.frequency.value = hz(m); o.detune.value = det;
     o.connect(filt); o.start(at); o.stop(at + BAR + 2.6);
   }
+}
+
+/** A hushed wash of air under each chord, rising and falling with it. */
+function breath(at: number) {
+  const c = ctx!, dur = theme.bar;
+  const src = c.createBufferSource(); src.buffer = airBuffer(c); src.loop = true;
+  const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.3;
+  f.frequency.setValueAtTime(260, at); f.frequency.linearRampToValueAtTime(620, at + dur * 0.42); f.frequency.linearRampToValueAtTime(260, at + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.035, at + dur * 0.42); g.gain.linearRampToValueAtTime(0, at + dur);
+  src.connect(f).connect(g).connect(musicBus);
+  src.start(at); src.stop(at + dur + 0.05);
+}
+let air: AudioBuffer | null = null;
+function airBuffer(c: AudioContext): AudioBuffer {
+  if (air) return air;
+  air = c.createBuffer(1, c.sampleRate * 4, c.sampleRate);
+  const d = air.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return air;
 }
 
 function scheduleMusic() {
@@ -251,8 +298,9 @@ function scheduleMusic() {
   while (nextBar < ahead) {
     const chord = theme.chords[chordIx % theme.chords.length];
     pad(nextBar, chord);
-    // A soft low root bell to mark each chord.
-    bell(nextBar + 0.2, hz(chord[0] + 12), 0.05, 4, 0.9, musicBus);
+    breath(nextBar);
+    // A soft low root note to mark each chord.
+    chime(nextBar + 0.2, hz(chord[0] + 12), 0.05, 5);
     // Some planets add a slow heartbeat on the root.
     if (theme.pulse > 0) for (let k = 0; k < 4; k++) blipOn(musicBus, nextBar + 0.5 + (k * theme.bar) / 4, hz(chord[0]), hz(chord[0]) * 0.98, 1.2, theme.pulse);
     chordIx++;
@@ -271,7 +319,7 @@ function scheduleMusic() {
     }
   }
   while (nextSparkle < ahead) {
-    bell(nextSparkle, hz(pentaNote(theme.sparkle, Math.floor(Math.random() * 8))), 0.025 + Math.random() * 0.02, 2.2, 1, musicBus);
+    chime(nextSparkle, hz(pentaNote(theme.sparkle, Math.floor(Math.random() * 6))), 0.014 + Math.random() * 0.01, 3.4);
     nextSparkle += theme.sparkleGap * (0.5 + Math.random());
   }
 }
@@ -289,21 +337,21 @@ function arpNote(at: number, chord: number[], arp: NonNullable<MusicTheme['arp']
   }
   const f = hz(m + 12 * arp.octave);
   const accent = i % 4 === 0 ? 1 : 0.7;
-  if (arp.voice === 'bell') { bell(at, f, arp.gain * accent, 1.4, 0.8, musicBus); return; }
-  if (arp.voice === 'glass') { bell(at, f, arp.gain * accent, 2.6, 1, musicBus); return; }
+  if (arp.voice === 'bell') { chime(at, f, arp.gain * accent, 2.4); return; }
+  if (arp.voice === 'glass') { chime(at, f, arp.gain * accent, 3.6); return; }
   // Pluck, marimba and chip (an arcade square wave, for Pixelon): a short decaying tone through a lowpass.
   const o = c.createOscillator(); o.type = arp.voice === 'pluck' ? 'sawtooth' : arp.voice === 'chip' ? 'square' : 'sine';
   o.frequency.value = f;
   const filt = c.createBiquadFilter(); filt.type = 'lowpass';
-  filt.frequency.setValueAtTime(arp.voice === 'pluck' ? 2400 : 5000, at); filt.frequency.exponentialRampToValueAtTime(400, at + 0.35);
+  filt.frequency.setValueAtTime(arp.voice === 'marimba' ? 2200 : 1300, at); filt.frequency.exponentialRampToValueAtTime(400, at + 0.35);
   const g = c.createGain();
   const dur = arp.voice === 'pluck' ? 0.45 : arp.voice === 'chip' ? 0.16 : 0.6;
-  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(arp.gain * accent, at + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(arp.gain * accent, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
   o.connect(filt).connect(g).connect(musicBus);
-  const send = c.createGain(); send.gain.value = 0.35; g.connect(send).connect(reverb);
+  const send = c.createGain(); send.gain.value = 0.5; g.connect(send).connect(musicHall);
   if (arp.voice === 'marimba') {
     const o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 4;
-    const g2 = c.createGain(); g2.gain.setValueAtTime(arp.gain * 0.25 * accent, at); g2.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
+    const g2 = c.createGain(); g2.gain.setValueAtTime(arp.gain * 0.08 * accent, at); g2.gain.exponentialRampToValueAtTime(0.0001, at + 0.08);
     o2.connect(g2).connect(musicBus); o2.start(at); o2.stop(at + 0.1);
   }
   o.start(at); o.stop(at + dur + 0.02);
@@ -313,8 +361,8 @@ function arpNote(at: number, chord: number[], arp: NonNullable<MusicTheme['arp']
 function beatHit(at: number, kind: NonNullable<MusicTheme['beat']>, i: number) {
   const c = ctx!;
   if (kind === 'drum') {
-    if (i % 4 === 0) blipOn(musicBus, at, 110, 45, 0.5, 0.22);
-    else if (i % 4 === 2 && Math.random() < 0.6) blipOn(musicBus, at, 150, 70, 0.3, 0.09);
+    if (i % 4 === 0) blipOn(musicBus, at, 110, 45, 0.6, 0.12);
+    else if (i % 4 === 2 && Math.random() < 0.6) blipOn(musicBus, at, 150, 70, 0.35, 0.05);
     return;
   }
   if (kind === 'bubbles') {
@@ -322,13 +370,13 @@ function beatHit(at: number, kind: NonNullable<MusicTheme['beat']>, i: number) {
     const o = c.createOscillator(); o.type = 'sine';
     const f0 = 500 + Math.random() * 700;
     o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f0 * 2.2, at + 0.09);
-    const g = c.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.05, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
+    const g = c.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.018, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
     o.connect(g).connect(musicBus); o.start(at); o.stop(at + 0.14);
     return;
   }
   if (kind === 'clock') {
     // Tick, tock: two soft wooden taps, the second lower.
-    if (i % 2 === 0) blipOn(musicBus, at, i % 4 ? 620 : 830, i % 4 ? 540 : 740, 0.12, 0.05);
+    if (i % 2 === 0) blipOn(musicBus, at, i % 4 ? 620 : 830, i % 4 ? 540 : 740, 0.12, 0.02);
     return;
   }
   // Shaker and tick: filtered noise.
@@ -339,7 +387,7 @@ function beatHit(at: number, kind: NonNullable<MusicTheme['beat']>, i: number) {
   const src = c.createBufferSource(); src.buffer = buf;
   const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = kind === 'tick' ? 7000 : 5000;
   const g = c.createGain();
-  const gain = kind === 'tick' ? (i % 2 ? 0.02 : 0.04) : (i % 2 ? 0.035 : 0.06);
+  const gain = kind === 'tick' ? (i % 2 ? 0.006 : 0.012) : (i % 2 ? 0.01 : 0.018);
   g.gain.setValueAtTime(gain, at); g.gain.exponentialRampToValueAtTime(0.0001, at + (kind === 'tick' ? 0.025 : 0.06));
   src.connect(f).connect(g).connect(musicBus); src.start(at);
 }
