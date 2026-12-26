@@ -79,6 +79,8 @@ const SETTING_DEFAULTS: Record<Setting, boolean> = { haptics: true, sound: true,
 function setting(k: Setting): boolean {
   try { const v = localStorage.getItem(SETTING_KEYS[k]); return v === null ? SETTING_DEFAULTS[k] : v === 'on'; } catch { return SETTING_DEFAULTS[k]; }
 }
+/** How long the "lose your streak?" card ignores its lose button, so a double tap can't answer it. */
+const STREAK_ASK_MS = 500;
 /** Player progress cleared by Reset progress. Hints, purchases and settings are kept. */
 const PROGRESS_KEYS = [SAVE_KEY, SAVE_NUM_KEY, MAX_LEVEL_KEY, 'crystalien.streak.v1', 'crystalien.daily.v1', 'crystalien.dailyPrompt', GUIDE_KEY, COLLECTION_KEY, GOALS_KEY, 'crystalien.remindAsked', STARS_KEY, PLANETS_KEY, WEEKEND_KEY];
 /** The level 1 guide has been finished or skipped (or the player was already past level 1 before it existed). */
@@ -266,8 +268,10 @@ export class App {
       this.syncHud(); this.wake();
     });
     $('btnRetry').addEventListener('click', () => {
-      logEvent({ type: 'retry', board: this.state.board.id, streakLost: this.streak.atRisk });
-      this.reload();
+      this.guardStreak('retry', () => {
+        logEvent({ type: 'retry', board: this.state.board.id, streakLost: this.streak.atRisk });
+        this.reload();
+      });
     });
     $('twistSkip').addEventListener('click', () => {
       // A challenge level played as a normal board: no twist, no bonus star, a fresh clock.
@@ -295,11 +299,15 @@ export class App {
       this.openHome();
     });
     $('btnFailMenu').addEventListener('click', () => {
-      logEvent({ type: 'menu', from: 'fail', board: this.state.board.id });
-      // The streak was already settled when the last miss landed; Play from the menu starts a fresh attempt.
-      this.reload();
-      this.openHome();
+      // Play from the menu starts a fresh attempt, so leaving this way gives the streak up too.
+      this.guardStreak('leave', () => {
+        logEvent({ type: 'menu', from: 'fail', board: this.state.board.id });
+        this.reload();
+        this.openHome();
+      });
     });
+    $('streakKeep').addEventListener('click', () => this.keepStreak());
+    $('streakLose').addEventListener('click', () => this.loseStreak());
     $('menuBtn').addEventListener('click', () => { logEvent({ type: 'menu', from: 'game', board: this.state.board.id }); this.openHome(); });
     $('homePlay').addEventListener('click', () => this.closeHome());
     $('homeDaily').addEventListener('click', () => this.openDaily());
@@ -331,7 +339,7 @@ export class App {
     $('adShop').addEventListener('click', () => { $('adCancel').click(); this.openShop(); });
     $('homeWeekend').addEventListener('click', () => this.openWeekend());
     $('homeMap').addEventListener('click', () => this.openMap());
-    for (const id of ['settingsSheet', 'shopSheet', 'howtoSheet', 'resetSheet', 'goalsSheet', 'gallerySheet', 'arriveSheet', 'weekendSheet', 'mapSheet', 'twistSheet']) {
+    for (const id of ['settingsSheet', 'shopSheet', 'howtoSheet', 'resetSheet', 'goalsSheet', 'gallerySheet', 'arriveSheet', 'weekendSheet', 'mapSheet', 'twistSheet', 'streakSheet']) {
       const sheet = $(id);
       sheet.addEventListener('click', (e) => {
         const t = e.target as Element;
@@ -357,8 +365,8 @@ export class App {
     $('tipCard').addEventListener('click', () => this.hideTip());
     $('dailyClose').addEventListener('click', () => { $('dailySheet').hidden = true; });
     $('dailySheet').addEventListener('click', (e) => { if (e.target === $('dailySheet')) $('dailySheet').hidden = true; });
-    $('dailyPlay').addEventListener('click', () => this.playDaily());
-    $('dailyAgain').addEventListener('click', () => this.playDaily());
+    $('dailyPlay').addEventListener('click', () => this.guardStreak('leave', () => this.playDaily()));
+    $('dailyAgain').addEventListener('click', () => this.guardStreak('leave', () => this.playDaily()));
     $('calPrev').addEventListener('click', () => this.shiftMonth(-1));
     $('calNext').addEventListener('click', () => this.shiftMonth(1));
     $('btnShare').addEventListener('click', () => this.shareDaily());
@@ -699,6 +707,53 @@ export class App {
     $('controls').hidden = true;
     $('failed').hidden = false;
     sfx('fail');
+  }
+
+  /** Out of misses, and a video can still save the streak: moving on now would lose it for good. */
+  private canSaveStreak(): boolean {
+    const offered = !$('failed').hidden && !$('streakSave').hidden;
+    return !this.onEvent && this.state.failed && this.state.continues === 0 && this.streak.atRisk > 0 && (offered || this.ads.ready());
+  }
+
+  /** Runs `go`, asking first when it would throw away a streak that a video can still save. */
+  private guardStreak(how: 'retry' | 'leave', go: () => void) {
+    if (!this.canSaveStreak()) { go(); return; }
+    const n = this.streak.atRisk;
+    this.askStreak(n, `${how === 'retry' ? 'Retrying' : 'Leaving this level'} ends it for good. Watch a video to keep it and play on with 1 more miss.`,
+      how === 'retry' ? 'Retry and lose streak' : 'Leave and lose streak', true, go);
+  }
+
+  /** The "are you sure" card before a streak ends. Its main button always keeps the streak. */
+  private askStreak(n: number, note: string, lose: string, video: boolean, go: () => void) {
+    $('streakAskTitle').textContent = `Lose your ${n}-level streak?`;
+    $('streakAskNote').textContent = note;
+    $('streakLose').textContent = lose;
+    $('streakKeep').querySelector<HTMLElement>('.play')!.hidden = !video;
+    this.streakAsk = { video, go, at: performance.now() };
+    this.openSheet('streakSheet');
+    logEvent({ type: 'streak-ask', board: this.state.board.id, streak: n });
+  }
+
+  private streakAsk: { video: boolean; go: () => void; at: number } | null = null;
+
+  private keepStreak() {
+    const ask = this.streakAsk;
+    this.streakAsk = null;
+    $('streakSheet').hidden = true;
+    if (!ask?.video) return;
+    // Asked from the menu, the map or another set: back to the board the video continues.
+    for (const id of ['mapSheet', 'weekendSheet', 'dailySheet']) $(id).hidden = true;
+    this.closeHome();
+    void this.continueWithAd();
+  }
+
+  private loseStreak() {
+    const ask = this.streakAsk;
+    // A quick second tap on Retry must not land here and answer the question.
+    if (!ask || performance.now() - ask.at < STREAK_ASK_MS) return;
+    this.streakAsk = null;
+    $('streakSheet').hidden = true;
+    ask.go();
   }
 
   /** Out of misses with a streak on the line: play a rewarded video, then restore the streak and continue this attempt. */
@@ -1407,8 +1462,11 @@ export class App {
       return;
     }
     // Same rules as a restart (after a miss it ends the streak), then the guide on the new board.
-    this.guideForced = true;
-    this.restartBoard();
+    const restart = () => { this.guideForced = true; this.restartBoard(); };
+    if (this.canSaveStreak()) this.guardStreak('leave', restart);
+    else if (st.missCount > 0 && !st.over && !st.complete && this.streak.count > 0) {
+      this.askStreak(this.streak.count, 'You already have a miss, so starting this level over with the guide ends your streak.', 'Start over and lose streak', false, restart);
+    } else restart();
   }
 
   /** A fresh attempt on this board (the guide's Show guide). A restart after a miss ends the streak, as a loss would. */
@@ -1872,7 +1930,7 @@ export class App {
       b.querySelector('small')!.textContent = slot.note;
       b.querySelector('.wk-size')!.textContent = `${lvl.n}×${lvl.n}`;
       b.setAttribute('aria-label', `${slot.title}, ${lvl.n} by ${lvl.n}. ${slot.note}${done ? ' Cleared.' : ''}`);
-      b.addEventListener('click', () => this.playWeekend(k));
+      b.addEventListener('click', () => this.guardStreak('leave', () => this.playWeekend(k)));
       return b;
     }));
     logEvent({ type: 'weekend-open', sat, done: this.weekend.count(sat) });
@@ -1935,7 +1993,7 @@ export class App {
       b.querySelector('b')!.textContent = String(l.number);
       b.querySelector('small')!.textContent = open ? '★'.repeat(starCount(st)) + '☆'.repeat(3 - starCount(st)) : '';
       b.setAttribute('aria-label', `Level ${l.number}, ${l.name}${l.boss ? ', boss' : ''}${l.challenge ? ', challenge level' : ''}. ${open ? `${starCount(st)} of 3 stars${st?.challenge ? ' and the challenge star' : ''}` : 'Locked'}`);
-      if (open) b.addEventListener('click', () => this.playFromMap(l.number - 1)); else b.disabled = true;
+      if (open) b.addEventListener('click', () => this.guardStreak('leave', () => this.playFromMap(l.number - 1))); else b.disabled = true;
       return b;
     }));
     $('mapNote').textContent = this.tester

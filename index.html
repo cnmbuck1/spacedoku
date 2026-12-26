@@ -340,6 +340,16 @@
       </div>
     </div>
 
+    <div class="sheet" id="streakSheet" hidden>
+      <div class="sheet-card menu-sheet" role="alertdialog" aria-labelledby="streakAskTitle" aria-describedby="streakAskNote">
+        <button class="daily-close" data-close aria-label="Close">×</button>
+        <h2 id="streakAskTitle">Lose your streak?</h2>
+        <p class="sheet-note" id="streakAskNote"></p>
+        <button class="btn btn-streak" id="streakKeep"><span class="play" aria-hidden="true">▶</span> KEEP MY STREAK</button>
+        <button class="btn btn-ghost reset-btn" id="streakLose">Retry and lose streak</button>
+      </div>
+    </div>
+
     <div class="sheet" id="adSheet" hidden>
       <div class="sheet-card ad-card" role="dialog" aria-labelledby="adTitle">
         <p class="finish-kicker" id="adKicker">Out of hints</p>

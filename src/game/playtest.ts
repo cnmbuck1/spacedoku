@@ -14,6 +14,7 @@ export type PlaytestEvent =
   | { type: 'restore'; count: number }
   | { type: 'interstitial'; board: string }
   | { type: 'setting'; key: 'haptics' | 'sound' | 'music' | 'reminders' | 'progress'; on: boolean }
+  | { type: 'streak-ask'; board: string; streak: number }
   | { type: 'retry'; board: string; streakLost?: number }
   | { type: 'restart'; board: string; found: number; streakLost?: number }
   | { type: 'clear'; board: string; marks: number; found: number }
