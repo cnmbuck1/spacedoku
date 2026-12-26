@@ -217,11 +217,11 @@ describe('replay stars', () => {
 });
 
 describe('planets', () => {
-  it('twenty planets of fifty levels cover all 1000 levels', () => {
-    expect(PLANETS).toHaveLength(20);
-    expect(PLANETS.length * LEVELS_PER_PLANET).toBe(1000);
-    expect(new Set(PLANETS.map((p) => p.name)).size).toBe(20);
-    expect(new Set(PLANETS.map((p) => p.scene.motif)).size).toBe(20);
+  it('twenty-eight planets of fifty levels cover all 1400 levels', () => {
+    expect(PLANETS).toHaveLength(28);
+    expect(PLANETS.length * LEVELS_PER_PLANET).toBe(1400);
+    expect(new Set(PLANETS.map((p) => p.name)).size).toBe(28);
+    expect(new Set(PLANETS.map((p) => p.scene.motif)).size).toBe(28);
     expect(planetForLevel(1)).toBe(0);
     expect(planetForLevel(50)).toBe(0);
     expect(planetForLevel(51)).toBe(1);
@@ -229,6 +229,8 @@ describe('planets', () => {
     expect(planetForLevel(600)).toBe(11);
     expect(planetForLevel(601)).toBe(12);
     expect(planetForLevel(1000)).toBe(19);
+    expect(planetForLevel(1001)).toBe(20);
+    expect(planetForLevel(1400)).toBe(27);
     expect(planetRange(6)).toEqual({ first: 301, last: 350 });
     expect(planetRange(19)).toEqual({ first: 951, last: 1000 });
   });

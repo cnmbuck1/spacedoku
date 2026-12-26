@@ -82,21 +82,22 @@ export function sizeOf(grid: ColorGrid): number {
 export const colorsOf = (grid: ColorGrid): number[] => [...new Set(grid)].filter((c) => c !== VOID).sort((a, b) => a - b);
 
 /** The outline of a board: square, or a shaped board's cross or ring. */
-export type BoardShape = 'square' | 'cross' | 'ring' | 'diamond' | 'heart' | 'face' | 'star' | 'moon' | 'rocket';
+export type BoardShape = 'square' | 'cross' | 'ring' | 'diamond' | 'heart' | 'face' | 'star' | 'moon' | 'rocket' | 'crown' | 'butterfly' | 'ufo';
 /** Every outline other than square, in the order shapeOf tries them. */
-export const SHAPES = ['cross', 'ring', 'diamond', 'heart', 'face', 'star', 'moon', 'rocket'] as const;
-/** The outlines of levels 1–600 and the weekend set's rotation (star, moon and rocket are for 601+). */
+export const SHAPES = ['cross', 'ring', 'diamond', 'heart', 'face', 'star', 'moon', 'rocket', 'crown', 'butterfly', 'ufo'] as const;
+/** The outlines of levels 1–600 and the weekend set's rotation (star, moon and rocket are for 601+, crown, butterfly and UFO for 1001+). */
 export const CLASSIC_SHAPES = ['cross', 'ring', 'diamond', 'heart', 'face'] as const;
 /** How a shape is named to the player, with its symbol (board tag, banner, map). */
 export const SHAPE_NAMES: Record<Exclude<BoardShape, 'square'>, { name: string; mark: string }> = {
   cross: { name: 'Cross', mark: '✚' }, ring: { name: 'Ring', mark: '◯' }, diamond: { name: 'Diamond', mark: '◆' },
   heart: { name: 'Heart', mark: '♥' }, face: { name: 'Alien face', mark: '☻' },
   star: { name: 'Star', mark: '★' }, moon: { name: 'Crescent moon', mark: '☾' }, rocket: { name: 'Rocket', mark: '🚀' },
+  crown: { name: 'Crown', mark: '♛' }, butterfly: { name: 'Butterfly', mark: '🦋' }, ufo: { name: 'UFO', mark: '🛸' },
 };
 
 /**
  * 9×9 outlines drawn as art ('X' is outside the board). Star, moon and rocket arrived with levels 601–1000
- * (Chris, 2026-12-19): every row and column keeps at least two tiles and every tile has a neighbour on the board.
+ * (Chris, 2026-12-19); crown, butterfly and UFO with levels 1001–1400 (2026-12-26). Every row and column keeps at least two tiles and every tile has a neighbour on the board.
  */
 const SHAPE_ART = {
   heart: ['X...X...X', '.........', '.........', '.........', '.........', '.........', 'X.......X', 'XX.....XX', 'XXX...XXX'],
@@ -104,6 +105,9 @@ const SHAPE_ART = {
   star: ['XXX...XXX', 'XXX...XXX', '.........', '.........', 'X.......X', 'XX.....XX', 'XX.....XX', 'X...X...X', 'X..XXX..X'],
   moon: ['XX.....XX', 'X........', '......XXX', '.....XXXX', '.....XXXX', '.....XXXX', '......XXX', 'X........', 'XX.....XX'],
   rocket: ['XXX...XXX', 'XX.....XX', 'XX.....XX', 'XX.....XX', 'XX.....XX', 'X.......X', '.........', '...X.X...', '..XX.XX..'],
+  crown: ['.XXX.XXX.', '..X...X..', '..X...X..', '.........', '.........', '.........', '.........', 'X.......X', 'X.......X'],
+  butterfly: ['...XXX...', '....X....', '.........', 'X.......X', 'XX.....XX', 'X.......X', '.........', '....X....', 'X..XXX..X'],
+  ufo: ['XXX...XXX', 'XX.....XX', 'XX.....XX', 'X.......X', '.........', '.........', 'X.......X', 'XX.....XX', 'X..XXX..X'],
 } as const;
 
 /**

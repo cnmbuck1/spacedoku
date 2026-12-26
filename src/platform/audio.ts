@@ -187,9 +187,9 @@ export function sfx(kind: SfxKind, n = 0) {
 export interface MusicTheme {
   chords: number[][]; bar: number; wave: OscillatorType; sparkle: number; sparkleGap: number; pulse: number;
   /** A voice that plays the chord's notes in a pattern, every `step` seconds: what makes each planet recognizable. */
-  arp?: { step: number; pattern: 'up' | 'updown' | 'random' | 'bass'; voice: 'pluck' | 'bell' | 'marimba' | 'glass'; octave: number; gain: number };
+  arp?: { step: number; pattern: 'up' | 'updown' | 'random' | 'bass'; voice: 'pluck' | 'bell' | 'marimba' | 'glass' | 'chip'; octave: number; gain: number };
   /** Soft percussion on the arp's grid. */
-  beat?: 'shaker' | 'drum' | 'tick' | 'bubbles';
+  beat?: 'shaker' | 'drum' | 'tick' | 'bubbles' | 'clock';
   /** Pad tremolo (Hz), for shimmer or water. 0 = steady. */
   trem?: number;
   /** A low held root under everything. */
@@ -291,13 +291,13 @@ function arpNote(at: number, chord: number[], arp: NonNullable<MusicTheme['arp']
   const accent = i % 4 === 0 ? 1 : 0.7;
   if (arp.voice === 'bell') { bell(at, f, arp.gain * accent, 1.4, 0.8, musicBus); return; }
   if (arp.voice === 'glass') { bell(at, f, arp.gain * accent, 2.6, 1, musicBus); return; }
-  // Pluck and marimba: a short decaying tone through a lowpass.
-  const o = c.createOscillator(); o.type = arp.voice === 'pluck' ? 'sawtooth' : 'sine';
+  // Pluck, marimba and chip (an arcade square wave, for Pixelon): a short decaying tone through a lowpass.
+  const o = c.createOscillator(); o.type = arp.voice === 'pluck' ? 'sawtooth' : arp.voice === 'chip' ? 'square' : 'sine';
   o.frequency.value = f;
   const filt = c.createBiquadFilter(); filt.type = 'lowpass';
   filt.frequency.setValueAtTime(arp.voice === 'pluck' ? 2400 : 5000, at); filt.frequency.exponentialRampToValueAtTime(400, at + 0.35);
   const g = c.createGain();
-  const dur = arp.voice === 'pluck' ? 0.45 : 0.6;
+  const dur = arp.voice === 'pluck' ? 0.45 : arp.voice === 'chip' ? 0.16 : 0.6;
   g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(arp.gain * accent, at + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
   o.connect(filt).connect(g).connect(musicBus);
   const send = c.createGain(); send.gain.value = 0.35; g.connect(send).connect(reverb);
@@ -324,6 +324,11 @@ function beatHit(at: number, kind: NonNullable<MusicTheme['beat']>, i: number) {
     o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f0 * 2.2, at + 0.09);
     const g = c.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.05, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
     o.connect(g).connect(musicBus); o.start(at); o.stop(at + 0.14);
+    return;
+  }
+  if (kind === 'clock') {
+    // Tick, tock: two soft wooden taps, the second lower.
+    if (i % 2 === 0) blipOn(musicBus, at, i % 4 ? 620 : 830, i % 4 ? 540 : 740, 0.12, 0.05);
     return;
   }
   // Shaker and tick: filtered noise.

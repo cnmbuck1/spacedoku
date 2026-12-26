@@ -7,7 +7,7 @@ import type { AlienLook } from '../render/crystal';
 
 export interface Species { name: string; blurb: string; look?: AlienLook }
 
-/** A hundred species, one per block of ten levels (1000 levels). Species 0, Blip, is the original alien. */
+/** A hundred and forty species, one per block of ten levels (1400 levels). Species 0, Blip, is the original alien. */
 export const SPECIES: Species[] = [
   { name: 'Blip', blurb: 'The first alien anyone found. Curious, friendly, always waving.' },
   { name: 'Zuzu', blurb: 'Two eyes, twice the curiosity.', look: { body: ['#E4F2FF', '#8FC4FF', '#3F72B8'], eyes: 2, antenna: 'bobble', tip: '#FFE48A' } },
@@ -127,7 +127,57 @@ export const SPECIES: Species[] = [
   { name: 'Quartz', blurb: 'Clear as a bell and twice as bright.', look: { body: ['#FFFFFF', '#E6F6FF', '#7AA6C8'], eyes: 4, antenna: 'shards', tip: '#FFFFFF', glow: 'rgba(200,240,255,0.5)' } },
   { name: 'Amethyst', blurb: 'Royal purple from antenna to toes.', look: { body: ['#F4E6FF', '#B98AF0', '#5A2EA0'], eyes: 2, antenna: 'flame', tip: '#E6C8FF', ears: true, gem: '#FFFFFF' } },
   { name: 'Elder', blurb: 'The oldest alien of all. Tells the best stories.', look: { body: ['#F6F2E6', '#D8CFAE', '#7A6E48'], eyes: 3, antenna: 'mushroom', tip: '#7DF0FF', tuft: '#FFFFFF', wide: 1.22, mouth: 'teeth' } },
-  { name: 'Crystalien', blurb: 'The first crystal alien. You found them all.', look: { body: ['#E8FDFF', '#7DF0FF', '#2A6FA8'], eyes: 2, antenna: 'shards', tip: '#FFE48A', gem: '#FFE48A', glow: 'rgba(125,240,255,0.5)', ears: true, blush: 'rgba(255,170,210,0.5)' } },
+  { name: 'Crystalien', blurb: 'The first crystal alien. It holds the gate open for you.', look: { body: ['#E8FDFF', '#7DF0FF', '#2A6FA8'], eyes: 2, antenna: 'shards', tip: '#FFE48A', gem: '#FFE48A', glow: 'rgba(125,240,255,0.5)', ears: true, blush: 'rgba(255,170,210,0.5)' } },
+  // Levels 1001–1400 (Chris 2026-12-26): forty more, five per new planet, with new head-tops (lollipop, gear, music
+  // note, lightning bolt, hanging lamp, pixel blocks, witch hat, crown), sleepy lids, a monocle, a mustache and whiskers.
+  // Planet Sugarloom, 1001–1050: the candy world.
+  { name: 'Lolli', blurb: 'Sweet on the outside. Sweet on the inside too.', look: { body: ['#FFF0F8', '#FFB3DC', '#B4568E'], eyes: 2, antenna: 'lollipop', tip: '#FF5E8A', blush: 'rgba(255,90,140,0.5)' } },
+  { name: 'Gumdrop', blurb: 'Bounces when it lands. Bounces when it leaves.', look: { body: ['#E8FFF0', '#7FE8A8', '#2E8F58'], eyes: 1, antenna: 'none', wide: 1.3, freckles: true, mouth: 'tongue' } },
+  { name: 'Cocoa', blurb: 'Rich, round and never in a rush.', look: { body: ['#EBD5C4', '#96664A', '#4E2E1E'], eyes: 2, antenna: 'curl', tip: '#FFE9C9', lids: true, stripes: true } },
+  { name: 'Fizzpop', blurb: 'Shake gently.', look: { body: ['#E4FBFF', '#6FD8F5', '#22789A'], eyes: 3, antenna: 'lollipop', tip: '#FFD24A', mouth: 'teeth', spots: true } },
+  { name: 'Nougat', blurb: 'Sticks with its friends, literally.', look: { body: ['#FFFDF4', '#F3DFB8', '#A8834E'], eyes: 4, antenna: 'bunny', tip: '#FFB3DC', whiskers: true } },
+  // Planet Cogspire, 1051–1100: the clockwork world.
+  { name: 'Cogsley', blurb: 'Runs like clockwork, naps like clockwork.', look: { body: ['#FFF0D9', '#E0A458', '#85531C'], eyes: 2, antenna: 'gear', tip: '#C9D3DE', monocle: '#FFE48A' } },
+  { name: 'Tock', blurb: 'Always on time. Never says for what.', look: { body: ['#EAF3F6', '#9DB9C4', '#466370'], eyes: 1, antenna: 'gear', tip: '#E8A857', mustache: '#5A3A1E' } },
+  { name: 'Piston', blurb: 'Up, down, up, down. Loves elevators.', look: { body: ['#FFE5DE', '#E0715A', '#8A2F20'], eyes: 2, antenna: 'stalks', tip: '#E6EEF5', wide: 1.18, mouth: 'fang' } },
+  { name: 'Verdigris', blurb: 'Copper once. Fancy green now.', look: { body: ['#E2FFF6', '#63C9AE', '#22705E'], eyes: 3, antenna: 'crest', tip: '#D98A4A', spots: true, monocle: '#D98A4A' } },
+  { name: 'Professor', blurb: 'Has a theory about every crystal.', look: { body: ['#F2ECFF', '#B7A6E0', '#5B4A8A'], eyes: 2, antenna: 'trio', tip: '#E8A857', monocle: '#FFE48A', mustache: '#FFFFFF' } },
+  // Planet Harmonia, 1101–1150: the singing world.
+  { name: 'Treble', blurb: 'Hits every high note.', look: { body: ['#F0ECFF', '#A99AFF', '#4A3BB0'], eyes: 2, antenna: 'note', tip: '#FFE48A', mouth: 'tongue' } },
+  { name: 'Bassline', blurb: 'You feel it before you hear it.', look: { body: ['#D5DAF2', '#5A68B0', '#232B5E'], eyes: 1, antenna: 'note', tip: '#FF8FD8', wide: 1.3, lids: true } },
+  { name: 'Riff', blurb: 'Plays the same three notes. They are great notes.', look: { body: ['#FFE6EE', '#FF6F9C', '#9E2650'], eyes: 3, antenna: 'horns', tip: '#D6CEFF', mouth: 'fang' } },
+  { name: 'Lullaby', blurb: 'Sings itself to sleep mid-verse.', look: { body: ['#EAF4FF', '#A5CDF5', '#48739E'], eyes: 2, antenna: 'halo', tip: '#FFF0B3', lids: true, blush: 'rgba(255,160,200,0.55)' } },
+  { name: 'Maestro', blurb: 'Conducts the whole planet with one antenna.', look: { body: ['#FFFFFF', '#CFC6E8', '#5C5078'], eyes: 2, antenna: 'note', tip: '#FF7A6B', mustache: '#3A2E55' } },
+  // Planet Stormcrest, 1151–1200: the thunder world.
+  { name: 'Volt', blurb: 'Full charge. All day. Every day.', look: { body: ['#FFFFDC', '#F4EE4A', '#9A9010'], eyes: 2, antenna: 'bolt', tip: '#7DD8FF', mouth: 'teeth' } },
+  { name: 'Nimbus', blurb: 'Fluffy until it rumbles.', look: { body: ['#FFFFFF', '#C4CFDF', '#5F6E86'], eyes: 2, antenna: 'none', wide: 1.32, tuft: '#FFFFFF', lids: true } },
+  { name: 'Static', blurb: 'Zaps you a little when it waves.', look: { body: ['#E3EEFF', '#7FA8F0', '#2C4E9A'], eyes: 4, antenna: 'bolt', tip: '#F4EE6A' } },
+  { name: 'Gusto', blurb: 'Does everything at full wind speed.', look: { body: ['#E0FFF9', '#62DCC4', '#1F7A6C'], eyes: 1, antenna: 'propeller', tip: '#F4EE6A', whiskers: true } },
+  { name: 'Tempest', blurb: 'Big storm, tiny voice.', look: { body: ['#D3D0E8', '#6A62A0', '#2B2650'], eyes: 3, antenna: 'bolt', tip: '#F4EE6A', glow: 'rgba(244,238,106,0.35)', ears: true } },
+  // Planet Lanternia, 1201–1250: the festival world.
+  { name: 'Glowbert', blurb: 'Holds the lamp so you can see the crystals.', look: { body: ['#FFEDE6', '#FF9A80', '#A8402E'], eyes: 2, antenna: 'lamp', tip: '#FFD36B', glow: 'rgba(255,190,100,0.35)' } },
+  { name: 'Paperkin', blurb: 'Folds into a very small, very neat square.', look: { body: ['#FFFFFF', '#F6E8D4', '#B08E66'], eyes: 1, antenna: 'crest', tip: '#FF7A6B', whiskers: true } },
+  { name: 'Mooncake', blurb: 'Brought snacks for everyone.', look: { body: ['#FFF2D0', '#E8B860', '#8F5F1C'], eyes: 2, antenna: 'star', tip: '#FF7A6B', wide: 1.28, stripes: true, blush: 'rgba(255,100,90,0.5)' } },
+  { name: 'Firecracker', blurb: 'Enters every room with a bang.', look: { body: ['#FFE0DC', '#F0483E', '#8A1620'], eyes: 3, antenna: 'flame', tip: '#FFD36B', mouth: 'teeth', freckles: true } },
+  { name: 'Wishly', blurb: 'Made of one wish and a lot of light.', look: { body: ['#FFF4FB', '#F5A8D0', '#9A4478'], eyes: 2, antenna: 'lamp', tip: '#9FF3FF', gem: '#FFD36B', lids: true } },
+  // Planet Pixelon, 1251–1300: the arcade world.
+  { name: 'Bitsy', blurb: 'Eight bits of trouble.', look: { body: ['#E0FFE9', '#45E87F', '#137A3A'], eyes: 2, antenna: 'blocks', tip: '#FFD24A', mouth: 'teeth' } },
+  { name: 'Joystick', blurb: 'Leans into every turn.', look: { body: ['#E6E8F2', '#7C85A6', '#30364E'], eyes: 1, antenna: 'single', tip: '#FF4A5E', wide: 1.2, stripes: true } },
+  { name: 'Respawn', blurb: 'Gone? Wait three seconds.', look: { body: ['#E0F6FF', '#4AB8FF', '#13528F'], eyes: 4, antenna: 'blocks', tip: '#FF6FCF', visor: '#3DFF8B' } },
+  { name: 'Combo', blurb: 'Never does just one of anything.', look: { body: ['#FFE6FA', '#F56FD8', '#8F2478'], eyes: 3, antenna: 'trio', tip: '#3DFF8B', spots: true, ears: true, mouth: 'tongue' } },
+  { name: 'Highscore', blurb: 'Its initials are already on the board.', look: { body: ['#FFFBD8', '#FFD83A', '#A07A08'], eyes: 2, antenna: 'crown', tip: '#FF4A5E', visor: '#4AB8FF' } },
+  // Planet Spookara, 1301–1350: the haunted moon.
+  { name: 'Boo', blurb: 'Practices in the mirror. Scares itself.', look: { body: ['#FFFFFF', '#E6E0F8', '#8478B0'], eyes: 2, antenna: 'none', glow: 'rgba(230,224,255,0.45)', mouth: 'tongue', blush: 'rgba(255,150,190,0.5)' } },
+  { name: 'Hexa', blurb: 'Knows one spell. It makes toast.', look: { body: ['#ECFFD8', '#9AD65A', '#47751C'], eyes: 2, antenna: 'witch', tip: '#6A3FB0', mouth: 'teeth', freckles: true } },
+  { name: 'Pumpkin', blurb: 'Lit from within, grinning all year.', look: { body: ['#FFE8C8', '#FF9A2E', '#A84E08'], eyes: 3, antenna: 'leaf', tip: '#6FC24A', wide: 1.28, stripes: true, mouth: 'fang' } },
+  { name: 'Midnight', blurb: 'Lands on its feet. It has at least four.', look: { body: ['#8E88A8', '#3E3858', '#15112A'], eyes: 2, antenna: 'none', ears: true, whiskers: true, gem: '#FFA63D', blush: 'rgba(255,166,61,0.4)' } },
+  { name: 'Baroness', blurb: 'Only visits if you invite it in.', look: { body: ['#F6E9F2', '#C79AB8', '#6A3558'], eyes: 1, antenna: 'witch', tip: '#C22846', monocle: '#FFA63D', mouth: 'fang' } },
+  // Planet Omegara, 1351–1400: the star at the edge.
+  { name: 'Pulse', blurb: 'Blinks once a second, exactly.', look: { body: ['#F2F8FF', '#A8C8FF', '#3E62B0'], eyes: 1, antenna: 'bolt', tip: '#FFFFFF', glow: 'rgba(168,200,255,0.5)' } },
+  { name: 'Magnar', blurb: 'So attractive that spoons follow it around.', look: { body: ['#FFE4E8', '#E85A72', '#7E1830'], eyes: 2, antenna: 'horns', tip: '#DDE8F5', gem: '#DDE8F5', wide: 1.2 } },
+  { name: 'Stardust', blurb: 'Everything you know started as this.', look: { body: ['#FBF0FF', '#D3AEFF', '#6E44B0'], eyes: 4, antenna: 'star', tip: '#FFE48A', freckles: true, glow: 'rgba(211,174,255,0.4)' } },
+  { name: 'Ancient', blurb: 'Older than the crystals. Still has the receipt.', look: { body: ['#EFF6E8', '#B4C79A', '#5A6E42'], eyes: 3, antenna: 'shards', tip: '#E6F0FF', lids: true, mustache: '#FFFFFF' } },
+  { name: 'Omega', blurb: 'Ruler of the farthest star. Very glad you came.', look: { body: ['#FFFFFF', '#E6F0FF', '#5C78C0'], eyes: 2, antenna: 'crown', tip: '#FFD86B', gem: '#7DF0FF', glow: 'rgba(230,240,255,0.55)', ears: true, blush: 'rgba(255,170,210,0.5)' } },
 ];
 
 // ---- Shiny variants (Chris, 2026-12-13): now and then a found alien is a rare shiny one. ----

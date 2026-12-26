@@ -33,7 +33,7 @@ import { GOALS_KEY, Goals, weekStart, type GoalReward, type GoalView } from './g
 import { visit } from './game/retention';
 import { planReminders } from './game/reminders';
 import { notifyPermission, onReminderTap, requestNotify, setReminders } from './platform/notify';
-import { CAMPAIGN as LEVELS, type CampaignLevel } from './puzzle/campaign';
+import { CAMPAIGN as LEVELS, EXPANSE_FIRST, type CampaignLevel } from './puzzle/campaign';
 import { DAILY_EPOCH, TWIST_NAMES, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
 import { formatTime, shareResult } from './game/dailyShare';
@@ -647,6 +647,12 @@ export class App {
           $('finishNext').hidden = false;
           this.nextAction = () => { this.openHome(); this.openMap(); };
           logEvent({ type: 'campaign-complete', level: st.board.number });
+        } else if (st.board.number === EXPANSE_FIRST - 1) {
+          // Level 1000 used to be the end; since 2026-12-26 it opens the gate to a new galaxy.
+          $('finishTitle').textContent = '1000 levels cleared!';
+          $('finishNext').textContent = `The gate behind the homeworld is open. A new galaxy starts on ${PLANETS[planetForLevel(EXPANSE_FIRST)].name}.`;
+          $('finishNext').hidden = false;
+          $('btnNext').textContent = 'THROUGH THE GATE';
         }
       }
       if (planetDone) {
