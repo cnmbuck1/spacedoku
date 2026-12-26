@@ -3,6 +3,7 @@
 // The still parts are drawn once per planet and size; only the motes move, at about 30 frames a second.
 
 import type { Planet, Scene } from '../game/planets';
+import { gearPath } from './crystal';
 
 interface Mote { x: number; y: number; vx: number; vy: number; r: number; ph: number; spin: number }
 
@@ -13,10 +14,19 @@ const FRAME_MS = 33;
 const COUNT: Record<Scene['motif'], number> = {
   stars: 45, glints: 34, embers: 34, snow: 60, leaves: 18, gold: 40, bubbles: 26, fireflies: 22, sand: 46, nebula: 40, aurora: 40, starfield: 110,
   rain: 70, prisms: 16, ash: 44, spores: 30, comets: 60, petals: 20, vortex: 90, shards: 22,
+  sprinkles: 34, gears: 9, notes: 18, lightning: 46, lanterns: 13, pixels: 34, ghosts: 9, pulsar: 70,
 };
 
 /** Where Voidreach's black hole sits: low on the left, between the board and the controls. */
 const holeAt = (w: number, h: number): [number, number] => [w * 0.2, h * 0.8];
+
+/** Where Omegara's spinning star sits: low on the right. */
+const pulsarAt = (w: number, h: number): [number, number] => [w * 0.82, h * 0.8];
+
+/** Candy colors for Sugarloom's sprinkles. */
+const CANDY_TINTS = ['#FF7FB2', '#FFD36B', '#8AF0C4', '#7DD8FF', '#FFFFFF'];
+/** Arcade colors for Pixelon. */
+const PIXEL_TINTS = ['#3DFF8B', '#4AB8FF', '#FF6FCF', '#FFD83A'];
 
 /** Rainbow tints for Prismara's prisms. */
 const PRISM_TINTS = ['#FF8FA3', '#FFD36B', '#8AF0A6', '#7DD8FF', '#B79BFF'];
@@ -149,6 +159,47 @@ export class PlanetSky {
         g.beginPath(); g.moveTo(x - bw, base); g.lineTo(x - bw * 0.6, base - ht * 0.8); g.lineTo(x, base - ht); g.lineTo(x + bw * 0.6, base - ht * 0.8); g.lineTo(x + bw, base); g.closePath(); g.fill();
       }
     }
+    if (sc.motif === 'gears') {
+      // Cogspire: two huge cogs, half sunk below the horizon.
+      for (const [x, y, r, n] of [[0.12, 0.88, 0.2, 14], [0.86, 0.9, 0.26, 18]] as const) {
+        g.fillStyle = hexA(pl.accent, 0.2); gearPath(g, w * x, h * y, w * r, n, 0.1); g.fill();
+        g.fillStyle = hexA(BG, 0.55); g.beginPath(); g.arc(w * x, h * y, w * r * 0.32, 0, Math.PI * 2); g.fill();
+      }
+    }
+    if (sc.motif === 'lightning') {
+      // Stormcrest: heavy clouds along the top.
+      for (let i = 0; i < 11; i++) {
+        const x = (w * i) / 10, y = h * (0.005 + ((i * 47) % 5) * 0.006), r = w * (0.1 + ((i * 31) % 4) * 0.018);
+        const cl = g.createRadialGradient(x, y, r * 0.2, x, y, r);
+        cl.addColorStop(0, hexA('#8494AE', 0.42)); cl.addColorStop(1, hexA('#8494AE', 0));
+        g.fillStyle = cl; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      }
+    }
+    if (sc.motif === 'pixels') {
+      // Pixelon: a blocky skyline on the horizon.
+      const u = w / 26;
+      for (let i = 0; i < 26; i++) {
+        const ht = 1 + ((i * 7 + (i % 5) * 3) % 6);
+        g.fillStyle = hexA(pl.accent, 0.1 + (i % 3) * 0.05);
+        g.fillRect(i * u, h * 0.87 - ht * u, u + 0.5, ht * u);
+      }
+    }
+    if (sc.motif === 'ghosts') {
+      // Spookara: bare crooked trees on the horizon.
+      g.strokeStyle = hexA('#0B0616', 0.9); g.lineCap = 'round';
+      const branch = (x: number, y: number, a: number, len: number, wd: number) => {
+        const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+        g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+        if (wd > 1) for (const d of [-0.55, 0.45]) branch(x2, y2, a + d, len * 0.68, wd * 0.6);
+      };
+      branch(w * 0.08, h * 0.89, -1.45, h * 0.045, 6); branch(w * 0.93, h * 0.89, -1.7, h * 0.055, 7);
+    }
+    if (sc.motif === 'pulsar') {
+      const [x, y] = pulsarAt(w, h), r = Math.min(w, h) * 0.2;
+      const glow = g.createRadialGradient(x, y, 0, x, y, r);
+      glow.addColorStop(0, '#FFFFFF'); glow.addColorStop(0.12, hexA('#DCEAFF', 0.9)); glow.addColorStop(0.3, hexA('#8FB6FF', 0.35)); glow.addColorStop(1, hexA('#8FB6FF', 0));
+      g.fillStyle = glow; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
     if (sc.motif === 'nebula') {
       for (const [x, y, r, col] of [[0.2, 0.12, 0.55, '#FF6FCF'], [0.85, 0.22, 0.5, '#6F8BFF'], [0.6, 0.05, 0.4, '#C77DFF']] as const) {
         const cl = g.createRadialGradient(w * x, h * y, 0, w * x, h * y, w * r);
@@ -197,6 +248,31 @@ export class PlanetSky {
         g.strokeStyle = hexA(b === 1 ? '#7FD8FF' : col, 0.14 + 0.06 * Math.sin(t + b));
         g.lineWidth = 22 - b * 5; g.lineCap = 'round';
         g.stroke();
+      }
+    }
+
+    if (sc.motif === 'lightning') {
+      // A soft bolt every few seconds, fading out slowly. No screen flash, so it stays easy on the eyes.
+      const every = 5.5, k = Math.floor(t / every), p = (t % every) / 1.1;
+      if (p < 1) {
+        const rand = (i: number) => { const v = Math.sin(k * 91.7 + i * 47.3) * 43758.5; return v - Math.floor(v); };
+        let x = w * (0.1 + rand(0) * 0.8), y = h * 0.02;
+        g.strokeStyle = hexA(pl.accent, 0.55 * (1 - p)); g.lineWidth = 2; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(x, y);
+        for (let i = 1; i < 9; i++) { x += (rand(i) - 0.5) * w * 0.14; y += h * 0.022; g.lineTo(x, y); }
+        g.stroke();
+        g.strokeStyle = hexA(pl.accent, 0.14 * (1 - p)); g.lineWidth = 9; g.stroke();
+      }
+    }
+    if (sc.motif === 'pulsar') {
+      // Two long beams turning slowly around the star.
+      const [x, y] = pulsarAt(w, h), len = Math.max(w, h);
+      for (const side of [0, Math.PI]) {
+        const a = t * 0.22 + side + 0.9;
+        const beam = g.createRadialGradient(x, y, 0, x, y, len);
+        beam.addColorStop(0, hexA('#DCEAFF', 0.42)); beam.addColorStop(0.5, hexA('#8FB6FF', 0.12)); beam.addColorStop(1, hexA('#8FB6FF', 0));
+        g.fillStyle = beam;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a - 0.07) * len, y + Math.sin(a - 0.07) * len); g.lineTo(x + Math.cos(a + 0.07) * len, y + Math.sin(a + 0.07) * len); g.closePath(); g.fill();
       }
     }
 
@@ -357,6 +433,90 @@ export class PlanetSky {
           g.fillStyle = hexA(col, 0.18 + 0.4 * a);
           g.beginPath(); g.moveTo(0, -r * 1.6); g.lineTo(r * 0.6, 0); g.lineTo(0, r * 1.6); g.lineTo(-r * 0.6, 0); g.closePath(); g.fill();
           g.restore();
+          break;
+        }
+        case 'sprinkles': {
+          m.y += (14 + m.r * 18) * dt;
+          m.x += Math.sin(t * 0.5 + m.ph) * 7 * dt;
+          wrap(m);
+          const len = 3 + m.r * 3, a = m.ph + t * m.spin * 1.5;
+          g.strokeStyle = hexA(CANDY_TINTS[Math.floor(m.ph * 10) % CANDY_TINTS.length], 0.7); g.lineWidth = 3; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(m.x - Math.cos(a) * len, m.y - Math.sin(a) * len); g.lineTo(m.x + Math.cos(a) * len, m.y + Math.sin(a) * len); g.stroke();
+          break;
+        }
+        case 'gears': {
+          m.y -= (3 + m.r * 5) * dt;
+          wrap(m);
+          const r = 7 + m.r * 12;
+          g.strokeStyle = hexA(col, 0.4); g.lineWidth = 1.3;
+          gearPath(g, m.x, m.y, r, 8 + Math.floor(m.r * 4), m.ph + t * (m.spin > 0 ? 0.5 : -0.5)); g.stroke();
+          g.beginPath(); g.arc(m.x, m.y, r * 0.32, 0, Math.PI * 2); g.stroke();
+          break;
+        }
+        case 'notes': {
+          m.y -= (9 + m.r * 12) * dt;
+          m.x += Math.sin(t * 0.9 + m.ph) * 14 * dt;
+          wrap(m);
+          const s = 3 + m.r * 2.5;
+          g.save(); g.translate(m.x, m.y); g.rotate(Math.sin(t + m.ph) * 0.25);
+          g.fillStyle = hexA(col, 0.35 + 0.35 * m.r); g.strokeStyle = g.fillStyle; g.lineWidth = 1.4; g.lineCap = 'round';
+          g.beginPath(); g.ellipse(0, 0, s, s * 0.72, -0.35, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.moveTo(s * 0.9, -s * 0.2); g.lineTo(s * 0.9, -s * 3.4); g.quadraticCurveTo(s * 1.2, -s * 2.4, s * 2.2, -s * 2); g.stroke();
+          g.restore();
+          break;
+        }
+        case 'lightning': {
+          // Wind-blown drizzle, slanting hard.
+          m.x -= (190 + m.r * 120) * dt; m.y += (120 + m.r * 90) * dt;
+          wrap(m);
+          g.strokeStyle = hexA(col, 0.12 + m.r * 0.2); g.lineWidth = 1;
+          g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(m.x + 13 + m.r * 8, m.y - 8 - m.r * 5); g.stroke();
+          break;
+        }
+        case 'lanterns': {
+          m.y -= (6 + m.r * 9) * dt;
+          m.x += Math.sin(t * 0.35 + m.ph) * 5 * dt;
+          wrap(m);
+          const r = 5 + m.r * 6, a = 0.6 + 0.25 * Math.sin(t * 1.6 + m.ph);
+          const glow = g.createRadialGradient(m.x, m.y, 0, m.x, m.y, r * 2.8);
+          glow.addColorStop(0, hexA(col, 0.4 * a)); glow.addColorStop(1, hexA(col, 0));
+          g.fillStyle = glow; g.beginPath(); g.arc(m.x, m.y, r * 2.8, 0, Math.PI * 2); g.fill();
+          g.fillStyle = hexA(m.r > 0.5 ? '#FF8A5C' : col, a);
+          g.beginPath(); g.moveTo(m.x - r * 0.62, m.y + r * 0.8); g.quadraticCurveTo(m.x - r * 1.1, m.y - r * 0.5, m.x - r * 0.4, m.y - r);
+          g.lineTo(m.x + r * 0.4, m.y - r); g.quadraticCurveTo(m.x + r * 1.1, m.y - r * 0.5, m.x + r * 0.62, m.y + r * 0.8); g.closePath(); g.fill();
+          g.fillStyle = hexA('#FFF3C4', 0.8 * a); g.beginPath(); g.ellipse(m.x, m.y + r * 0.35, r * 0.28, r * 0.4, 0, 0, Math.PI * 2); g.fill();
+          break;
+        }
+        case 'pixels': {
+          // Squares that fall in steps on a grid, like an old arcade screen.
+          m.y += (16 + m.r * 26) * dt;
+          wrap(m);
+          const u = m.r > 0.6 ? 7 : 4;
+          g.fillStyle = hexA(PIXEL_TINTS[Math.floor(m.ph * 10) % PIXEL_TINTS.length], 0.3 + 0.35 * m.r);
+          g.fillRect(Math.round(m.x / 8) * 8, Math.round(m.y / 8) * 8, u, u);
+          break;
+        }
+        case 'ghosts': {
+          m.x += (6 + m.r * 8) * (m.spin > 0 ? 1 : -1) * dt;
+          m.y += Math.sin(t * 0.8 + m.ph) * 6 * dt;
+          wrap(m);
+          const r = 7 + m.r * 6, a = 0.16 + 0.24 * Math.abs(Math.sin(t * 0.45 + m.ph));
+          g.fillStyle = hexA(col, a);
+          g.beginPath(); g.arc(m.x, m.y, r, Math.PI, Math.PI * 2);
+          g.lineTo(m.x + r, m.y + r * 1.2);
+          for (let i = 0; i < 3; i++) { const x1 = m.x + r - (i * 2 * r) / 3; g.quadraticCurveTo(x1 - r / 3, m.y + r * (0.75 + 0.15 * Math.sin(t * 2 + i)), x1 - (2 * r) / 3, m.y + r * 1.2); }
+          g.closePath(); g.fill();
+          g.fillStyle = hexA('#1C1230', Math.min(1, a * 2.4));
+          for (const side of [-1, 1]) { g.beginPath(); g.ellipse(m.x + side * r * 0.34, m.y, r * 0.13, r * 0.2, 0, 0, Math.PI * 2); g.fill(); }
+          break;
+        }
+        case 'pulsar': {
+          // Star specks streaming out from the spinning star.
+          const [x0, y0] = pulsarAt(w, h);
+          const reach = Math.max(w, h) * 0.95, d = ((m.r * reach + t * (10 + m.r * 14)) % reach);
+          const x = x0 + Math.cos(m.ph) * d, y = y0 + Math.sin(m.ph) * d;
+          g.fillStyle = hexA(col, Math.min(0.8, (d / reach) * 1.6) * (0.5 + 0.5 * Math.abs(Math.sin(t + m.ph * 3))));
+          g.beginPath(); g.arc(x, y, 0.5 + (d / reach) * 1.3, 0, Math.PI * 2); g.fill();
           break;
         }
         case 'aurora': {

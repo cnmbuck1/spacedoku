@@ -1,6 +1,6 @@
 # Level list
 
-Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; from level 12 every block of ten has one shaped board; 11–100 the climb; 101–200 the deep end; 201–300 the summit; 301–600 the plateau (summit difficulty, not harder, with five shaped boards per planet: three crosses or rings and a diamond, heart or alien face). From level 101 every board is compact: each color sits in a few rows or columns, blocks are mostly Medium with two or three Hard boards, and only the boss is Expert (2026-12-16). Every 50 levels is a planet; every 10 levels a new alien species. Grades: 1 Intro, 2 Easy, 3 Medium, 4 Hard, 5 Expert.
+Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; from level 12 every block of ten has one shaped board; 11–100 the climb; 101–200 the deep end; 201–300 the summit; 301–600 the plateau (summit difficulty, not harder, with five shaped boards per planet: three crosses or rings and a diamond, heart or alien face). From level 101 every board is compact: each color sits in a few rows or columns, blocks are mostly Medium with two or three Hard boards, and only the boss is Expert (2026-12-16). Levels 601–1000 are the frontier and 1001–1400 the expanse, both at the same difficulty as 301–600, with eight and ten shaped boards per planet and one challenge level in every block of ten. Every 50 levels is a planet; every 10 levels a new alien species. Grades: 1 Intro, 2 Easy, 3 Medium, 4 Hard, 5 Expert.
 
 ## Pebblon (levels 1–50)
 
@@ -661,3 +661,883 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 598 | Radiant Gate | 9×9 | 3 Medium | Infinity |  |
 | 599 | Radiant Lantern | 9×9 | 3 Medium | Infinity |  |
 | 600 | Radiant Spark | 9×9 | 5 Expert | Infinity | **Boss:** Boss board. The locals know every hiding spot. |
+
+## Tidelock (levels 601–650)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 601 | Foggy Breakwater | 9×9 | 3 Medium | Puddle | **Diamond** board |
+| 602 | Briny Sea | 10×10 | 4 Hard | Puddle |  |
+| 603 | Drizzly Swell | 8×8 | 3 Medium | Puddle |  |
+| 604 | Drumming Sea | 8×8 | 2 Easy | Puddle | **Challenge:** No wrong marks |
+| 605 | Stormy Pier | 10×10 | 4 Hard | Puddle |  |
+| 606 | Drumming Puddle | 9×9 | 3 Medium | Puddle |  |
+| 607 | Foggy Sea | 8×8 | 4 Hard | Puddle |  |
+| 608 | Rainy Breakwater | 9×9 | 3 Medium | Puddle |  |
+| 609 | Rainy Harbor | 10×10 | 3 Medium | Puddle |  |
+| 610 | Grey Pier | 10×10 | 5 Expert | Puddle | **Boss:** Big one ahead. Scan each color before you mark. |
+| 611 | Grey Tide Pool | 8×8 | 3 Medium | Drizzle |  |
+| 612 | Drizzly Tide Pool | 9×9 | 4 Hard | Drizzle |  |
+| 613 | Foggy Inlet | 9×9 | 3 Medium | Drizzle | **Cross** board |
+| 614 | Wet Swell | 8×8 | 2 Easy | Drizzle | **Challenge:** Crosses first |
+| 615 | Pattering Breakwater | 9×9 | 4 Hard | Drizzle |  |
+| 616 | Rainy Tide Pool | 9×9 | 3 Medium | Drizzle |  |
+| 617 | Rainy Swell | 8×8 | 4 Hard | Drizzle |  |
+| 618 | Drizzly Squall | 9×9 | 3 Medium | Drizzle | **Star** board |
+| 619 | Briny Breakwater | 9×9 | 3 Medium | Drizzle |  |
+| 620 | Foggy Swell | 9×9 | 5 Expert | Drizzle | **Boss:** Expert board. Follow one alien to the next. |
+| 621 | Pattering Wave | 8×8 | 3 Medium | Snorkel |  |
+| 622 | Grey Harbor | 9×9 | 4 Hard | Snorkel |  |
+| 623 | Wet Harbor | 9×9 | 3 Medium | Snorkel | **Heart** board |
+| 624 | Drumming Swell | 8×8 | 2 Easy | Snorkel | **Challenge:** No wrong marks |
+| 625 | Foggy Tide Pool | 9×9 | 4 Hard | Snorkel |  |
+| 626 | Stormy Breakwater | 9×9 | 3 Medium | Snorkel |  |
+| 627 | Rainy Pier | 8×8 | 4 Hard | Snorkel |  |
+| 628 | Rolling Tide Pool | 9×9 | 3 Medium | Snorkel |  |
+| 629 | Foggy Wave | 10×10 | 3 Medium | Snorkel |  |
+| 630 | Rolling Pier | 9×9 | 5 Expert | Snorkel | **Boss:** Boss time. If a guess tempts you, look for a chain instead. |
+| 631 | Pattering Sea | 8×8 | 3 Medium | Barnacle |  |
+| 632 | Drizzly Inlet | 9×9 | 4 Hard | Barnacle |  |
+| 633 | Drumming Breakwater | 9×9 | 3 Medium | Barnacle |  |
+| 634 | Rainy Squall | 8×8 | 2 Easy | Barnacle | **Challenge:** Crosses first |
+| 635 | Stormy Tide Pool | 9×9 | 4 Hard | Barnacle |  |
+| 636 | Rolling Swell | 9×9 | 3 Medium | Barnacle | **Ring** board |
+| 637 | Stormy Swell | 8×8 | 4 Hard | Barnacle |  |
+| 638 | Stormy Sea | 9×9 | 3 Medium | Barnacle |  |
+| 639 | Briny Pier | 9×9 | 3 Medium | Barnacle | **Crescent moon** board |
+| 640 | Grey Puddle | 9×9 | 5 Expert | Barnacle | **Boss:** These aliens dug deep. Take your time. |
+| 641 | Drizzly Pier | 9×9 | 3 Medium | Monsoon | **Rocket** board |
+| 642 | Stormy Squall | 8×8 | 4 Hard | Monsoon |  |
+| 643 | Pattering Puddle | 9×9 | 3 Medium | Monsoon |  |
+| 644 | Rolling Breakwater | 9×9 | 2 Easy | Monsoon | **Cross** board |
+| 645 | Foggy Puddle | 9×9 | 4 Hard | Monsoon |  |
+| 646 | Pattering Squall | 8×8 | 3 Medium | Monsoon | **Challenge:** No wrong marks |
+| 647 | Grey Wave | 9×9 | 4 Hard | Monsoon |  |
+| 648 | Wet Pier | 9×9 | 3 Medium | Monsoon |  |
+| 649 | Foggy Pier | 10×10 | 3 Medium | Monsoon |  |
+| 650 | Rolling Wave | 9×9 | 5 Expert | Monsoon | **Boss:** Boss board. Pairs first, then the chains. |
+
+## Prismara (levels 651–700)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 651 | Mirror Window | 9×9 | 3 Medium | Facet | **Alien face** board |
+| 652 | Prism Hall | 8×8 | 4 Hard | Facet |  |
+| 653 | Clear Maze | 9×9 | 3 Medium | Facet |  |
+| 654 | Crystal Arcade | 8×8 | 2 Easy | Facet | **Challenge:** Crosses first |
+| 655 | Mirror Bridge | 9×9 | 4 Hard | Facet |  |
+| 656 | Rainbow Terrace | 8×8 | 3 Medium | Facet |  |
+| 657 | Gleaming Dome | 9×9 | 4 Hard | Facet |  |
+| 658 | Gleaming Maze | 9×9 | 3 Medium | Facet |  |
+| 659 | Crystal Garden | 10×10 | 3 Medium | Facet |  |
+| 660 | Glass Tower | 10×10 | 5 Expert | Facet | **Boss:** A tricky one. Trust your Xs and keep going. |
+| 661 | Polished Terrace | 8×8 | 3 Medium | Spectra |  |
+| 662 | Glass Garden | 9×9 | 4 Hard | Spectra |  |
+| 663 | Glass Bridge | 9×9 | 3 Medium | Spectra | **Ring** board |
+| 664 | Mirror Hall | 8×8 | 2 Easy | Spectra | **Challenge:** No wrong marks |
+| 665 | Rainbow Maze | 9×9 | 4 Hard | Spectra |  |
+| 666 | Rainbow Arcade | 9×9 | 3 Medium | Spectra |  |
+| 667 | Glass Window | 8×8 | 4 Hard | Spectra |  |
+| 668 | Polished Maze | 9×9 | 3 Medium | Spectra | **Crescent moon** board |
+| 669 | Mirror Dome | 9×9 | 3 Medium | Spectra |  |
+| 670 | Polished Garden | 9×9 | 5 Expert | Spectra | **Boss:** Boss ahead. The answer is in there, no guessing needed. |
+| 671 | Prism Arcade | 8×8 | 3 Medium | Lens |  |
+| 672 | Rainbow Window | 8×8 | 4 Hard | Lens |  |
+| 673 | Crystal Terrace | 9×9 | 3 Medium | Lens | **Diamond** board |
+| 674 | Bright Hall | 8×8 | 2 Easy | Lens | **Challenge:** Crosses first |
+| 675 | Crystal Tower | 9×9 | 4 Hard | Lens |  |
+| 676 | Bright Tower | 9×9 | 3 Medium | Lens |  |
+| 677 | Gleaming Arcade | 10×10 | 4 Hard | Lens |  |
+| 678 | Clear Terrace | 9×9 | 3 Medium | Lens |  |
+| 679 | Prism Spire | 10×10 | 3 Medium | Lens |  |
+| 680 | Gleaming Tower | 10×10 | 5 Expert | Lens | **Boss:** Expert hiding spots detected. Antennae up! |
+| 681 | Glass Spire | 9×9 | 3 Medium | Bauble |  |
+| 682 | Polished Spire | 8×8 | 4 Hard | Bauble |  |
+| 683 | Clear Tower | 9×9 | 3 Medium | Bauble |  |
+| 684 | Sparkling Maze | 10×10 | 2 Easy | Bauble | **Challenge:** No wrong marks |
+| 685 | Polished Window | 9×9 | 4 Hard | Bauble |  |
+| 686 | Sparkling Hall | 9×9 | 3 Medium | Bauble | **Cross** board |
+| 687 | Bright Spire | 10×10 | 4 Hard | Bauble |  |
+| 688 | Sparkling Spire | 8×8 | 3 Medium | Bauble |  |
+| 689 | Rainbow Dome | 9×9 | 3 Medium | Bauble | **Rocket** board |
+| 690 | Glass Terrace | 9×9 | 5 Expert | Bauble | **Boss:** Last board of the set. Make it count. |
+| 691 | Rainbow Tower | 9×9 | 3 Medium | Glaze | **Star** board |
+| 692 | Clear Spire | 8×8 | 4 Hard | Glaze |  |
+| 693 | Mirror Arcade | 8×8 | 3 Medium | Glaze |  |
+| 694 | Rainbow Garden | 9×9 | 2 Easy | Glaze | **Ring** board |
+| 695 | Bright Maze | 10×10 | 4 Hard | Glaze |  |
+| 696 | Sparkling Terrace | 9×9 | 3 Medium | Glaze | **Challenge:** Crosses first |
+| 697 | Polished Hall | 9×9 | 4 Hard | Glaze |  |
+| 698 | Clear Garden | 10×10 | 3 Medium | Glaze |  |
+| 699 | Mirror Spire | 9×9 | 3 Medium | Glaze |  |
+| 700 | Polished Arcade | 9×9 | 5 Expert | Glaze | **Boss:** Boss board. The locals know every hiding spot. |
+
+## Cindera (levels 701–750)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 701 | Smoky Vent | 9×9 | 3 Medium | Magma | **Heart** board |
+| 702 | Burning Spring | 8×8 | 4 Hard | Magma |  |
+| 703 | Glowing Fissure | 8×8 | 3 Medium | Magma |  |
+| 704 | Black Vent | 10×10 | 2 Easy | Magma | **Challenge:** No wrong marks |
+| 705 | Rumbling Caldera | 9×9 | 4 Hard | Magma |  |
+| 706 | Scorched Cone | 9×9 | 3 Medium | Magma |  |
+| 707 | Rumbling Flow | 10×10 | 4 Hard | Magma |  |
+| 708 | Glowing Vent | 9×9 | 3 Medium | Magma |  |
+| 709 | Red Flow | 10×10 | 3 Medium | Magma |  |
+| 710 | Scorched Ridge | 9×9 | 5 Expert | Magma | **Boss:** Big one ahead. Scan each color before you mark. |
+| 711 | Red Plain | 9×9 | 3 Medium | Cinder |  |
+| 712 | Molten Cone | 8×8 | 4 Hard | Cinder |  |
+| 713 | Burning Fissure | 9×9 | 3 Medium | Cinder | **Cross** board |
+| 714 | Smoky Flow | 9×9 | 2 Easy | Cinder | **Challenge:** Crosses first |
+| 715 | Molten Peak | 10×10 | 4 Hard | Cinder |  |
+| 716 | Red Caldera | 9×9 | 3 Medium | Cinder |  |
+| 717 | Scorched Spring | 9×9 | 4 Hard | Cinder |  |
+| 718 | Molten Flow | 9×9 | 3 Medium | Cinder | **Rocket** board |
+| 719 | Rumbling Peak | 8×8 | 3 Medium | Cinder |  |
+| 720 | Ashen Cone | 9×9 | 5 Expert | Cinder | **Boss:** Expert board. Follow one alien to the next. |
+| 721 | Rumbling Spring | 8×8 | 3 Medium | Basalt |  |
+| 722 | Rumbling Crater | 8×8 | 4 Hard | Basalt |  |
+| 723 | Smoky Cone | 9×9 | 3 Medium | Basalt | **Alien face** board |
+| 724 | Ashen Fissure | 9×9 | 2 Easy | Basalt | **Challenge:** No wrong marks |
+| 725 | Molten Caldera | 10×10 | 4 Hard | Basalt |  |
+| 726 | Molten Ridge | 9×9 | 3 Medium | Basalt |  |
+| 727 | Burning Plain | 9×9 | 4 Hard | Basalt |  |
+| 728 | Ashen Vent | 10×10 | 3 Medium | Basalt |  |
+| 729 | Scorched Flow | 9×9 | 3 Medium | Basalt |  |
+| 730 | Red Fissure | 9×9 | 5 Expert | Basalt | **Boss:** Boss time. If a guess tempts you, look for a chain instead. |
+| 731 | Black Fissure | 8×8 | 3 Medium | Sizzle |  |
+| 732 | Ashen Spring | 9×9 | 4 Hard | Sizzle |  |
+| 733 | Rumbling Plain | 9×9 | 3 Medium | Sizzle |  |
+| 734 | Scorched Crater | 9×9 | 2 Easy | Sizzle | **Challenge:** Crosses first |
+| 735 | Glowing Plain | 8×8 | 4 Hard | Sizzle |  |
+| 736 | Glowing Cone | 9×9 | 3 Medium | Sizzle | **Ring** board |
+| 737 | Black Cone | 10×10 | 4 Hard | Sizzle |  |
+| 738 | Rumbling Vent | 9×9 | 3 Medium | Sizzle |  |
+| 739 | Hot Flow | 9×9 | 3 Medium | Sizzle | **Star** board |
+| 740 | Red Vent | 10×10 | 5 Expert | Sizzle | **Boss:** These aliens dug deep. Take your time. |
+| 741 | Burning Crater | 9×9 | 3 Medium | Ignis | **Crescent moon** board |
+| 742 | Molten Plain | 9×9 | 4 Hard | Ignis |  |
+| 743 | Hot Plain | 8×8 | 3 Medium | Ignis |  |
+| 744 | Red Peak | 9×9 | 2 Easy | Ignis | **Cross** board |
+| 745 | Glowing Flow | 8×8 | 4 Hard | Ignis |  |
+| 746 | Red Cone | 9×9 | 3 Medium | Ignis | **Challenge:** No wrong marks |
+| 747 | Ashen Plain | 10×10 | 4 Hard | Ignis |  |
+| 748 | Red Ridge | 9×9 | 3 Medium | Ignis |  |
+| 749 | Black Crater | 10×10 | 3 Medium | Ignis |  |
+| 750 | Molten Spring | 9×9 | 5 Expert | Ignis | **Boss:** Boss board. Pairs first, then the chains. |
+
+## Gloomhollow (levels 751–800)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 751 | Hidden Tunnel | 9×9 | 3 Medium | Spore | **Diamond** board |
+| 752 | Hushed Grotto | 8×8 | 4 Hard | Spore |  |
+| 753 | Glowing Cavern | 8×8 | 3 Medium | Spore |  |
+| 754 | Deep Burrow | 9×9 | 2 Easy | Spore | **Challenge:** Crosses first |
+| 755 | Winding Grotto | 10×10 | 4 Hard | Spore |  |
+| 756 | Dripping Grotto | 9×9 | 3 Medium | Spore |  |
+| 757 | Dripping Cavern | 9×9 | 4 Hard | Spore |  |
+| 758 | Lantern Passage | 10×10 | 3 Medium | Spore |  |
+| 759 | Winding Burrow | 9×9 | 3 Medium | Spore |  |
+| 760 | Glowing Passage | 9×9 | 5 Expert | Spore | **Boss:** A tricky one. Trust your Xs and keep going. |
+| 761 | Deep Hollow | 9×9 | 3 Medium | Gloom |  |
+| 762 | Glowing Grotto | 8×8 | 4 Hard | Gloom |  |
+| 763 | Winding Tunnel | 9×9 | 3 Medium | Gloom | **Ring** board |
+| 764 | Dripping Chamber | 9×9 | 2 Easy | Gloom | **Challenge:** No wrong marks |
+| 765 | Dim Den | 9×9 | 4 Hard | Gloom |  |
+| 766 | Lantern Tunnel | 8×8 | 3 Medium | Gloom |  |
+| 767 | Dim Passage | 9×9 | 4 Hard | Gloom |  |
+| 768 | Dim Vault | 9×9 | 3 Medium | Gloom | **Star** board |
+| 769 | Hidden Grotto | 9×9 | 3 Medium | Gloom |  |
+| 770 | Dripping Tunnel | 10×10 | 5 Expert | Gloom | **Boss:** Boss ahead. The answer is in there, no guessing needed. |
+| 771 | Echoing Chamber | 8×8 | 3 Medium | Morel |  |
+| 772 | Hidden Cavern | 8×8 | 4 Hard | Morel |  |
+| 773 | Glowing Hollow | 9×9 | 3 Medium | Morel | **Heart** board |
+| 774 | Hushed Hollow | 9×9 | 2 Easy | Morel | **Challenge:** Crosses first |
+| 775 | Mossy Grotto | 10×10 | 4 Hard | Morel |  |
+| 776 | Glowing Vault | 9×9 | 3 Medium | Morel |  |
+| 777 | Lantern Den | 9×9 | 4 Hard | Morel |  |
+| 778 | Hushed Tunnel | 10×10 | 3 Medium | Morel |  |
+| 779 | Dripping Burrow | 9×9 | 3 Medium | Morel |  |
+| 780 | Dripping Pool | 8×8 | 5 Expert | Morel | **Boss:** Expert hiding spots detected. Antennae up! |
+| 781 | Hushed Pool | 9×9 | 3 Medium | Echo |  |
+| 782 | Hushed Vault | 8×8 | 4 Hard | Echo |  |
+| 783 | Mossy Chamber | 9×9 | 3 Medium | Echo |  |
+| 784 | Deep Pool | 9×9 | 2 Easy | Echo | **Challenge:** No wrong marks |
+| 785 | Glowing Den | 10×10 | 4 Hard | Echo |  |
+| 786 | Glowing Pool | 9×9 | 3 Medium | Echo | **Cross** board |
+| 787 | Hidden Den | 9×9 | 4 Hard | Echo |  |
+| 788 | Hushed Burrow | 8×8 | 3 Medium | Echo |  |
+| 789 | Glowing Tunnel | 9×9 | 3 Medium | Echo | **Crescent moon** board |
+| 790 | Lantern Burrow | 9×9 | 5 Expert | Echo | **Boss:** Last board of the set. Make it count. |
+| 791 | Dim Grotto | 9×9 | 3 Medium | Lantern | **Rocket** board |
+| 792 | Hushed Passage | 8×8 | 4 Hard | Lantern |  |
+| 793 | Echoing Burrow | 8×8 | 3 Medium | Lantern |  |
+| 794 | Winding Pool | 9×9 | 2 Easy | Lantern | **Ring** board |
+| 795 | Winding Den | 10×10 | 4 Hard | Lantern |  |
+| 796 | Dim Chamber | 9×9 | 3 Medium | Lantern | **Challenge:** Crosses first |
+| 797 | Lantern Hollow | 9×9 | 4 Hard | Lantern |  |
+| 798 | Dripping Den | 10×10 | 3 Medium | Lantern |  |
+| 799 | Dripping Hollow | 9×9 | 3 Medium | Lantern |  |
+| 800 | Mossy Tunnel | 9×9 | 5 Expert | Lantern | **Boss:** Boss board. The locals know every hiding spot. |
+
+## Vega Station (levels 801–850)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 801 | Docking Corridor | 9×9 | 3 Medium | Bolt | **Alien face** board |
+| 802 | Main Lab | 8×8 | 4 Hard | Bolt |  |
+| 803 | Lower Hatch | 8×8 | 3 Medium | Bolt |  |
+| 804 | Docking Dock | 10×10 | 2 Easy | Bolt | **Challenge:** No wrong marks |
+| 805 | Lower Module | 9×9 | 4 Hard | Bolt |  |
+| 806 | Main Hub | 9×9 | 3 Medium | Bolt |  |
+| 807 | Comet Deck | 10×10 | 4 Hard | Bolt |  |
+| 808 | Lower Window | 9×9 | 3 Medium | Bolt |  |
+| 809 | Docking Bay | 10×10 | 3 Medium | Bolt |  |
+| 810 | Night Hub | 10×10 | 5 Expert | Bolt | **Boss:** Big one ahead. Scan each color before you mark. |
+| 811 | Signal Hatch | 8×8 | 3 Medium | Rivet |  |
+| 812 | Solar Lab | 8×8 | 4 Hard | Rivet |  |
+| 813 | Solar Corridor | 9×9 | 3 Medium | Rivet | **Cross** board |
+| 814 | Solar Hub | 10×10 | 2 Easy | Rivet | **Challenge:** Crosses first |
+| 815 | Comet Ring | 9×9 | 4 Hard | Rivet |  |
+| 816 | Upper Hatch | 9×9 | 3 Medium | Rivet |  |
+| 817 | Quiet Dock | 10×10 | 4 Hard | Rivet |  |
+| 818 | Main Window | 9×9 | 3 Medium | Rivet | **Crescent moon** board |
+| 819 | Main Dock | 9×9 | 3 Medium | Rivet |  |
+| 820 | Orbital Lab | 8×8 | 5 Expert | Rivet | **Boss:** Expert board. Follow one alien to the next. |
+| 821 | Signal Bay | 8×8 | 3 Medium | Glitch |  |
+| 822 | Main Bay | 9×9 | 4 Hard | Glitch |  |
+| 823 | Main Corridor | 9×9 | 3 Medium | Glitch | **Diamond** board |
+| 824 | Orbital Ring | 9×9 | 2 Easy | Glitch | **Challenge:** No wrong marks |
+| 825 | Upper Module | 8×8 | 4 Hard | Glitch |  |
+| 826 | Night Hatch | 9×9 | 3 Medium | Glitch |  |
+| 827 | Quiet Lab | 9×9 | 4 Hard | Glitch |  |
+| 828 | Quiet Corridor | 10×10 | 3 Medium | Glitch |  |
+| 829 | Upper Ring | 9×9 | 3 Medium | Glitch |  |
+| 830 | Night Lab | 8×8 | 5 Expert | Glitch | **Boss:** Boss time. If a guess tempts you, look for a chain instead. |
+| 831 | Upper Bay | 9×9 | 3 Medium | Radar |  |
+| 832 | Night Bay | 9×9 | 4 Hard | Radar |  |
+| 833 | Signal Ring | 8×8 | 3 Medium | Radar |  |
+| 834 | Night Module | 9×9 | 2 Easy | Radar | **Challenge:** Crosses first |
+| 835 | Solar Window | 9×9 | 4 Hard | Radar |  |
+| 836 | Signal Corridor | 9×9 | 3 Medium | Radar | **Ring** board |
+| 837 | Solar Ring | 8×8 | 4 Hard | Radar |  |
+| 838 | Upper Window | 9×9 | 3 Medium | Radar |  |
+| 839 | Quiet Deck | 9×9 | 3 Medium | Radar | **Rocket** board |
+| 840 | Orbital Hatch | 9×9 | 5 Expert | Radar | **Boss:** These aliens dug deep. Take your time. |
+| 841 | Orbital Deck | 9×9 | 3 Medium | Astro | **Star** board |
+| 842 | Docking Lab | 9×9 | 4 Hard | Astro |  |
+| 843 | Comet Module | 8×8 | 3 Medium | Astro |  |
+| 844 | Orbital Dock | 9×9 | 2 Easy | Astro | **Cross** board |
+| 845 | Quiet Hatch | 9×9 | 4 Hard | Astro |  |
+| 846 | Orbital Bay | 9×9 | 3 Medium | Astro | **Challenge:** No wrong marks |
+| 847 | Solar Dock | 9×9 | 4 Hard | Astro |  |
+| 848 | Solar Bay | 10×10 | 3 Medium | Astro |  |
+| 849 | Orbital Hub | 9×9 | 3 Medium | Astro |  |
+| 850 | Docking Module | 9×9 | 5 Expert | Astro | **Boss:** Boss board. Pairs first, then the chains. |
+
+## Bloomara (levels 851–900)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 851 | Sunny Garden | 9×9 | 3 Medium | Blossom | **Heart** board |
+| 852 | Painted Path | 9×9 | 4 Hard | Blossom |  |
+| 853 | Rose Path | 8×8 | 3 Medium | Blossom |  |
+| 854 | Sweet Hedge | 9×9 | 2 Easy | Blossom | **Challenge:** Crosses first |
+| 855 | Lazy Field | 9×9 | 4 Hard | Blossom |  |
+| 856 | Blooming Bower | 9×9 | 3 Medium | Blossom |  |
+| 857 | Honey Meadow | 9×9 | 4 Hard | Blossom |  |
+| 858 | Rose Lawn | 10×10 | 3 Medium | Blossom |  |
+| 859 | Petal Field | 9×9 | 3 Medium | Blossom |  |
+| 860 | Sunny Field | 9×9 | 5 Expert | Blossom | **Boss:** A tricky one. Trust your Xs and keep going. |
+| 861 | Painted Hedge | 9×9 | 3 Medium | Clover |  |
+| 862 | Wild Arbor | 10×10 | 4 Hard | Clover |  |
+| 863 | Sweet Field | 9×9 | 3 Medium | Clover | **Ring** board |
+| 864 | Blooming Orchard | 9×9 | 2 Easy | Clover | **Challenge:** No wrong marks |
+| 865 | Rose Bower | 9×9 | 4 Hard | Clover |  |
+| 866 | Sweet Orchard | 8×8 | 3 Medium | Clover |  |
+| 867 | Sunny Meadow | 9×9 | 4 Hard | Clover |  |
+| 868 | Blooming Garden | 9×9 | 3 Medium | Clover | **Rocket** board |
+| 869 | Dewy Meadow | 9×9 | 3 Medium | Clover |  |
+| 870 | Painted Meadow | 9×9 | 5 Expert | Clover | **Boss:** Boss ahead. The answer is in there, no guessing needed. |
+| 871 | Lazy Arbor | 8×8 | 3 Medium | Buzzy |  |
+| 872 | Wild Meadow | 9×9 | 4 Hard | Buzzy |  |
+| 873 | Petal Lawn | 9×9 | 3 Medium | Buzzy | **Alien face** board |
+| 874 | Dewy Arbor | 9×9 | 2 Easy | Buzzy | **Challenge:** Crosses first |
+| 875 | Painted Arbor | 10×10 | 4 Hard | Buzzy |  |
+| 876 | Sweet Bower | 9×9 | 3 Medium | Buzzy |  |
+| 877 | Honey Patch | 9×9 | 4 Hard | Buzzy |  |
+| 878 | Petal Hedge | 10×10 | 3 Medium | Buzzy |  |
+| 879 | Lazy Hedge | 9×9 | 3 Medium | Buzzy |  |
+| 880 | Dewy Path | 9×9 | 5 Expert | Buzzy | **Boss:** Expert hiding spots detected. Antennae up! |
+| 881 | Honey Arbor | 8×8 | 3 Medium | Tulip |  |
+| 882 | Rose Field | 9×9 | 4 Hard | Tulip |  |
+| 883 | Painted Garden | 9×9 | 3 Medium | Tulip |  |
+| 884 | Lazy Path | 9×9 | 2 Easy | Tulip | **Challenge:** No wrong marks |
+| 885 | Dewy Field | 10×10 | 4 Hard | Tulip |  |
+| 886 | Honey Bower | 9×9 | 3 Medium | Tulip | **Cross** board |
+| 887 | Honey Lawn | 9×9 | 4 Hard | Tulip |  |
+| 888 | Sunny Patch | 10×10 | 3 Medium | Tulip |  |
+| 889 | Rose Garden | 9×9 | 3 Medium | Tulip | **Star** board |
+| 890 | Lazy Lawn | 9×9 | 5 Expert | Tulip | **Boss:** Last board of the set. Make it count. |
+| 891 | Sweet Patch | 9×9 | 3 Medium | Bramblebee | **Crescent moon** board |
+| 892 | Blooming Lawn | 10×10 | 4 Hard | Bramblebee |  |
+| 893 | Petal Bower | 9×9 | 3 Medium | Bramblebee |  |
+| 894 | Petal Meadow | 9×9 | 2 Easy | Bramblebee | **Ring** board |
+| 895 | Wild Lawn | 9×9 | 4 Hard | Bramblebee |  |
+| 896 | Sweet Meadow | 10×10 | 3 Medium | Bramblebee | **Challenge:** Crosses first |
+| 897 | Painted Patch | 9×9 | 4 Hard | Bramblebee |  |
+| 898 | Sweet Garden | 9×9 | 3 Medium | Bramblebee |  |
+| 899 | Dewy Hedge | 10×10 | 3 Medium | Bramblebee |  |
+| 900 | Wild Orchard | 9×9 | 5 Expert | Bramblebee | **Boss:** Boss board. The locals know every hiding spot. |
+
+## Voidreach (levels 901–950)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 901 | Hollow Reach | 9×9 | 3 Medium | Hush | **Diamond** board |
+| 902 | Starless Reach | 10×10 | 4 Hard | Hush |  |
+| 903 | Hollow Edge | 9×9 | 3 Medium | Hush |  |
+| 904 | Drifting Reach | 9×9 | 2 Easy | Hush | **Challenge:** No wrong marks |
+| 905 | Velvet Reach | 9×9 | 4 Hard | Hush |  |
+| 906 | Velvet Spiral | 10×10 | 3 Medium | Hush |  |
+| 907 | Hollow Deep | 9×9 | 4 Hard | Hush |  |
+| 908 | Velvet Gulf | 9×9 | 3 Medium | Hush |  |
+| 909 | Silent Reach | 10×10 | 3 Medium | Hush |  |
+| 910 | Far Deep | 9×9 | 5 Expert | Hush | **Boss:** Big one ahead. Scan each color before you mark. |
+| 911 | Endless Eddy | 10×10 | 3 Medium | Eclipse |  |
+| 912 | Far Void | 9×9 | 4 Hard | Eclipse |  |
+| 913 | Far Spiral | 9×9 | 3 Medium | Eclipse | **Cross** board |
+| 914 | Far Eddy | 10×10 | 2 Easy | Eclipse | **Challenge:** Crosses first |
+| 915 | Silent Spiral | 9×9 | 4 Hard | Eclipse |  |
+| 916 | Hollow Gulf | 9×9 | 3 Medium | Eclipse |  |
+| 917 | Hollow Spiral | 10×10 | 4 Hard | Eclipse |  |
+| 918 | Dark Reach | 9×9 | 3 Medium | Eclipse | **Star** board |
+| 919 | Silent Edge | 9×9 | 3 Medium | Eclipse |  |
+| 920 | Drifting Edge | 8×8 | 5 Expert | Eclipse | **Boss:** Expert board. Follow one alien to the next. |
+| 921 | Far Rim | 9×9 | 3 Medium | Nebby |  |
+| 922 | Drifting Horizon | 10×10 | 4 Hard | Nebby |  |
+| 923 | Starless Rim | 9×9 | 3 Medium | Nebby | **Heart** board |
+| 924 | Endless Deep | 10×10 | 2 Easy | Nebby | **Challenge:** No wrong marks |
+| 925 | Swirling Spiral | 9×9 | 4 Hard | Nebby |  |
+| 926 | Silent Eddy | 10×10 | 3 Medium | Nebby |  |
+| 927 | Dark Expanse | 9×9 | 4 Hard | Nebby |  |
+| 928 | Swirling Edge | 9×9 | 3 Medium | Nebby |  |
+| 929 | Swirling Eddy | 10×10 | 3 Medium | Nebby |  |
+| 930 | Lonely Spiral | 10×10 | 5 Expert | Nebby | **Boss:** Boss time. If a guess tempts you, look for a chain instead. |
+| 931 | Starless Eddy | 9×9 | 3 Medium | Gravity |  |
+| 932 | Silent Horizon | 9×9 | 4 Hard | Gravity |  |
+| 933 | Endless Expanse | 9×9 | 3 Medium | Gravity |  |
+| 934 | Velvet Void | 10×10 | 2 Easy | Gravity | **Challenge:** Crosses first |
+| 935 | Far Gulf | 9×9 | 4 Hard | Gravity |  |
+| 936 | Swirling Horizon | 9×9 | 3 Medium | Gravity | **Ring** board |
+| 937 | Silent Rim | 10×10 | 4 Hard | Gravity |  |
+| 938 | Far Horizon | 10×10 | 3 Medium | Gravity |  |
+| 939 | Endless Rim | 9×9 | 3 Medium | Gravity | **Crescent moon** board |
+| 940 | Endless Horizon | 9×9 | 5 Expert | Gravity | **Boss:** These aliens dug deep. Take your time. |
+| 941 | Lonely Horizon | 9×9 | 3 Medium | Wormhole | **Rocket** board |
+| 942 | Hollow Eddy | 10×10 | 4 Hard | Wormhole |  |
+| 943 | Endless Void | 9×9 | 3 Medium | Wormhole |  |
+| 944 | Drifting Expanse | 9×9 | 2 Easy | Wormhole | **Cross** board |
+| 945 | Drifting Eddy | 9×9 | 4 Hard | Wormhole |  |
+| 946 | Silent Expanse | 10×10 | 3 Medium | Wormhole | **Challenge:** No wrong marks |
+| 947 | Velvet Rim | 9×9 | 4 Hard | Wormhole |  |
+| 948 | Dark Horizon | 9×9 | 3 Medium | Wormhole |  |
+| 949 | Drifting Rim | 10×10 | 3 Medium | Wormhole |  |
+| 950 | Hollow Expanse | 9×9 | 5 Expert | Wormhole | **Boss:** Boss board. Pairs first, then the chains. |
+
+## Crystara (levels 951–1000)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 951 | Home Cradle | 9×9 | 3 Medium | Geode | **Alien face** board |
+| 952 | Crystal Spire | 10×10 | 4 Hard | Geode |  |
+| 953 | Shining Garden | 9×9 | 3 Medium | Geode |  |
+| 954 | First Gate | 9×9 | 2 Easy | Geode | **Challenge:** Crosses first |
+| 955 | Gem Throne | 9×9 | 4 Hard | Geode |  |
+| 956 | Crystal Crown | 10×10 | 3 Medium | Geode |  |
+| 957 | Gem Gate | 9×9 | 4 Hard | Geode |  |
+| 958 | Royal Gate | 9×9 | 3 Medium | Geode |  |
+| 959 | Ancient Cradle | 10×10 | 3 Medium | Geode |  |
+| 960 | Sacred Spire | 8×8 | 5 Expert | Geode | **Boss:** A tricky one. Trust your Xs and keep going. |
+| 961 | Home Spire | 9×9 | 3 Medium | Quartz |  |
+| 962 | Gem Chamber | 9×9 | 4 Hard | Quartz |  |
+| 963 | Home Crown | 9×9 | 3 Medium | Quartz | **Ring** board |
+| 964 | Brilliant Heart | 9×9 | 2 Easy | Quartz | **Challenge:** No wrong marks |
+| 965 | First Chamber | 10×10 | 4 Hard | Quartz |  |
+| 966 | Brilliant Chamber | 9×9 | 3 Medium | Quartz |  |
+| 967 | Brilliant Garden | 9×9 | 4 Hard | Quartz |  |
+| 968 | Ancient Hall | 9×9 | 3 Medium | Quartz | **Crescent moon** board |
+| 969 | Gem Cradle | 10×10 | 3 Medium | Quartz |  |
+| 970 | Gem Heart | 9×9 | 5 Expert | Quartz | **Boss:** Boss ahead. The answer is in there, no guessing needed. |
+| 971 | First Throne | 9×9 | 3 Medium | Amethyst |  |
+| 972 | Crystal Chamber | 10×10 | 4 Hard | Amethyst |  |
+| 973 | Home Gate | 9×9 | 3 Medium | Amethyst | **Diamond** board |
+| 974 | Crystal Gate | 9×9 | 2 Easy | Amethyst | **Challenge:** Crosses first |
+| 975 | Crystal Hall | 9×9 | 4 Hard | Amethyst |  |
+| 976 | Ancient Heart | 10×10 | 3 Medium | Amethyst |  |
+| 977 | Royal Chamber | 9×9 | 4 Hard | Amethyst |  |
+| 978 | Sacred Heart | 9×9 | 3 Medium | Amethyst |  |
+| 979 | Brilliant Grove | 10×10 | 3 Medium | Amethyst |  |
+| 980 | Royal Heart | 9×9 | 5 Expert | Amethyst | **Boss:** Expert hiding spots detected. Antennae up! |
+| 981 | Crystal Heart | 9×9 | 3 Medium | Elder |  |
+| 982 | Brilliant Spire | 10×10 | 4 Hard | Elder |  |
+| 983 | Crystal Cradle | 9×9 | 3 Medium | Elder |  |
+| 984 | Ancient Throne | 10×10 | 2 Easy | Elder | **Challenge:** No wrong marks |
+| 985 | Shining Chamber | 9×9 | 4 Hard | Elder |  |
+| 986 | Shining Heart | 9×9 | 3 Medium | Elder | **Cross** board |
+| 987 | Sacred Gate | 9×9 | 4 Hard | Elder |  |
+| 988 | Gem Grove | 10×10 | 3 Medium | Elder |  |
+| 989 | Ancient Crown | 9×9 | 3 Medium | Elder | **Rocket** board |
+| 990 | Sacred Grove | 9×9 | 5 Expert | Elder | **Boss:** Last board of the set. Make it count. |
+| 991 | Shining Grove | 9×9 | 3 Medium | Crystalien | **Star** board |
+| 992 | Shining Hall | 10×10 | 4 Hard | Crystalien |  |
+| 993 | Royal Throne | 9×9 | 3 Medium | Crystalien |  |
+| 994 | Royal Hall | 9×9 | 2 Easy | Crystalien | **Ring** board |
+| 995 | First Grove | 9×9 | 4 Hard | Crystalien |  |
+| 996 | Ancient Spire | 10×10 | 3 Medium | Crystalien | **Challenge:** Crosses first |
+| 997 | Ancient Gate | 9×9 | 4 Hard | Crystalien |  |
+| 998 | Clear Hall | 9×9 | 3 Medium | Crystalien |  |
+| 999 | Home Hall | 10×10 | 3 Medium | Crystalien |  |
+| 1000 | Shining Spire | 9×9 | 5 Expert | Crystalien | **Boss:** The last board on the homeworld. Something is glowing behind it... |
+
+## Sugarloom (levels 1001–1050)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 1001 | Minty Drop | 9×9 | 3 Medium | Lolli | **Diamond** board |
+| 1002 | Bubblegum Cottage | 10×10 | 4 Hard | Lolli |  |
+| 1003 | Caramel Hill | 8×8 | 3 Medium | Lolli |  |
+| 1004 | Minty River | 8×8 | 2 Easy | Lolli | **Challenge:** No wrong marks |
+| 1005 | Sticky Swirl | 9×9 | 4 Hard | Lolli |  |
+| 1006 | Sticky Counter | 9×9 | 3 Medium | Lolli |  |
+| 1007 | Toffee Forest | 8×8 | 4 Hard | Lolli |  |
+| 1008 | Sprinkled Cottage | 9×9 | 3 Medium | Lolli | **Crown** board |
+| 1009 | Marshmallow Drop | 9×9 | 3 Medium | Lolli |  |
+| 1010 | Fizzy River | 8×8 | 5 Expert | Lolli | **Boss:** Big one ahead. Scan each color before you mark. |
+| 1011 | Marshmallow Counter | 8×8 | 3 Medium | Gumdrop |  |
+| 1012 | Sugary Cottage | 10×10 | 4 Hard | Gumdrop |  |
+| 1013 | Minty Mill | 9×9 | 3 Medium | Gumdrop | **Cross** board |
+| 1014 | Sprinkled Mill | 8×8 | 2 Easy | Gumdrop | **Challenge:** Crosses first |
+| 1015 | Caramel Fudge | 9×9 | 4 Hard | Gumdrop |  |
+| 1016 | Marshmallow Mill | 9×9 | 3 Medium | Gumdrop |  |
+| 1017 | Bubblegum Mill | 8×8 | 4 Hard | Gumdrop |  |
+| 1018 | Sugary Mill | 9×9 | 3 Medium | Gumdrop | **Star** board |
+| 1019 | Minty Hill | 9×9 | 3 Medium | Gumdrop |  |
+| 1020 | Sprinkled River | 8×8 | 5 Expert | Gumdrop | **Boss:** Expert board. Follow one alien to the next. |
+| 1021 | Sugary Hill | 9×9 | 3 Medium | Cocoa |  |
+| 1022 | Sprinkled Counter | 8×8 | 4 Hard | Cocoa |  |
+| 1023 | Fizzy Counter | 9×9 | 3 Medium | Cocoa | **Heart** board |
+| 1024 | Minty Fudge | 8×8 | 2 Easy | Cocoa | **Challenge:** No wrong marks |
+| 1025 | Frosted Forest | 10×10 | 4 Hard | Cocoa |  |
+| 1026 | Sprinkled Fudge | 9×9 | 3 Medium | Cocoa |  |
+| 1027 | Sticky Forest | 9×9 | 4 Hard | Cocoa |  |
+| 1028 | Toffee Mill | 8×8 | 3 Medium | Cocoa |  |
+| 1029 | Marshmallow Forest | 9×9 | 3 Medium | Cocoa | **Butterfly** board |
+| 1030 | Sticky Mill | 9×9 | 5 Expert | Cocoa | **Boss:** Boss time. If a guess tempts you, look for a chain instead. |
+| 1031 | Minty Cottage | 8×8 | 3 Medium | Fizzpop |  |
+| 1032 | Marshmallow Fudge | 9×9 | 4 Hard | Fizzpop |  |
+| 1033 | Toffee River | 9×9 | 3 Medium | Fizzpop |  |
+| 1034 | Caramel Cottage | 8×8 | 2 Easy | Fizzpop | **Challenge:** Crosses first |
+| 1035 | Caramel Forest | 9×9 | 4 Hard | Fizzpop |  |
+| 1036 | Bubblegum Fudge | 9×9 | 3 Medium | Fizzpop | **Ring** board |
+| 1037 | Sticky Cottage | 8×8 | 4 Hard | Fizzpop |  |
+| 1038 | Caramel Mill | 9×9 | 3 Medium | Fizzpop |  |
+| 1039 | Fizzy Forest | 9×9 | 3 Medium | Fizzpop | **UFO** board |
+| 1040 | Toffee Drop | 9×9 | 5 Expert | Fizzpop | **Boss:** These aliens dug deep. Take your time. |
+| 1041 | Caramel Lane | 9×9 | 3 Medium | Nougat | **Crescent moon** board |
+| 1042 | Caramel Counter | 8×8 | 4 Hard | Nougat |  |
+| 1043 | Fizzy Lane | 9×9 | 3 Medium | Nougat |  |
+| 1044 | Sugary Fudge | 9×9 | 2 Easy | Nougat | **Cross** board |
+| 1045 | Frosted Hill | 9×9 | 4 Hard | Nougat |  |
+| 1046 | Toffee Cottage | 8×8 | 3 Medium | Nougat | **Challenge:** No wrong marks |
+| 1047 | Sprinkled Lane | 9×9 | 4 Hard | Nougat |  |
+| 1048 | Toffee Lane | 9×9 | 3 Medium | Nougat |  |
+| 1049 | Marshmallow Lane | 10×10 | 3 Medium | Nougat |  |
+| 1050 | Sprinkled Swirl | 9×9 | 5 Expert | Nougat | **Boss:** Boss board. Pairs first, then the chains. |
+
+## Cogspire (levels 1051–1100)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 1051 | Brass Engine | 9×9 | 3 Medium | Cogsley | **Alien face** board |
+| 1052 | Whirring Dial | 9×9 | 4 Hard | Cogsley |  |
+| 1053 | Turning Engine | 8×8 | 3 Medium | Cogsley |  |
+| 1054 | Geared Engine | 10×10 | 2 Easy | Cogsley | **Challenge:** Crosses first |
+| 1055 | Rusty Wheel | 9×9 | 4 Hard | Cogsley |  |
+| 1056 | Ticking Dial | 9×9 | 3 Medium | Cogsley |  |
+| 1057 | Winding Foundry | 8×8 | 4 Hard | Cogsley |  |
+| 1058 | Rusty Spring | 9×9 | 3 Medium | Cogsley | **Butterfly** board |
+| 1059 | Turning Pendulum | 9×9 | 3 Medium | Cogsley |  |
+| 1060 | Brass Foundry | 9×9 | 5 Expert | Cogsley | **Boss:** A tricky one. Trust your Xs and keep going. |
+| 1061 | Clockwork Engine | 8×8 | 3 Medium | Tock |  |
+| 1062 | Rusty Foundry | 9×9 | 4 Hard | Tock |  |
+| 1063 | Brass Wheel | 9×9 | 3 Medium | Tock | **Ring** board |
+| 1064 | Copper Tower | 10×10 | 2 Easy | Tock | **Challenge:** No wrong marks |
+| 1065 | Copper Engine | 9×9 | 4 Hard | Tock |  |
+| 1066 | Whirring Workshop | 9×9 | 3 Medium | Tock |  |
+| 1067 | Winding Alley | 8×8 | 4 Hard | Tock |  |
+| 1068 | Winding Tower | 9×9 | 3 Medium | Tock | **Crescent moon** board |
+| 1069 | Copper Alley | 9×9 | 3 Medium | Tock |  |
+| 1070 | Ticking Wheel | 9×9 | 5 Expert | Tock | **Boss:** Boss ahead. The answer is in there, no guessing needed. |
+| 1071 | Copper Pendulum | 8×8 | 3 Medium | Piston |  |
+| 1072 | Steam Alley | 8×8 | 4 Hard | Piston |  |
+| 1073 | Copper Lift | 9×9 | 3 Medium | Piston | **Diamond** board |
+| 1074 | Winding Engine | 10×10 | 2 Easy | Piston | **Challenge:** Crosses first |
+| 1075 | Ticking Engine | 10×10 | 4 Hard | Piston |  |
+| 1076 | Winding Dial | 9×9 | 3 Medium | Piston |  |
+| 1077 | Clockwork Wheel | 10×10 | 4 Hard | Piston |  |
+| 1078 | Ticking Foundry | 9×9 | 3 Medium | Piston |  |
+| 1079 | Steam Wheel | 9×9 | 3 Medium | Piston | **UFO** board |
+| 1080 | Turning Wheel | 10×10 | 5 Expert | Piston | **Boss:** Expert hiding spots detected. Antennae up! |
+| 1081 | Ticking Tower | 8×8 | 3 Medium | Verdigris |  |
+| 1082 | Geared Pendulum | 8×8 | 4 Hard | Verdigris |  |
+| 1083 | Brass Pendulum | 9×9 | 3 Medium | Verdigris |  |
+| 1084 | Rusty Lift | 8×8 | 2 Easy | Verdigris | **Challenge:** No wrong marks |
+| 1085 | Ticking Alley | 10×10 | 4 Hard | Verdigris |  |
+| 1086 | Steam Engine | 9×9 | 3 Medium | Verdigris | **Cross** board |
+| 1087 | Whirring Wheel | 10×10 | 4 Hard | Verdigris |  |
+| 1088 | Copper Workshop | 9×9 | 3 Medium | Verdigris |  |
+| 1089 | Geared Lift | 9×9 | 3 Medium | Verdigris | **Crown** board |
+| 1090 | Clockwork Tower | 10×10 | 5 Expert | Verdigris | **Boss:** Last board of the set. Make it count. |
+| 1091 | Geared Workshop | 9×9 | 3 Medium | Professor | **Rocket** board |
+| 1092 | Whirring Lift | 9×9 | 4 Hard | Professor |  |
+| 1093 | Geared Dial | 8×8 | 3 Medium | Professor |  |
+| 1094 | Clockwork Alley | 9×9 | 2 Easy | Professor | **Ring** board |
+| 1095 | Whirring Pendulum | 8×8 | 4 Hard | Professor |  |
+| 1096 | Clockwork Pendulum | 9×9 | 3 Medium | Professor | **Challenge:** Crosses first |
+| 1097 | Whirring Alley | 10×10 | 4 Hard | Professor |  |
+| 1098 | Geared Tower | 9×9 | 3 Medium | Professor |  |
+| 1099 | Whirring Spring | 10×10 | 3 Medium | Professor |  |
+| 1100 | Copper Spring | 8×8 | 5 Expert | Professor | **Boss:** Boss board. The locals know every hiding spot. |
+
+## Harmonia (levels 1101–1150)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 1101 | Swinging Chorus | 9×9 | 3 Medium | Treble | **Heart** board |
+| 1102 | Echoing Organ | 10×10 | 4 Hard | Treble |  |
+| 1103 | Singing Encore | 8×8 | 3 Medium | Treble |  |
+| 1104 | Singing Chorus | 8×8 | 2 Easy | Treble | **Challenge:** No wrong marks |
+| 1105 | Lullaby Encore | 10×10 | 4 Hard | Treble |  |
+| 1106 | Bright Bell | 9×9 | 3 Medium | Treble |  |
+| 1107 | Singing Hall | 8×8 | 4 Hard | Treble |  |
+| 1108 | Chiming Melody | 9×9 | 3 Medium | Treble | **UFO** board |
+| 1109 | Soft Verse | 9×9 | 3 Medium | Treble |  |
+| 1110 | Chiming Chorus | 8×8 | 5 Expert | Treble | **Boss:** Big one ahead. Scan each color before you mark. |
+| 1111 | Soft Organ | 9×9 | 3 Medium | Bassline |  |
+| 1112 | Humming Hall | 8×8 | 4 Hard | Bassline |  |
+| 1113 | Chiming Stage | 9×9 | 3 Medium | Bassline | **Cross** board |
+| 1114 | Bright Chorus | 10×10 | 2 Easy | Bassline | **Challenge:** Crosses first |
+| 1115 | Jazzy Duet | 10×10 | 4 Hard | Bassline |  |
+| 1116 | Soft Melody | 9×9 | 3 Medium | Bassline |  |
+| 1117 | Singing Verse | 10×10 | 4 Hard | Bassline |  |
+| 1118 | Echoing Rhythm | 9×9 | 3 Medium | Bassline | **Rocket** board |
+| 1119 | Humming Chorus | 8×8 | 3 Medium | Bassline |  |
+| 1120 | Humming Rhythm | 9×9 | 5 Expert | Bassline | **Boss:** Expert board. Follow one alien to the next. |
+| 1121 | Echoing Verse | 9×9 | 3 Medium | Riff |  |
+| 1122 | Humming Organ | 8×8 | 4 Hard | Riff |  |
+| 1123 | Echoing Hall | 9×9 | 3 Medium | Riff | **Alien face** board |
+| 1124 | Singing Melody | 10×10 | 2 Easy | Riff | **Challenge:** No wrong marks |
+| 1125 | Humming Bell | 10×10 | 4 Hard | Riff |  |
+| 1126 | Bright Melody | 9×9 | 3 Medium | Riff |  |
+| 1127 | Humming Verse | 9×9 | 4 Hard | Riff |  |
+| 1128 | Swinging Hall | 8×8 | 3 Medium | Riff |  |
+| 1129 | Bright Encore | 9×9 | 3 Medium | Riff | **Crown** board |
+| 1130 | Swinging Stage | 9×9 | 5 Expert | Riff | **Boss:** Boss time. If a guess tempts you, look for a chain instead. |
+| 1131 | Swinging Rhythm | 8×8 | 3 Medium | Lullaby |  |
+| 1132 | Chiming Duet | 8×8 | 4 Hard | Lullaby |  |
+| 1133 | Swinging Melody | 9×9 | 3 Medium | Lullaby |  |
+| 1134 | Bright Duet | 10×10 | 2 Easy | Lullaby | **Challenge:** Crosses first |
+| 1135 | Singing Rhythm | 9×9 | 4 Hard | Lullaby |  |
+| 1136 | Lullaby Melody | 9×9 | 3 Medium | Lullaby | **Ring** board |
+| 1137 | Humming Stage | 10×10 | 4 Hard | Lullaby |  |
+| 1138 | Echoing Chorus | 9×9 | 3 Medium | Lullaby |  |
+| 1139 | Lullaby Chorus | 9×9 | 3 Medium | Lullaby | **Butterfly** board |
+| 1140 | Rolling Duet | 9×9 | 5 Expert | Lullaby | **Boss:** These aliens dug deep. Take your time. |
+| 1141 | Lullaby Duet | 9×9 | 3 Medium | Maestro | **Star** board |
+| 1142 | Swinging Duet | 8×8 | 4 Hard | Maestro |  |
+| 1143 | Chiming Bell | 9×9 | 3 Medium | Maestro |  |
+| 1144 | Rolling Hall | 9×9 | 2 Easy | Maestro | **Cross** board |
+| 1145 | Jazzy Hall | 9×9 | 4 Hard | Maestro |  |
+| 1146 | Jazzy Stage | 8×8 | 3 Medium | Maestro | **Challenge:** No wrong marks |
+| 1147 | Singing Duet | 9×9 | 4 Hard | Maestro |  |
+| 1148 | Bright Organ | 9×9 | 3 Medium | Maestro |  |
+| 1149 | Jazzy Organ | 10×10 | 3 Medium | Maestro |  |
+| 1150 | Soft Duet | 9×9 | 5 Expert | Maestro | **Boss:** Boss board. Pairs first, then the chains. |
+
+## Stormcrest (levels 1151–1200)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 1151 | Restless Rod | 9×9 | 3 Medium | Volt | **Diamond** board |
+| 1152 | Crackling Cliff | 8×8 | 4 Hard | Volt |  |
+| 1153 | Howling Rod | 9×9 | 3 Medium | Volt |  |
+| 1154 | Electric Front | 9×9 | 2 Easy | Volt | **Challenge:** Crosses first |
+| 1155 | Electric Rod | 10×10 | 4 Hard | Volt |  |
+| 1156 | Thundering Eye | 9×9 | 3 Medium | Volt |  |
+| 1157 | Electric Gale | 9×9 | 4 Hard | Volt |  |
+| 1158 | Restless Front | 9×9 | 3 Medium | Volt | **Crown** board |
+| 1159 | Windy Cliff | 8×8 | 3 Medium | Volt |  |
+| 1160 | Crackling Front | 9×9 | 5 Expert | Volt | **Boss:** A tricky one. Trust your Xs and keep going. |
+| 1161 | Charged Tempest | 9×9 | 3 Medium | Nimbus |  |
+| 1162 | Dark Tempest | 8×8 | 4 Hard | Nimbus |  |
+| 1163 | Dark Front | 9×9 | 3 Medium | Nimbus | **Ring** board |
+| 1164 | Restless Mast | 9×9 | 2 Easy | Nimbus | **Challenge:** No wrong marks |
+| 1165 | Flashing Cliff | 9×9 | 4 Hard | Nimbus |  |
+| 1166 | Restless Gale | 8×8 | 3 Medium | Nimbus |  |
+| 1167 | Windy Tempest | 9×9 | 4 Hard | Nimbus |  |
+| 1168 | Crackling Rod | 9×9 | 3 Medium | Nimbus | **Star** board |
+| 1169 | Charged Gale | 10×10 | 3 Medium | Nimbus |  |
+| 1170 | Crackling Gale | 9×9 | 5 Expert | Nimbus | **Boss:** Boss ahead. The answer is in there, no guessing needed. |
+| 1171 | Thundering Cliff | 8×8 | 3 Medium | Static |  |
+| 1172 | Flashing Rod | 9×9 | 4 Hard | Static |  |
+| 1173 | Wild Peak | 9×9 | 3 Medium | Static | **Heart** board |
+| 1174 | Crackling Squall | 9×9 | 2 Easy | Static | **Challenge:** Crosses first |
+| 1175 | Charged Front | 8×8 | 4 Hard | Static |  |
+| 1176 | Charged Rod | 9×9 | 3 Medium | Static |  |
+| 1177 | Thundering Cloud | 9×9 | 4 Hard | Static |  |
+| 1178 | Flashing Gale | 10×10 | 3 Medium | Static |  |
+| 1179 | Dark Cloud | 9×9 | 3 Medium | Static | **Butterfly** board |
+| 1180 | Wild Gale | 9×9 | 5 Expert | Static | **Boss:** Expert hiding spots detected. Antennae up! |
+| 1181 | Electric Cliff | 8×8 | 3 Medium | Gusto |  |
+| 1182 | Electric Peak | 9×9 | 4 Hard | Gusto |  |
+| 1183 | Howling Gale | 9×9 | 3 Medium | Gusto |  |
+| 1184 | Windy Rod | 9×9 | 2 Easy | Gusto | **Challenge:** No wrong marks |
+| 1185 | Dark Eye | 8×8 | 4 Hard | Gusto |  |
+| 1186 | Wild Mast | 9×9 | 3 Medium | Gusto | **Cross** board |
+| 1187 | Windy Mast | 9×9 | 4 Hard | Gusto |  |
+| 1188 | Dark Peak | 10×10 | 3 Medium | Gusto |  |
+| 1189 | Howling Tempest | 9×9 | 3 Medium | Gusto | **UFO** board |
+| 1190 | Flashing Front | 9×9 | 5 Expert | Gusto | **Boss:** Last board of the set. Make it count. |
+| 1191 | Thundering Rod | 9×9 | 3 Medium | Tempest | **Crescent moon** board |
+| 1192 | Wild Cloud | 8×8 | 4 Hard | Tempest |  |
+| 1193 | Electric Cloud | 8×8 | 3 Medium | Tempest |  |
+| 1194 | Restless Squall | 9×9 | 2 Easy | Tempest | **Ring** board |
+| 1195 | Electric Eye | 9×9 | 4 Hard | Tempest |  |
+| 1196 | Crackling Mast | 10×10 | 3 Medium | Tempest | **Challenge:** Crosses first |
+| 1197 | Wild Cliff | 9×9 | 4 Hard | Tempest |  |
+| 1198 | Flashing Cloud | 9×9 | 3 Medium | Tempest |  |
+| 1199 | Charged Peak | 10×10 | 3 Medium | Tempest |  |
+| 1200 | Flashing Peak | 9×9 | 5 Expert | Tempest | **Boss:** Boss board. The locals know every hiding spot. |
+
+## Lanternia (levels 1201–1250)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 1201 | Warm Street | 9×9 | 3 Medium | Glowbert | **Alien face** board |
+| 1202 | Festival Pagoda | 8×8 | 4 Hard | Glowbert |  |
+| 1203 | Midnight Garden | 8×8 | 3 Medium | Glowbert |  |
+| 1204 | Silk Parade | 9×9 | 2 Easy | Glowbert | **Challenge:** No wrong marks |
+| 1205 | Midnight Street | 9×9 | 4 Hard | Glowbert |  |
+| 1206 | Wishing Parade | 10×10 | 3 Medium | Glowbert |  |
+| 1207 | Drifting Canal | 9×9 | 4 Hard | Glowbert |  |
+| 1208 | Floating Canal | 9×9 | 3 Medium | Glowbert | **Butterfly** board |
+| 1209 | Floating Courtyard | 9×9 | 3 Medium | Glowbert |  |
+| 1210 | Midnight Parade | 10×10 | 5 Expert | Glowbert | **Boss:** Big one ahead. Scan each color before you mark. |
+| 1211 | Floating Bridge | 9×9 | 3 Medium | Paperkin |  |
+| 1212 | Festival Canal | 8×8 | 4 Hard | Paperkin |  |
+| 1213 | Midnight Bridge | 9×9 | 3 Medium | Paperkin | **Cross** board |
+| 1214 | Wishing Bridge | 9×9 | 2 Easy | Paperkin | **Challenge:** Crosses first |
+| 1215 | Paper Courtyard | 9×9 | 4 Hard | Paperkin |  |
+| 1216 | Wishing Lantern | 8×8 | 3 Medium | Paperkin |  |
+| 1217 | Drifting Courtyard | 9×9 | 4 Hard | Paperkin |  |
+| 1218 | Floating Lantern | 9×9 | 3 Medium | Paperkin | **Crescent moon** board |
+| 1219 | Festival Market | 10×10 | 3 Medium | Paperkin |  |
+| 1220 | Paper Garden | 9×9 | 5 Expert | Paperkin | **Boss:** Expert board. Follow one alien to the next. |
+| 1221 | Midnight Lantern | 8×8 | 3 Medium | Mooncake |  |
+| 1222 | Candlelit Bridge | 9×9 | 4 Hard | Mooncake |  |
+| 1223 | Candlelit Parade | 9×9 | 3 Medium | Mooncake | **Diamond** board |
+| 1224 | Warm Courtyard | 9×9 | 2 Easy | Mooncake | **Challenge:** No wrong marks |
+| 1225 | Drifting Bridge | 8×8 | 4 Hard | Mooncake |  |
+| 1226 | Warm Canal | 9×9 | 3 Medium | Mooncake |  |
+| 1227 | Wishing Pier | 9×9 | 4 Hard | Mooncake |  |
+| 1228 | Festival Lantern | 10×10 | 3 Medium | Mooncake |  |
+| 1229 | Floating Pagoda | 9×9 | 3 Medium | Mooncake | **UFO** board |
+| 1230 | Drifting Parade | 9×9 | 5 Expert | Mooncake | **Boss:** Boss time. If a guess tempts you, look for a chain instead. |
+| 1231 | Midnight Canal | 8×8 | 3 Medium | Firecracker |  |
+| 1232 | Warm Lantern | 8×8 | 4 Hard | Firecracker |  |
+| 1233 | Paper Pier | 9×9 | 3 Medium | Firecracker |  |
+| 1234 | Silk Canal | 9×9 | 2 Easy | Firecracker | **Challenge:** Crosses first |
+| 1235 | Candlelit Lantern | 10×10 | 4 Hard | Firecracker |  |
+| 1236 | Candlelit Canal | 9×9 | 3 Medium | Firecracker | **Ring** board |
+| 1237 | Candlelit Pier | 9×9 | 4 Hard | Firecracker |  |
+| 1238 | Festival Bridge | 10×10 | 3 Medium | Firecracker |  |
+| 1239 | Warm Pier | 9×9 | 3 Medium | Firecracker | **Crown** board |
+| 1240 | Paper Market | 9×9 | 5 Expert | Firecracker | **Boss:** These aliens dug deep. Take your time. |
+| 1241 | Silk Market | 9×9 | 3 Medium | Wishly | **Rocket** board |
+| 1242 | Drifting Pagoda | 10×10 | 4 Hard | Wishly |  |
+| 1243 | Drifting Garden | 8×8 | 3 Medium | Wishly |  |
+| 1244 | Midnight Market | 9×9 | 2 Easy | Wishly | **Cross** board |
+| 1245 | Drifting Pier | 9×9 | 4 Hard | Wishly |  |
+| 1246 | Drifting Market | 10×10 | 3 Medium | Wishly | **Challenge:** No wrong marks |
+| 1247 | Paper Street | 9×9 | 4 Hard | Wishly |  |
+| 1248 | Festival Street | 9×9 | 3 Medium | Wishly |  |
+| 1249 | Candlelit Pagoda | 10×10 | 3 Medium | Wishly |  |
+| 1250 | Rosy Street | 9×9 | 5 Expert | Wishly | **Boss:** Boss board. Pairs first, then the chains. |
+
+## Pixelon (levels 1251–1300)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 1251 | Turbo Warp | 9×9 | 3 Medium | Bitsy | **Heart** board |
+| 1252 | Secret Dungeon | 9×9 | 4 Hard | Bitsy |  |
+| 1253 | Hidden Dungeon | 8×8 | 3 Medium | Bitsy |  |
+| 1254 | Hidden Warp | 9×9 | 2 Easy | Bitsy | **Challenge:** Crosses first |
+| 1255 | Super Castle | 9×9 | 4 Hard | Bitsy |  |
+| 1256 | Retro Speedway | 10×10 | 3 Medium | Bitsy |  |
+| 1257 | Hidden Arcade | 10×10 | 4 Hard | Bitsy |  |
+| 1258 | Retro Arcade | 9×9 | 3 Medium | Bitsy | **UFO** board |
+| 1259 | Neon Maze | 9×9 | 3 Medium | Bitsy |  |
+| 1260 | Turbo Castle | 8×8 | 5 Expert | Bitsy | **Boss:** A tricky one. Trust your Xs and keep going. |
+| 1261 | Glitchy Maze | 9×9 | 3 Medium | Joystick |  |
+| 1262 | Pixel Speedway | 9×9 | 4 Hard | Joystick |  |
+| 1263 | Super Stage | 9×9 | 3 Medium | Joystick | **Ring** board |
+| 1264 | Bonus Cabinet | 9×9 | 2 Easy | Joystick | **Challenge:** No wrong marks |
+| 1265 | Neon Warp | 9×9 | 4 Hard | Joystick |  |
+| 1266 | Secret Stage | 10×10 | 3 Medium | Joystick |  |
+| 1267 | Bonus Warp | 9×9 | 4 Hard | Joystick |  |
+| 1268 | Retro Zone | 9×9 | 3 Medium | Joystick | **Rocket** board |
+| 1269 | Pixel Castle | 9×9 | 3 Medium | Joystick |  |
+| 1270 | Turbo Dungeon | 8×8 | 5 Expert | Joystick | **Boss:** Boss ahead. The answer is in there, no guessing needed. |
+| 1271 | Neon Speedway | 9×9 | 3 Medium | Respawn |  |
+| 1272 | Neon Zone | 9×9 | 4 Hard | Respawn |  |
+| 1273 | Hidden Speedway | 9×9 | 3 Medium | Respawn | **Alien face** board |
+| 1274 | Retro Maze | 10×10 | 2 Easy | Respawn | **Challenge:** Crosses first |
+| 1275 | Bonus Joyride | 9×9 | 4 Hard | Respawn |  |
+| 1276 | Lucky Warp | 9×9 | 3 Medium | Respawn |  |
+| 1277 | Hidden Joyride | 9×9 | 4 Hard | Respawn |  |
+| 1278 | Lucky Stage | 10×10 | 3 Medium | Respawn |  |
+| 1279 | Super Cabinet | 9×9 | 3 Medium | Respawn | **Crown** board |
+| 1280 | Turbo Stage | 9×9 | 5 Expert | Respawn | **Boss:** Expert hiding spots detected. Antennae up! |
+| 1281 | Super Speedway | 9×9 | 3 Medium | Combo |  |
+| 1282 | Hidden Maze | 9×9 | 4 Hard | Combo |  |
+| 1283 | Retro Dungeon | 10×10 | 3 Medium | Combo |  |
+| 1284 | Glitchy Zone | 9×9 | 2 Easy | Combo | **Challenge:** No wrong marks |
+| 1285 | Super Arcade | 9×9 | 4 Hard | Combo |  |
+| 1286 | Lucky Speedway | 9×9 | 3 Medium | Combo | **Cross** board |
+| 1287 | Secret Castle | 10×10 | 4 Hard | Combo |  |
+| 1288 | Hidden Stage | 9×9 | 3 Medium | Combo |  |
+| 1289 | Lucky Joyride | 9×9 | 3 Medium | Combo | **Butterfly** board |
+| 1290 | Bonus Dungeon | 9×9 | 5 Expert | Combo | **Boss:** Last board of the set. Make it count. |
+| 1291 | Bonus Stage | 9×9 | 3 Medium | Highscore | **Star** board |
+| 1292 | Lucky Zone | 10×10 | 4 Hard | Highscore |  |
+| 1293 | Neon Arcade | 9×9 | 3 Medium | Highscore |  |
+| 1294 | Pixel Stage | 9×9 | 2 Easy | Highscore | **Ring** board |
+| 1295 | Lucky Cabinet | 9×9 | 4 Hard | Highscore |  |
+| 1296 | Hidden Zone | 10×10 | 3 Medium | Highscore | **Challenge:** Crosses first |
+| 1297 | Retro Stage | 9×9 | 4 Hard | Highscore |  |
+| 1298 | Lucky Maze | 9×9 | 3 Medium | Highscore |  |
+| 1299 | Bonus Arcade | 10×10 | 3 Medium | Highscore |  |
+| 1300 | Lucky Arcade | 9×9 | 5 Expert | Highscore | **Boss:** Boss board. The locals know every hiding spot. |
+
+## Spookara (levels 1301–1350)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 1301 | Giggling Manor | 9×9 | 3 Medium | Boo | **Diamond** board |
+| 1302 | Haunted Patch | 10×10 | 4 Hard | Boo |  |
+| 1303 | Spooky Woods | 9×9 | 3 Medium | Boo |  |
+| 1304 | Giggling Cellar | 9×9 | 2 Easy | Boo | **Challenge:** No wrong marks |
+| 1305 | Moonlit Stairs | 9×9 | 4 Hard | Boo |  |
+| 1306 | Moonlit Gate | 10×10 | 3 Medium | Boo |  |
+| 1307 | Creaky Manor | 9×9 | 4 Hard | Boo |  |
+| 1308 | Foggy Gate | 9×9 | 3 Medium | Boo | **Crown** board |
+| 1309 | Foggy Attic | 9×9 | 3 Medium | Boo |  |
+| 1310 | Haunted Cellar | 8×8 | 5 Expert | Boo | **Boss:** Big one ahead. Scan each color before you mark. |
+| 1311 | Whispering Attic | 9×9 | 3 Medium | Hexa |  |
+| 1312 | Giggling Library | 10×10 | 4 Hard | Hexa |  |
+| 1313 | Crooked Attic | 9×9 | 3 Medium | Hexa | **Cross** board |
+| 1314 | Shadowy Patch | 9×9 | 2 Easy | Hexa | **Challenge:** Crosses first |
+| 1315 | Haunted Graveyard | 9×9 | 4 Hard | Hexa |  |
+| 1316 | Pumpkin Graveyard | 10×10 | 3 Medium | Hexa |  |
+| 1317 | Haunted Manor | 9×9 | 4 Hard | Hexa |  |
+| 1318 | Crooked Graveyard | 9×9 | 3 Medium | Hexa | **Star** board |
+| 1319 | Whispering Cellar | 9×9 | 3 Medium | Hexa |  |
+| 1320 | Spooky Hollow | 10×10 | 5 Expert | Hexa | **Boss:** Expert board. Follow one alien to the next. |
+| 1321 | Moonlit Patch | 9×9 | 3 Medium | Pumpkin |  |
+| 1322 | Creaky Hollow | 9×9 | 4 Hard | Pumpkin |  |
+| 1323 | Shadowy Library | 9×9 | 3 Medium | Pumpkin | **Heart** board |
+| 1324 | Whispering Patch | 9×9 | 2 Easy | Pumpkin | **Challenge:** No wrong marks |
+| 1325 | Moonlit Woods | 10×10 | 4 Hard | Pumpkin |  |
+| 1326 | Giggling Graveyard | 9×9 | 3 Medium | Pumpkin |  |
+| 1327 | Spooky Attic | 9×9 | 4 Hard | Pumpkin |  |
+| 1328 | Spooky Cellar | 10×10 | 3 Medium | Pumpkin |  |
+| 1329 | Spooky Patch | 9×9 | 3 Medium | Pumpkin | **Butterfly** board |
+| 1330 | Foggy Woods | 9×9 | 5 Expert | Pumpkin | **Boss:** Boss time. If a guess tempts you, look for a chain instead. |
+| 1331 | Pumpkin Library | 9×9 | 3 Medium | Midnight |  |
+| 1332 | Haunted Gate | 9×9 | 4 Hard | Midnight |  |
+| 1333 | Whispering Gate | 10×10 | 3 Medium | Midnight |  |
+| 1334 | Giggling Patch | 9×9 | 2 Easy | Midnight | **Challenge:** Crosses first |
+| 1335 | Pumpkin Cellar | 9×9 | 4 Hard | Midnight |  |
+| 1336 | Spooky Stairs | 9×9 | 3 Medium | Midnight | **Ring** board |
+| 1337 | Pumpkin Hollow | 10×10 | 4 Hard | Midnight |  |
+| 1338 | Foggy Cellar | 9×9 | 3 Medium | Midnight |  |
+| 1339 | Spooky Graveyard | 9×9 | 3 Medium | Midnight | **UFO** board |
+| 1340 | Whispering Hollow | 9×9 | 5 Expert | Midnight | **Boss:** These aliens dug deep. Take your time. |
+| 1341 | Pumpkin Manor | 9×9 | 3 Medium | Baroness | **Crescent moon** board |
+| 1342 | Whispering Manor | 10×10 | 4 Hard | Baroness |  |
+| 1343 | Moonlit Manor | 9×9 | 3 Medium | Baroness |  |
+| 1344 | Spooky Manor | 9×9 | 2 Easy | Baroness | **Cross** board |
+| 1345 | Moonlit Cellar | 9×9 | 4 Hard | Baroness |  |
+| 1346 | Haunted Woods | 10×10 | 3 Medium | Baroness | **Challenge:** No wrong marks |
+| 1347 | Crooked Cellar | 9×9 | 4 Hard | Baroness |  |
+| 1348 | Crooked Hollow | 9×9 | 3 Medium | Baroness |  |
+| 1349 | Creaky Gate | 10×10 | 3 Medium | Baroness |  |
+| 1350 | Giggling Stairs | 9×9 | 5 Expert | Baroness | **Boss:** Boss board. Pairs first, then the chains. |
+
+## Omegara (levels 1351–1400)
+
+| # | Name | Size | Grade | Alien | Note |
+|---|---|---|---|---|---|
+| 1351 | Final Beacon | 9×9 | 3 Medium | Pulse | **Alien face** board |
+| 1352 | Timeless Halo | 10×10 | 4 Hard | Pulse |  |
+| 1353 | Blazing Beacon | 9×9 | 3 Medium | Pulse |  |
+| 1354 | Boundless Pulsar | 9×9 | 2 Easy | Pulse | **Challenge:** Crosses first |
+| 1355 | Burning Beacon | 9×9 | 4 Hard | Pulse |  |
+| 1356 | Timeless Light | 10×10 | 3 Medium | Pulse |  |
+| 1357 | Farthest Star | 9×9 | 4 Hard | Pulse |  |
+| 1358 | Radiant Corona | 9×9 | 3 Medium | Pulse | **Butterfly** board |
+| 1359 | Timeless Core | 9×9 | 3 Medium | Pulse |  |
+| 1360 | Boundless Flare | 10×10 | 5 Expert | Pulse | **Boss:** A tricky one. Trust your Xs and keep going. |
+| 1361 | Timeless Star | 9×9 | 3 Medium | Magnar |  |
+| 1362 | Spinning Corona | 9×9 | 4 Hard | Magnar |  |
+| 1363 | Radiant Flare | 9×9 | 3 Medium | Magnar | **Ring** board |
+| 1364 | Final Corona | 9×9 | 2 Easy | Magnar | **Challenge:** No wrong marks |
+| 1365 | Final Horizon | 10×10 | 4 Hard | Magnar |  |
+| 1366 | Burning Corona | 9×9 | 3 Medium | Magnar |  |
+| 1367 | Radiant Halo | 9×9 | 4 Hard | Magnar |  |
+| 1368 | Pulsing Horizon | 9×9 | 3 Medium | Magnar | **Crescent moon** board |
+| 1369 | Burning Halo | 10×10 | 3 Medium | Magnar |  |
+| 1370 | Boundless Beam | 9×9 | 5 Expert | Magnar | **Boss:** Boss ahead. The answer is in there, no guessing needed. |
+| 1371 | White Beacon | 9×9 | 3 Medium | Stardust |  |
+| 1372 | Blazing Pulsar | 10×10 | 4 Hard | Stardust |  |
+| 1373 | Burning Flare | 9×9 | 3 Medium | Stardust | **Diamond** board |
+| 1374 | Spinning Horizon | 9×9 | 2 Easy | Stardust | **Challenge:** Crosses first |
+| 1375 | Radiant Beam | 9×9 | 4 Hard | Stardust |  |
+| 1376 | Spinning Core | 10×10 | 3 Medium | Stardust |  |
+| 1377 | White Pulsar | 9×9 | 4 Hard | Stardust |  |
+| 1378 | Timeless Pulsar | 9×9 | 3 Medium | Stardust |  |
+| 1379 | Farthest Pulsar | 9×9 | 3 Medium | Stardust | **UFO** board |
+| 1380 | Final Core | 9×9 | 5 Expert | Stardust | **Boss:** Expert hiding spots detected. Antennae up! |
+| 1381 | Spinning Light | 10×10 | 3 Medium | Ancient |  |
+| 1382 | Pulsing Light | 9×9 | 4 Hard | Ancient |  |
+| 1383 | Blazing Halo | 9×9 | 3 Medium | Ancient |  |
+| 1384 | Final Beam | 10×10 | 2 Easy | Ancient | **Challenge:** No wrong marks |
+| 1385 | Boundless Core | 9×9 | 4 Hard | Ancient |  |
+| 1386 | Radiant Pulsar | 9×9 | 3 Medium | Ancient | **Cross** board |
+| 1387 | Farthest Beacon | 10×10 | 4 Hard | Ancient |  |
+| 1388 | White Light | 9×9 | 3 Medium | Ancient |  |
+| 1389 | Blazing Beam | 9×9 | 3 Medium | Ancient | **Crown** board |
+| 1390 | White Horizon | 9×9 | 5 Expert | Ancient | **Boss:** Last board of the set. Make it count. |
+| 1391 | Burning Horizon | 9×9 | 3 Medium | Omega | **Rocket** board |
+| 1392 | Pulsing Corona | 10×10 | 4 Hard | Omega |  |
+| 1393 | Spinning Halo | 9×9 | 3 Medium | Omega |  |
+| 1394 | Timeless Beacon | 9×9 | 2 Easy | Omega | **Ring** board |
+| 1395 | Blazing Core | 9×9 | 4 Hard | Omega |  |
+| 1396 | Spinning Pulsar | 10×10 | 3 Medium | Omega | **Challenge:** Crosses first |
+| 1397 | Farthest Corona | 9×9 | 4 Hard | Omega |  |
+| 1398 | Burning Beam | 9×9 | 3 Medium | Omega |  |
+| 1399 | Burning Star | 10×10 | 3 Medium | Omega |  |
+| 1400 | Blazing Flare | 9×9 | 5 Expert | Omega | **Boss:** The very last board. Every alien on the map is watching! |

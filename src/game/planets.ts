@@ -1,5 +1,5 @@
 // Planets (Chris, 2026-12-13): the campaign is a map of planets, fifty levels each (twelve to level 600, twenty to
-// level 1000 since 2026-12-19). Every planet has its own
+// level 1000 since 2026-12-19, twenty-eight to level 1400 since 2026-12-26). Every planet has its own
 // sky color, board accent and music, and a card welcomes the player when they arrive. Five species of alien live on
 // each planet (one per block of ten levels, see collection.ts). No DOM here, so it is unit tested.
 
@@ -17,10 +17,34 @@ export interface MusicTheme {
   /** A slow pulse on the root under the pad (0 = none). */
   pulse: number;
   /** The planet's signature voice, percussion, tremolo and drone (see src/platform/audio.ts). */
-  arp?: { step: number; pattern: 'up' | 'updown' | 'random' | 'bass'; voice: 'pluck' | 'bell' | 'marimba' | 'glass'; octave: number; gain: number };
-  beat?: 'shaker' | 'drum' | 'tick' | 'bubbles';
+  arp?: { step: number; pattern: 'up' | 'updown' | 'random' | 'bass'; voice: 'pluck' | 'bell' | 'marimba' | 'glass' | 'chip'; octave: number; gain: number };
+  beat?: 'shaker' | 'drum' | 'tick' | 'bubbles' | 'clock';
   trem?: number;
   drone?: boolean;
+}
+
+/**
+ * The calm mix every planet plays through (Chris, 2026-12-26: bells too far forward, wants something more settling).
+ * A chord lasts 10 to 13 seconds, about the pace of a slow breath; the pattern voice and sparkles are slower, lower and
+ * quieter, and the fast shimmer becomes a slow sway over a low, steady hum. Each planet keeps its own chords, voice and percussion.
+ */
+export function calmTheme(t: MusicTheme): MusicTheme {
+  const ringing = t.arp && (t.arp.voice === 'bell' || t.arp.voice === 'glass');
+  return {
+    ...t,
+    bar: Math.min(13, Math.max(10, t.bar + 1.5)),
+    sparkle: t.sparkle - 12,
+    sparkleGap: t.sparkleGap * 2.4,
+    pulse: t.pulse * 0.7,
+    drone: true,
+    trem: t.trem ? Math.min(0.3, t.trem) : t.trem,
+    arp: t.arp && {
+      ...t.arp,
+      step: Math.max(ringing ? 1 : 0.6, t.arp.step * (ringing ? 2 : 1.7)),
+      octave: Math.min(1, t.arp.octave),
+      gain: t.arp.gain * (ringing ? 0.5 : 0.6),
+    },
+  };
 }
 
 export interface Planet {
@@ -38,7 +62,9 @@ export interface Planet {
 /** What moves in a planet's sky. */
 export type Motif = 'stars' | 'glints' | 'embers' | 'snow' | 'leaves' | 'gold' | 'bubbles' | 'fireflies' | 'sand' | 'nebula' | 'aurora' | 'starfield'
   // Levels 601–1000 (Chris, 2026-12-19): a new kind of sky for each of the eight new planets.
-  | 'rain' | 'prisms' | 'ash' | 'spores' | 'comets' | 'petals' | 'vortex' | 'shards';
+  | 'rain' | 'prisms' | 'ash' | 'spores' | 'comets' | 'petals' | 'vortex' | 'shards'
+  // Levels 1001–1400 (Chris, 2026-12-26): eight more, for the galaxy past the homeworld.
+  | 'sprinkles' | 'gears' | 'notes' | 'lightning' | 'lanterns' | 'pixels' | 'ghosts' | 'pulsar';
 
 export interface Scene {
   motif: Motif;
@@ -99,6 +125,23 @@ export const PLANETS: Planet[] = [
     music: { chords: [DM9, FLYD, EM7, DM9], bar: 13, wave: 'sine', sparkle: 76, sparkleGap: 3.2, pulse: 0.025, arp: { step: 0.9, pattern: 'random', voice: 'bell', octave: 1, gain: 0.04 }, trem: 0.3, drone: true }, scene: { motif: 'vortex', top: '#1C1438', ground: '#2E2450', mote: '#D9C7FF' } },
   { name: 'Crystara', tagline: 'The crystal homeworld, where every alien began.', sky: '#13203A', accent: '#7DF0FF',
     music: { chords: [AM9, FMAJ7, CMAJ7, G6SUS], bar: 9, wave: 'sawtooth', sparkle: 88, sparkleGap: 1.6, pulse: 0.02, arp: { step: 0.26, pattern: 'updown', voice: 'glass', octave: 2, gain: 0.03 }, beat: 'shaker', drone: true }, scene: { motif: 'shards', top: '#1F3A66', ground: '#59DDEB', mote: '#E8FDFF', rings: true, suns: 1 } },
+  // Levels 1001–1400 (Chris, 2026-12-26): through the gate behind the homeworld, a new galaxy of stranger worlds.
+  { name: 'Sugarloom', tagline: 'Through the gate, a new galaxy. The first world is made of candy.', sky: '#2A1626', accent: '#FFC1E3',
+    music: { chords: [CMAJ7, FMAJ7, G6SUS, AMADD], bar: 8, wave: 'triangle', sparkle: 88, sparkleGap: 2, pulse: 0, arp: { step: 0.26, pattern: 'updown', voice: 'marimba', octave: 2, gain: 0.05 }, beat: 'shaker' }, scene: { motif: 'sprinkles', top: '#5A2F52', ground: '#E79AC0', mote: '#FFFFFF' } },
+  { name: 'Cogspire', tagline: 'A clockwork planet. Every gear turns another.', sky: '#241A10', accent: '#E8A857',
+    music: { chords: [AM9, G6SUS, FMAJ7, EM7], bar: 8, wave: 'triangle', sparkle: 79, sparkleGap: 3.4, pulse: 0.02, arp: { step: 0.5, pattern: 'up', voice: 'pluck', octave: 0, gain: 0.05 }, beat: 'clock' }, scene: { motif: 'gears', top: '#4A3318', ground: '#8A5E2C', mote: '#E8A857' } },
+  { name: 'Harmonia', tagline: 'The whole planet hums, and the crystals sing along.', sky: '#191838', accent: '#9C8BFF',
+    music: { chords: [FMAJ7, CMAJ7, AM9, DM9], bar: 10, wave: 'sine', sparkle: 84, sparkleGap: 1.7, pulse: 0, arp: { step: 0.33, pattern: 'up', voice: 'bell', octave: 1, gain: 0.05 }, beat: 'tick', trem: 4 }, scene: { motif: 'notes', top: '#2E2C70', ground: '#5A4FC0', mote: '#D6CEFF', rings: true } },
+  { name: 'Stormcrest', tagline: 'Thunder rolls all day. The aliens find it relaxing.', sky: '#151B26', accent: '#F4EE6A',
+    music: { chords: [DM9, EM7, AM9, FLYD], bar: 9, wave: 'sawtooth', sparkle: 74, sparkleGap: 4.2, pulse: 0.05, arp: { step: 0.62, pattern: 'bass', voice: 'pluck', octave: 0, gain: 0.07 }, beat: 'drum', trem: 1.2, drone: true }, scene: { motif: 'lightning', top: '#2F3C52', ground: '#46566E', mote: '#C9D8F0' } },
+  { name: 'Lanternia', tagline: 'It is festival night here, every night.', sky: '#26121C', accent: '#FF7A6B',
+    music: { chords: [AMADD, FMAJ7, G6SUS, AM9], bar: 11, wave: 'sine', sparkle: 81, sparkleGap: 2.4, pulse: 0.02, arp: { step: 0.55, pattern: 'updown', voice: 'pluck', octave: 1, gain: 0.05 }, trem: 0.6 }, scene: { motif: 'lanterns', top: '#4C1E33', ground: '#8C3340', mote: '#FFB35C', suns: 1 } },
+  { name: 'Pixelon', tagline: 'An arcade world drawn one square at a time.', sky: '#0D1F1A', accent: '#3DFF8B',
+    music: { chords: [AM9, FMAJ7, G6SUS, CMAJ7], bar: 8, wave: 'triangle', sparkle: 81, sparkleGap: 3, pulse: 0, arp: { step: 0.18, pattern: 'up', voice: 'chip', octave: 1, gain: 0.022 }, beat: 'drum' }, scene: { motif: 'pixels', top: '#12382E', ground: '#1F6E4C', mote: '#3DFF8B' } },
+  { name: 'Spookara', tagline: 'A haunted moon. The ghosts are very polite.', sky: '#1C1230', accent: '#FFA63D',
+    music: { chords: [EM7, DM9, EM7, AM9], bar: 12, wave: 'sine', sparkle: 76, sparkleGap: 3, pulse: 0.025, arp: { step: 0.8, pattern: 'updown', voice: 'glass', octave: 1, gain: 0.04 }, beat: 'clock', trem: 5.5, drone: true }, scene: { motif: 'ghosts', top: '#3A2160', ground: '#4B2E5E', mote: '#F1ECFF', suns: 1 } },
+  { name: 'Omegara', tagline: 'A spinning star at the edge of everything.', sky: '#121B30', accent: '#E6F0FF',
+    music: { chords: [FLYD, AM9, CMAJ7, G6SUS], bar: 12, wave: 'sawtooth', sparkle: 88, sparkleGap: 1.5, pulse: 0.035, arp: { step: 0.38, pattern: 'up', voice: 'glass', octave: 2, gain: 0.03 }, beat: 'drum', drone: true }, scene: { motif: 'pulsar', top: '#33487A', ground: '#8FA8D8', mote: '#FFFFFF', rings: true } },
 ];
 
 /** The planet of campaign level `number` (1-based). */

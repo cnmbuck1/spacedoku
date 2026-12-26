@@ -2,7 +2,7 @@
 // replay stars, planets, the weekend set and shiny aliens.
 import { describe, expect, it } from 'vitest';
 import { Collection, SHINY_CHANCE, SPECIES, VISITORS, shinyLook } from '../src/game/collection';
-import { LEVELS_PER_PLANET, PLANETS, PlanetLog, planetForLevel, planetRange } from '../src/game/planets';
+import { LEVELS_PER_PLANET, PLANETS, calmTheme, PlanetLog, planetForLevel, planetRange } from '../src/game/planets';
 import { PuzzleState } from '../src/game/state';
 import { StarBook, parMs, starCount } from '../src/game/stars';
 import { WEEKEND_POOL, WeekendProgress, daysToWeekend, visitorFor, weekendLevel, weekendOf, weekendRecords } from '../src/game/weekend';
@@ -217,11 +217,11 @@ describe('replay stars', () => {
 });
 
 describe('planets', () => {
-  it('twenty planets of fifty levels cover all 1000 levels', () => {
-    expect(PLANETS).toHaveLength(20);
-    expect(PLANETS.length * LEVELS_PER_PLANET).toBe(1000);
-    expect(new Set(PLANETS.map((p) => p.name)).size).toBe(20);
-    expect(new Set(PLANETS.map((p) => p.scene.motif)).size).toBe(20);
+  it('twenty-eight planets of fifty levels cover all 1400 levels', () => {
+    expect(PLANETS).toHaveLength(28);
+    expect(PLANETS.length * LEVELS_PER_PLANET).toBe(1400);
+    expect(new Set(PLANETS.map((p) => p.name)).size).toBe(28);
+    expect(new Set(PLANETS.map((p) => p.scene.motif)).size).toBe(28);
     expect(planetForLevel(1)).toBe(0);
     expect(planetForLevel(50)).toBe(0);
     expect(planetForLevel(51)).toBe(1);
@@ -229,6 +229,8 @@ describe('planets', () => {
     expect(planetForLevel(600)).toBe(11);
     expect(planetForLevel(601)).toBe(12);
     expect(planetForLevel(1000)).toBe(19);
+    expect(planetForLevel(1001)).toBe(20);
+    expect(planetForLevel(1400)).toBe(27);
     expect(planetRange(6)).toEqual({ first: 301, last: 350 });
     expect(planetRange(19)).toEqual({ first: 951, last: 1000 });
   });
@@ -245,6 +247,25 @@ describe('planets', () => {
   it("keeps every planet loop in the game's key (A minor / C major notes only)", () => {
     const inKey = new Set([0, 2, 4, 5, 7, 9, 11]); // C D E F G A B
     for (const p of PLANETS) for (const ch of p.music.chords) for (const m of ch) expect(inKey.has(m % 12), `${p.name} ${m}`).toBe(true);
+  });
+});
+
+describe('calm music', () => {
+  it('breathes slowly on every planet, with chimes slower, lower and quieter than the raw theme, still in key', () => {
+    for (const { name, music } of PLANETS) {
+      const m = calmTheme(music);
+      expect(m.bar, name).toBeGreaterThanOrEqual(10);
+      expect(m.bar, name).toBeLessThanOrEqual(13);
+      expect(m.sparkleGap, name).toBeGreaterThan(music.sparkleGap * 2);
+      expect(music.sparkle - m.sparkle, name).toBe(12);
+      expect(m.trem ?? 0, name).toBeLessThanOrEqual(0.3);
+      expect(m.chords).toBe(music.chords);
+      if (!m.arp) continue;
+      expect(m.arp.step, name).toBeGreaterThanOrEqual(0.6);
+      expect(m.arp.octave, name).toBeLessThanOrEqual(1);
+      expect(m.arp.gain, name).toBeLessThan(music.arp!.gain);
+      expect(m.arp.voice).toBe(music.arp!.voice);
+    }
   });
 });
 

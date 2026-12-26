@@ -75,9 +75,9 @@ describe('goals', () => {
 });
 
 describe('alien collection', () => {
-  it('has 100 species for 1000 levels, one more per boss cleared', () => {
-    expect(SPECIES).toHaveLength(100);
-    expect(new Set(SPECIES.map((s) => s.name)).size).toBe(100);
+  it('has 140 species for 1400 levels, one more per boss cleared', () => {
+    expect(SPECIES).toHaveLength(140);
+    expect(new Set(SPECIES.map((s) => s.name)).size).toBe(140);
     expect(speciesForLevel(1)).toBe(0);
     expect(speciesForLevel(10)).toBe(0);
     expect(speciesForLevel(11)).toBe(1);
@@ -95,13 +95,15 @@ describe('alien collection', () => {
     expect(nextUnlock(589)).toEqual({ species: 59, level: 590, done: 9, of: 10 });
     expect(nextUnlock(590)).toEqual({ species: 60, level: 600, done: 0, of: 10 });
     expect(nextUnlock(989)).toEqual({ species: 99, level: 990, done: 9, of: 10 });
-    expect(nextUnlock(990)).toBeNull();
+    expect(nextUnlock(990)).toEqual({ species: 100, level: 1000, done: 0, of: 10 });
+    expect(nextUnlock(1390)).toBeNull();
     expect(speciesForLevel(301)).toBe(30);
     expect(speciesForLevel(600)).toBe(59);
     expect(unlockedCount(200)).toBe(21);
     expect(unlockedCount(300)).toBe(31);
     expect(unlockedCount(600)).toBe(61);
-    expect(unlockedCount(1000)).toBe(100);
+    expect(unlockedCount(1000)).toBe(101);
+    expect(unlockedCount(1400)).toBe(140);
     expect(speciesForLevel(601)).toBe(60);
     expect(speciesForLevel(1000)).toBe(99);
     expect(unlockedBy(200, 199)).toBe(20); // clearing level 200 now finds the first summit species
@@ -109,7 +111,8 @@ describe('alien collection', () => {
     expect(unlockedBy(10, 10)).toBeNull(); // replaying a cleared boss
     expect(unlockedBy(300, 299)).toBe(30); // clearing level 300 now finds the first plateau species
     expect(unlockedBy(600, 599)).toBe(60); // clearing level 600 now finds the first frontier species
-    expect(unlockedBy(1000, 999)).toBeNull(); // the last boss has no next species
+    expect(unlockedBy(1000, 999)).toBe(100); // clearing level 1000 now finds the first species past the gate
+    expect(unlockedBy(1400, 1399)).toBeNull(); // the last boss has no next species
     expect(unlockedBy(15, 14)).toBeNull();
   });
 

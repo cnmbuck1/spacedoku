@@ -202,7 +202,9 @@ export interface AlienLook {
     // Levels 301–600 (Chris 2026-12-13): new head-tops so the later species look new, not recolored.
     | 'leaf' | 'star' | 'halo' | 'crest' | 'feelers' | 'trio'
     // Levels 601–1000 (Chris 2026-12-19): more head-tops.
-    | 'shards' | 'propeller' | 'flame' | 'bunny' | 'mushroom';
+    | 'shards' | 'propeller' | 'flame' | 'bunny' | 'mushroom'
+    // Levels 1001–1400 (Chris 2026-12-26): one for each of the eight new planets.
+    | 'lollipop' | 'gear' | 'note' | 'bolt' | 'lamp' | 'blocks' | 'witch' | 'crown';
   /** Antenna tip color. */
   tip?: string;
   ears?: boolean;
@@ -223,8 +225,24 @@ export interface AlienLook {
   tuft?: string;
   visor?: string;
   glow?: string;
+  /** Levels 1001–1400: sleepy half-closed eyelids, a monocle (rim color), a mustache (this color), whiskers. */
+  lids?: boolean;
+  monocle?: string;
+  mustache?: string;
+  whiskers?: boolean;
   /** A rare shiny variant: twinkles around the head (the colors come from collection.ts shinyLook). */
   shiny?: boolean;
+}
+
+/** A gear outline with `teeth` square teeth, radius `r`, turned by `rot`. */
+export function gearPath(g: CanvasRenderingContext2D, x: number, y: number, r: number, teeth: number, rot: number) {
+  g.beginPath();
+  const step = (Math.PI * 2) / teeth;
+  for (let i = 0; i < teeth; i++) {
+    const a = rot + i * step;
+    for (const [da, k] of [[-0.28, 0.76], [-0.2, 1], [0.2, 1], [0.28, 0.76]] as const) g.lineTo(x + Math.cos(a + da * step) * r * k, y + Math.sin(a + da * step) * r * k);
+  }
+  g.closePath();
 }
 
 export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number, s: number, rise: number, blink = 0, mood: AlienMood = {}) {
@@ -359,6 +377,79 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
     g.fillStyle = 'rgba(255,255,255,0.85)';
     for (const [dx, dy, r] of [[-0.3, -0.18, 0.08], [0.12, -0.28, 0.07], [0.36, -0.1, 0.06]] as const) { g.beginPath(); g.arc(mx + dx * hr, my + dy * hr, r * hr, 0, Math.PI * 2); g.fill(); }
     g.fillStyle = cLight; g.fillRect(mx - hr * 0.1, my, hr * 0.2, hr * 0.2);
+  } else if (kind === 'lollipop') {
+    // A swirled lollipop on a white stick.
+    const tx = cx + wiggle * hr * 0.45, ty = headY - hr * (1.55 + 0.15 * startle), rr = hr * 0.31;
+    g.save(); g.strokeStyle = '#FFFFFF';
+    g.beginPath(); g.moveTo(cx, headY - hr * 0.9); g.lineTo(tx, ty); g.stroke();
+    g.fillStyle = tip; g.beginPath(); g.arc(tx, ty, rr, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = Math.max(1, hr * 0.07);
+    g.beginPath();
+    for (let i = 0; i <= 24; i++) { const a = i * 0.45 + wiggle, q = (rr * 0.85 * i) / 24; g.lineTo(tx + Math.cos(a) * q, ty + Math.sin(a) * q); }
+    g.stroke(); g.restore();
+  } else if (kind === 'gear') {
+    // A cog on a short post; it turns with the wiggle.
+    const tx = cx + wiggle * hr * 0.25, ty = headY - hr * (1.42 + 0.12 * startle);
+    g.beginPath(); g.moveTo(cx, headY - hr * 0.9); g.lineTo(tx, ty); g.stroke();
+    g.fillStyle = tip; gearPath(g, tx, ty, hr * 0.36, 8, wiggle * 1.2); g.fill();
+    g.fillStyle = cShade; g.beginPath(); g.arc(tx, ty, hr * 0.12, 0, Math.PI * 2); g.fill();
+  } else if (kind === 'note') {
+    // A pair of joined eighth notes floating over the head.
+    const tx = cx + wiggle * hr * 0.4, ty = headY - hr * (1.24 + 0.15 * startle);
+    g.save(); g.translate(tx, ty); g.rotate(wiggle * 0.25);
+    g.fillStyle = tip; g.strokeStyle = tip; g.lineWidth = Math.max(1.2, hr * 0.09);
+    for (const side of [-1, 1]) {
+      const nx = side * hr * 0.26, ny = side < 0 ? hr * 0.06 : 0;
+      g.beginPath(); g.ellipse(nx - hr * 0.09, ny, hr * 0.15, hr * 0.11, -0.35, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(nx + hr * 0.03, ny); g.lineTo(nx + hr * 0.03, ny - hr * 0.52); g.stroke();
+    }
+    g.beginPath(); g.moveTo(-hr * 0.27, -hr * 0.52); g.lineTo(hr * 0.335, -hr * 0.58); g.lineTo(hr * 0.335, -hr * 0.42); g.lineTo(-hr * 0.27, -hr * 0.36); g.closePath(); g.fill();
+    g.restore();
+  } else if (kind === 'bolt') {
+    // Two zigzag lightning antennae.
+    g.fillStyle = tip;
+    for (const side of [-1, 1]) {
+      g.save(); g.translate(cx + side * hr * 0.36 + wiggle * hr * 0.12, headY - hr * 0.78); g.rotate(side * (0.32 + 0.1 * startle)); g.scale(side, 1);
+      g.beginPath(); g.moveTo(0, hr * 0.06); g.lineTo(-hr * 0.12, -hr * 0.38); g.lineTo(hr * 0.02, -hr * 0.36); g.lineTo(-hr * 0.06, -hr * 0.86);
+      g.lineTo(hr * 0.24, -hr * 0.24); g.lineTo(hr * 0.09, -hr * 0.27); g.lineTo(hr * 0.13, hr * 0.02); g.closePath(); g.fill();
+      g.restore();
+    }
+  } else if (kind === 'lamp') {
+    // A bent stalk with a little paper lantern hanging from it, glowing.
+    const hx = cx + hr * (0.62 + wiggle * 0.2), hy = headY - hr * (1.5 + 0.12 * startle);
+    g.beginPath(); g.moveTo(cx - hr * 0.1, headY - hr * 0.9); g.quadraticCurveTo(cx - hr * 0.1, hy - hr * 0.28, hx, hy); g.stroke();
+    const ly = hy + hr * 0.3;
+    const lit = g.createRadialGradient(hx, ly, 0, hx, ly, hr * 0.62);
+    lit.addColorStop(0, rgba(tip, 0.6)); lit.addColorStop(1, rgba(tip, 0));
+    g.fillStyle = lit; g.beginPath(); g.arc(hx, ly, hr * 0.62, 0, Math.PI * 2); g.fill();
+    g.fillStyle = tip; g.beginPath(); g.ellipse(hx, ly, hr * 0.25, hr * 0.22, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.ellipse(hx, ly, hr * 0.1, hr * 0.17, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = cShade; g.fillRect(hx - hr * 0.13, ly - hr * 0.27, hr * 0.26, hr * 0.08); g.fillRect(hx - hr * 0.13, ly + hr * 0.18, hr * 0.26, hr * 0.08);
+  } else if (kind === 'blocks') {
+    // Two stepped pixel antennae, like an arcade invader's.
+    const u = hr * 0.19;
+    for (const side of [-1, 1]) {
+      const at = (i: number, j: number) => g.fillRect(cx + side * (hr * 0.3 + i * u) - u / 2 + wiggle * j * u * 0.25, headY - hr * 0.88 - j * u * (1 + 0.15 * startle), u * 1.04, u * 1.04);
+      g.fillStyle = cMid; at(0, 0); at(0, 1); at(1, 2);
+      g.fillStyle = tip; at(2, 3); at(1, 3); at(2, 4); at(1, 4);
+    }
+  } else if (kind === 'witch') {
+    // A pointed hat with a floppy tip, a band and a buckle.
+    const bx = cx + wiggle * hr * 0.1, by = headY - hr * 0.9, lift = hr * 0.1 * startle;
+    g.fillStyle = tip;
+    g.beginPath(); g.moveTo(bx - hr * 0.5, by - lift); g.quadraticCurveTo(bx - hr * 0.2, by - hr * 0.7, bx + hr * (0.06 + wiggle * 0.2), by - hr * 1.12 - lift);
+    g.lineTo(bx + hr * (0.34 + wiggle * 0.2), by - hr * 0.98 - lift); g.quadraticCurveTo(bx + hr * 0.3, by - hr * 0.6, bx + hr * 0.5, by - lift); g.closePath(); g.fill();
+    g.beginPath(); g.ellipse(bx, by - lift, hr * 0.88, hr * 0.17, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#FFE48A'; g.fillRect(bx - hr * 0.42, by - hr * 0.28 - lift, hr * 0.84, hr * 0.12);
+    g.fillStyle = cShade; g.fillRect(bx - hr * 0.09, by - hr * 0.31 - lift, hr * 0.18, hr * 0.18);
+  } else if (kind === 'crown') {
+    // A five-point crown with a jewel on each tip.
+    const bx = cx + wiggle * hr * 0.12, by = headY - hr * (0.8 + 0.1 * startle), w = hr * 0.58;
+    g.fillStyle = '#FFD24A';
+    g.beginPath(); g.moveTo(bx - w, by + hr * 0.06); g.lineTo(bx - w * 1.1, by - hr * 0.46); g.lineTo(bx - w * 0.52, by - hr * 0.2); g.lineTo(bx, by - hr * 0.62);
+    g.lineTo(bx + w * 0.52, by - hr * 0.2); g.lineTo(bx + w * 1.1, by - hr * 0.46); g.lineTo(bx + w, by + hr * 0.06); g.closePath(); g.fill();
+    g.fillStyle = tip;
+    for (const [dx, dy] of [[-1.1, -0.48], [0, -0.66], [1.1, -0.48]] as const) { g.beginPath(); g.arc(bx + dx * w, by + dy * hr, hr * 0.09, 0, Math.PI * 2); g.fill(); }
   } else if (kind === 'horns') {
     g.fillStyle = tip;
     for (const side of [-1, 1]) {
@@ -442,6 +533,24 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
       }
     }
   }
+  if (look?.lids && smile <= 0.5) {
+    // Sleepy: the lids hang halfway down each eye (they lift when it is startled).
+    g.fillStyle = mix(cMid, cShade, 0.35);
+    for (const [dx, dy, rr] of eyeSpots) {
+      const ex = cx + dx * hw, ey = headY + dy * hr, er = hr * rr * (1 + 0.22 * startle) * 1.05;
+      const drop = 0.05 - 0.6 * startle;
+      g.beginPath(); g.arc(ex, ey, er, Math.PI + Math.asin(-drop), Math.PI * 2 - Math.asin(-drop)); g.closePath(); g.fill();
+    }
+  }
+  if (look?.monocle) {
+    // A round lens on the right-hand eye, on a thin chain.
+    const [dx, dy, rr] = eyeCount === 1 ? eyeSpots[0] : eyeSpots[1];
+    const mx = cx + dx * hw, my = headY + dy * hr, mr = hr * rr * 1.22;
+    g.strokeStyle = look.monocle; g.lineWidth = Math.max(1.2, hr * 0.08);
+    g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = Math.max(0.7, hr * 0.035);
+    g.beginPath(); g.moveTo(mx + mr * 0.7, my + mr * 0.7); g.quadraticCurveTo(mx + mr * 1.25, my + mr * 1.6, mx + mr * 0.6, my + mr * 2.3); g.stroke();
+  }
   if (look?.visor) {
     // Goggles: a tinted lens band across the eyes, with a strap and a glint.
     const vy = headY - hr * (eyeCount === 4 ? 0.12 : 0.05), vh = hr * (eyeCount === 1 ? 0.56 : 0.42);
@@ -476,6 +585,16 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
       g.beginPath(); g.moveTo(fx - hr * 0.05, fy - hr * 0.02); g.lineTo(fx + hr * 0.05, fy - hr * 0.02); g.lineTo(fx, fy + hr * 0.1); g.closePath(); g.fill();
     }
   }
+  if (look?.mustache) {
+    // Two curled halves just above the mouth.
+    g.fillStyle = look.mustache;
+    const my = headY + hr * 0.5;
+    for (const side of [-1, 1]) {
+      g.beginPath(); g.moveTo(cx, my - hr * 0.06);
+      g.quadraticCurveTo(cx + side * hr * 0.26, my - hr * 0.14, cx + side * hr * 0.52, my - hr * 0.1);
+      g.quadraticCurveTo(cx + side * hr * 0.32, my + hr * 0.24, cx, my + hr * 0.08); g.closePath(); g.fill();
+    }
+  }
   // Cheeks.
   g.fillStyle = look?.blush ?? 'rgba(255,140,170,0.35)';
   for (const side of [-1, 1]) { g.beginPath(); g.arc(cx + side * hw * 0.63, headY + hr * 0.4, hr * 0.14, 0, Math.PI * 2); g.fill(); }
@@ -483,6 +602,13 @@ export function drawAlien(g: CanvasRenderingContext2D, cx: number, rimY: number,
     g.fillStyle = cShade; g.globalAlpha = 0.6;
     for (const side of [-1, 1]) for (const [dx, dy] of [[0.5, 0.25], [0.64, 0.2], [0.57, 0.33]] as const) { g.beginPath(); g.arc(cx + side * hw * dx, headY + hr * dy, hr * 0.035, 0, Math.PI * 2); g.fill(); }
     g.globalAlpha = 1;
+  }
+  if (look?.whiskers) {
+    // Three fine whiskers on each cheek, reaching past the head.
+    g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = Math.max(0.8, hr * 0.045);
+    for (const side of [-1, 1]) for (const k of [-1, 0, 1]) {
+      g.beginPath(); g.moveTo(cx + side * hw * 0.55, headY + hr * (0.42 + k * 0.08)); g.lineTo(cx + side * hw * 1.18, headY + hr * (0.4 + k * 0.2 + wiggle * 0.05)); g.stroke();
+    }
   }
   g.restore();
   // Hands on the rim (drawn unclipped, over the pod's edge). The right one can come up and wave.
