@@ -4,6 +4,7 @@
 // the GOOGLE_SERVICE_INFO_PLIST secret exists); in the browser and in other builds every call is a no-op.
 
 import { Capacitor } from '@capacitor/core';
+import { isTestFlight } from './store';
 import type { PlaytestEvent } from '../game/playtest';
 
 const enabled = Capacitor.isNativePlatform() && import.meta.env.VITE_ANALYTICS === '1';
@@ -20,9 +21,20 @@ export function setAnalyticsLevel(l: { id: string; number: number; n: number; gr
 
 let plugin: Promise<typeof import('@capacitor-firebase/analytics')> | null = null;
 
+/**
+ * Loads Firebase and labels this install before the first event goes out: user property install_source is 'tester'
+ * for a sandbox receipt (TestFlight, and normally App Review), 'app_store' for anything else.
+ */
+async function connect() {
+  const m = await import('@capacitor-firebase/analytics');
+  const value = (await isTestFlight()) ? 'tester' : 'app_store';
+  await m.FirebaseAnalytics.setUserProperty({ key: 'install_source', value }).catch(() => { /* events still count */ });
+  return m;
+}
+
 function send(name: string, params: Params) {
   if (!enabled) return;
-  plugin ??= import('@capacitor-firebase/analytics');
+  plugin ??= connect();
   plugin.then(({ FirebaseAnalytics }) => FirebaseAnalytics.logEvent({ name, params })).catch(() => { /* never break play */ });
 }
 
@@ -48,6 +60,9 @@ export function toAnalytics(e: PlaytestEvent, ctx: LevelContext | null = current
     case 'guide-done': return { name: 'tutorial_complete', params: { seconds: secs(e.ms), misses: e.misses } };
     case 'guide-skip': return { name: 'tutorial_skip', params: { step: e.stage } };
     case 'guide-open': return { name: 'tutorial_reopen', params: {} };
+    // The first touch on the board during the guide, and single taps on the crystal it says to double-tap.
+    case 'guide-touch': return { name: 'tutorial_first_touch', params: { target: e.target ? 1 : 0 } };
+    case 'guide-tap-twice': return { name: 'tutorial_tap_twice', params: { step: e.stage } };
     case 'guide-tip': return { name: 'tutorial_tip', params: { found: e.found } };
     // Retention: each day the app is opened, as days since first open.
     case 'app-day': return { name: 'app_day', params: { day: e.day } };

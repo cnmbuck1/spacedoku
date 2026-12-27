@@ -44,6 +44,8 @@ export class PlanetSky {
   private h = 0;
   private dpr = 1;
   private raf = 0;
+  /** Top of the horizon in CSS pixels; 0 until the layout is known (then 85% down the screen). */
+  private horizon = 0;
   private last = 0;
   private t = 0;
   private readonly reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -58,6 +60,14 @@ export class PlanetSky {
     this.planet = planet;
     this.resize(true);
     this.start();
+  }
+
+  /** Puts the top of the horizon at `y` (the top of the controls), so its bright rim never runs through the text above. */
+  setHorizon(y: number) {
+    y = Math.round(y);
+    if (y <= 0 || y === this.horizon) return;
+    this.horizon = y;
+    if (this.planet && this.w) { this.paintStill(); this.frame(performance.now(), true); }
   }
 
   private resize(force = false) {
@@ -111,14 +121,17 @@ export class PlanetSky {
       g.fillStyle = hexA('#FFF6E0', 0.6); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
     }
 
+    // Everything that stands on the horizon is drawn for a horizon 85% down, then moved to where it is.
+    const ground = this.horizon ? this.horizon - h * 0.85 : 0;
     // The planet's surface on the horizon: a huge disc whose top shows under the controls.
     const R = Math.max(w, h) * 1.15;
-    const cx = w * 0.5, cy = h + R - h * 0.15;
+    const cx = w * 0.5, cy = h + R - h * 0.15 + ground;
     const body = g.createRadialGradient(cx - R * 0.25, cy - R * 0.9, R * 0.1, cx, cy, R);
     body.addColorStop(0, hexA(sc.ground, 0.95)); body.addColorStop(0.6, hexA(sc.ground, 0.55)); body.addColorStop(1, hexA(BG, 0.9));
     if (sc.rings) {
       g.save(); g.strokeStyle = hexA(pl.accent, 0.35); g.lineWidth = 3;
-      g.beginPath(); g.ellipse(cx, cy - R * 0.98, R * 0.9, R * 0.06, -0.05, Math.PI, Math.PI * 2); g.stroke();
+      // Raised a little so it passes between the board and the lines under it.
+      g.beginPath(); g.ellipse(cx, cy - R * 0.98 - 18, R * 0.9, R * 0.06, -0.05, Math.PI, Math.PI * 2); g.stroke();
       g.restore();
     }
     g.fillStyle = body; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
@@ -152,7 +165,7 @@ export class PlanetSky {
     if (sc.motif === 'shards') {
       // Crystara: crystal spires along the horizon.
       for (let i = 0; i < 9; i++) {
-        const x = w * (i + 0.5) / 9, base = h * 0.86, ht = h * (0.06 + ((i * 41) % 5) * 0.018), bw = w * 0.035;
+        const x = w * (i + 0.5) / 9, base = h * 0.86 + ground, ht = h * (0.06 + ((i * 41) % 5) * 0.018), bw = w * 0.035;
         const grad = g.createLinearGradient(x, base - ht, x, base);
         grad.addColorStop(0, hexA('#FFFFFF', 0.5)); grad.addColorStop(1, hexA(pl.accent, 0.12));
         g.fillStyle = grad;
@@ -162,8 +175,8 @@ export class PlanetSky {
     if (sc.motif === 'gears') {
       // Cogspire: two huge cogs, half sunk below the horizon.
       for (const [x, y, r, n] of [[0.12, 0.88, 0.2, 14], [0.86, 0.9, 0.26, 18]] as const) {
-        g.fillStyle = hexA(pl.accent, 0.2); gearPath(g, w * x, h * y, w * r, n, 0.1); g.fill();
-        g.fillStyle = hexA(BG, 0.55); g.beginPath(); g.arc(w * x, h * y, w * r * 0.32, 0, Math.PI * 2); g.fill();
+        g.fillStyle = hexA(pl.accent, 0.2); gearPath(g, w * x, h * y + ground, w * r, n, 0.1); g.fill();
+        g.fillStyle = hexA(BG, 0.55); g.beginPath(); g.arc(w * x, h * y + ground, w * r * 0.32, 0, Math.PI * 2); g.fill();
       }
     }
     if (sc.motif === 'lightning') {
@@ -181,7 +194,7 @@ export class PlanetSky {
       for (let i = 0; i < 26; i++) {
         const ht = 1 + ((i * 7 + (i % 5) * 3) % 6);
         g.fillStyle = hexA(pl.accent, 0.1 + (i % 3) * 0.05);
-        g.fillRect(i * u, h * 0.87 - ht * u, u + 0.5, ht * u);
+        g.fillRect(i * u, h * 0.87 + ground - ht * u, u + 0.5, ht * u);
       }
     }
     if (sc.motif === 'ghosts') {
@@ -192,7 +205,7 @@ export class PlanetSky {
         g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
         if (wd > 1) for (const d of [-0.55, 0.45]) branch(x2, y2, a + d, len * 0.68, wd * 0.6);
       };
-      branch(w * 0.08, h * 0.89, -1.45, h * 0.045, 6); branch(w * 0.93, h * 0.89, -1.7, h * 0.055, 7);
+      branch(w * 0.08, h * 0.89 + ground, -1.45, h * 0.045, 6); branch(w * 0.93, h * 0.89 + ground, -1.7, h * 0.055, 7);
     }
     if (sc.motif === 'pulsar') {
       const [x, y] = pulsarAt(w, h), r = Math.min(w, h) * 0.2;

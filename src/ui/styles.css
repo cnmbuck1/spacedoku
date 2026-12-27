@@ -106,7 +106,7 @@ button { font: inherit; color: inherit; }
 .howto { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; font-size: 14px; color: var(--dim); }
 .howto b { color: var(--text); font-weight: 700; }
 .howto .dot { color: var(--line); }
-.rule { margin: 3px 0 6px; min-height: 1.4em; text-align: center; color: var(--dim); font-size: 12px; letter-spacing: 0.02em; transition: color 200ms; }
+.rule { margin: 3px 0 6px; min-height: 18px; line-height: 18px; text-align: center; color: var(--dim); font-size: 12px; letter-spacing: 0.02em; transition: color 200ms; }
 .rule.warn { color: #FFC56B; font-weight: 700; font-size: 13px; }
 
 .controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: stretch; padding: 2px 4px 0; }

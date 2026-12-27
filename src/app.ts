@@ -6,7 +6,7 @@ import { clearPlaytestLog, logEvent, playtestLog, summarize } from './game/playt
 import { alienHint, eliminateHint, trickyMarks, type HintKind } from './game/hints';
 import { PraisePolicy, idleNudgeMs } from './game/praise';
 import { lessonStep } from './game/lesson';
-import { AFTER_FOUND_MS, FREE_NUDGE_MS, GREEN_ALIEN, GREEN_PAUSE_MS, GUIDE_KEY, GUIDE_LEVEL_ID, GUIDE_TEXT, RED_ALIEN, SHOW_ME_TEXT, STEP_PAUSE_MS, colCells, guideStage, rowCells, stageTodo, type GuideStage } from './game/guide';
+import { AFTER_FOUND_MS, FREE_NUDGE_MS, GREEN_ALIEN, GREEN_PAUSE_MS, GUIDE_KEY, GUIDE_LEVEL_ID, GUIDE_TEXT, RED_ALIEN, SHOW_ME_TEXT, STEP_PAUSE_MS, TAP_TWICE, colCells, guideStage, rowCells, stageTodo, type GuideStage } from './game/guide';
 import { ADS_ENABLED, HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement, type InterstitialAds, type RewardedAds } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
 import { PuzzleState, type Group } from './game/state';
@@ -44,7 +44,11 @@ import { BoardView, FINISH_MS, FOUND_MS, MISS_MS } from './render/boardView';
 import { drawAlien, type AlienLook } from './render/crystal';
 import { preloadGems } from './render/gems';
 import { BoardInput } from './ui/input';
+import { cellAtPoint } from './ui/path';
 import { Swatches } from './ui/swatches';
+
+/** Smallest type for the line under the board before it may wrap. */
+const STATUS_MIN_PX = 10;
 
 /** After the final light sweep, a moment to take in the solved grid before the results panel slides up. */
 const RESULTS_DELAY_MS = FINISH_MS + 700;
@@ -218,6 +222,10 @@ export class App {
   private guideStage: GuideStage = 'red';
   private guideTimers: number[] = [];
   private guideIdleTimer = 0;
+  /** The attempt on the board hasn't been logged as started yet (it loaded under the main menu). */
+  private startPending = false;
+  private servicesOn = false;
+  private guideTouched = false;
   /** Show guide was pressed: the next start of level 1 runs the guide even though it's done. */
   private guideForced = false;
 
@@ -241,12 +249,19 @@ export class App {
       reveal: (cell, result) => this.onReveal(cell, result),
       strokeEnd: () => { this.affirm(this.strokeMarks); this.strokeMarks = []; this.checkCrossesDone(); this.syncHud(); },
       refused: (cell) => this.onRefused(cell),
+      tapTwice: () => {
+        logEvent({ type: 'guide-tap-twice', stage: this.guideStage });
+        haptic('select'); sfx('select');
+        this.showTip(TAP_TWICE.kicker, TAP_TWICE.text);
+        this.wake();
+      },
       pending: (cell) => { this.view.pendingCell = cell; this.wake(); },
       schedule: (fn, ms) => window.setTimeout(fn, ms),
       cancel: (h) => window.clearTimeout(h as number),
       now: () => performance.now(),
     });
     new BoardInput(this.view.canvas, this.gestures, () => this.view.geom, () => !this.state.over);
+    this.view.canvas.addEventListener('pointerdown', (e) => this.guideTouch(e), { capture: true });
 
     $('btnUndo').addEventListener('click', () => {
       this.gestures.flush();
@@ -327,13 +342,6 @@ export class App {
     $('setShop').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openShop(); });
     $('setRestore').addEventListener('click', () => this.restore());
     $('setPrivacy').addEventListener('click', () => showPrivacyOptions());
-    if (ADS_ENABLED && hasAds()) {
-      // Consent (where the law needs it), then load the first videos, a moment after launch.
-      window.setTimeout(() => {
-        this.ads.ready(); this.interstitial.ready();
-        privacyOptionsRequired().then((on) => { $('setPrivacy').hidden = !on; });
-      }, 1500);
-    }
     $('shopRestore').addEventListener('click', () => this.restore());
     $('setHowto').addEventListener('click', () => { $('settingsSheet').hidden = true; this.openSheet('howtoSheet'); });
     $('adShop').addEventListener('click', () => { $('adCancel').click(); this.openShop(); });
@@ -355,8 +363,6 @@ export class App {
     // Purchases that finish later (Ask to Buy, interrupted) and what the App Store says the player owns.
     onTransaction((t) => this.credit(t.id, t.transactionId));
     ownedProducts().then((ids) => { this.purchases.setOwned(ids); });
-    // Game Center: sign in at launch (Apple's guidance), then post the bests the player already has.
-    gameCenterSignIn().then((ok) => { if (ok) this.postScores(); });
     setHapticsEnabled(setting('haptics'));
     $('btnReplay').addEventListener('click', () => {
       logEvent({ type: 'replay', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
@@ -414,10 +420,17 @@ export class App {
       let last = '';
       new ResizeObserver(([e]) => {
         const key = `${Math.round(e.contentRect.width)}x${Math.round(e.contentRect.height)}`;
-        if (key !== last) { last = key; this.view.resize(); this.wake(); }
+        if (key === last) return;
+        last = key;
+        this.view.resize();
+        // Resizing clears the canvas, and this runs after the frame's animation callbacks: draw now, or the board
+        // blinks out for a frame.
+        this.view.draw(this.state, performance.now());
+        this.syncHorizon();
+        this.wake();
       }).observe($('boardWrap'));
     }
-    document.fonts?.ready.then(() => { this.drawWordmark(); if (!$('home').hidden) this.drawHomeTitle(); });
+    document.fonts?.ready.then(() => { this.fitStatus(); this.drawWordmark(); if (!$('home').hidden) this.drawHomeTitle(); });
     // The wordmark shares the header with the pills, so it narrows when a pill appears: redraw it at its new size.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.drawWordmark()).observe($('wordmark'));
     preloadGems().then(() => { this.layout(); this.swatches.paint(); });
@@ -426,9 +439,11 @@ export class App {
     this.syncDailyBtn();
     this.newDay();
     this.scheduleReminders();
-    // The game opens on the main menu; the once-a-day Daily prompt sits on top of it.
-    this.openHome();
+    // The game opens on the main menu; the once-a-day Daily prompt sits on top of it. A new player, until level 1's
+    // guide is finished or skipped, lands straight on the board instead (Chris, 2026-12-26).
+    if (!this.guideOn) this.openHome();
     this.booted = true;
+    this.announceStart();
     void isTestFlight().then((t) => { if (t) this.tester = true; });
     this.promptDaily();
   }
@@ -487,8 +502,8 @@ export class App {
     this.stopGuideTimers();
     this.guideOn = !this.onEvent && b.id === GUIDE_LEVEL_ID && (this.guideForced || !guideDone());
     this.guideForced = false;
-    if (this.guideOn) logEvent({ type: 'guide', stage: 'red', found: 0, misses: 0 });
     this.guideStage = 'red';
+    this.guardGuide();
     this.activity();
     this.view.setSize(b.n);
     // Each block of ten levels hides its own species; the Daily hides the newest one discovered.
@@ -539,9 +554,34 @@ export class App {
     if (!b.boss && this.booted && $('home').hidden === true) this.showShapeIntro();
     if (this.booted && $('home').hidden === true) this.showTwistIntro();
     setAnalyticsLevel(b);
-    logEvent({ type: 'start', board: b.id });
+    this.startPending = true;
+    if (this.booted) this.announceStart();
+    // Apple's and Google's own sheets wait until the guide is out of the way.
+    if (!this.guideOn) this.connectServices();
     this.syncHud();
     this.wake();
+  }
+
+  /** Logs the attempt on screen as started, once, and only when the player can see it (not under the main menu). */
+  private announceStart() {
+    if (!this.startPending || !$('home').hidden) return;
+    this.startPending = false;
+    logEvent({ type: 'start', board: this.state.board.id });
+    if (this.guideOn) logEvent({ type: 'guide', stage: 'red', found: 0, misses: 0 });
+  }
+
+  /** Game Center sign-in and the ad SDK (with its consent form where the law needs one). Once per launch. */
+  private connectServices() {
+    if (this.servicesOn) return;
+    this.servicesOn = true;
+    // Post the bests the player already has once signed in.
+    gameCenterSignIn().then((ok) => { if (ok) this.postScores(); });
+    if (ADS_ENABLED && hasAds()) {
+      window.setTimeout(() => {
+        this.ads.ready(); this.interstitial.ready();
+        privacyOptionsRequired().then((on) => { $('setPrivacy').hidden = !on; });
+      }, 1500);
+    }
   }
 
   private onReveal(cell: number, result: 'found' | 'empty' | 'ignored') {
@@ -839,6 +879,7 @@ export class App {
       const status = $('status');
       status.textContent = groups.length ? this.warnText(groups) : 'One alien per row, column and color. Aliens never touch.';
       status.classList.toggle('warn', groups.length > 0);
+      this.fitStatus();
       if (groups.length) logEvent({ type: 'empty-group', board: st.board.id, groups: key });
     }
     $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo;
@@ -1318,6 +1359,20 @@ export class App {
 
   // ---- level 1 guide ----
 
+  /** While the guide is on, its two aliens can't be crossed out, so a stray tap or swipe never blocks a step. */
+  private guardGuide() {
+    this.state.guarded.clear();
+    if (this.guideOn) for (const c of [RED_ALIEN, GREEN_ALIEN]) this.state.guarded.add(c);
+  }
+
+  /** The first touch on the board in the guide, once per launch: was it on the crystal the guide points at? */
+  private guideTouch(e: PointerEvent) {
+    if (!this.guideOn || this.guideTouched) return;
+    this.guideTouched = true;
+    const r = this.view.canvas.getBoundingClientRect();
+    logEvent({ type: 'guide-touch', target: cellAtPoint(this.view.geom, e.clientX - r.left, e.clientY - r.top) === RED_ALIEN });
+  }
+
   /** Moves the guide on when the player has done what the stage asks, and keeps the stage's highlights current. */
   private syncGuide() {
     const st = this.state;
@@ -1440,6 +1495,8 @@ export class App {
     logEvent({ type: 'guide-skip', stage: this.guideStage });
     setGuideDone();
     this.guideOn = false;
+    this.guardGuide();
+    this.hideTip();
     this.stopGuideTimers();
     this.hideNudge();
     this.view.clearGuide();
@@ -1456,6 +1513,7 @@ export class App {
     logEvent({ type: 'guide-open', restarted: !fresh });
     if (fresh) {
       this.guideOn = true;
+      this.guardGuide();
       this.guideStage = 'red';
         $('boardHint').textContent = '';
       this.syncHud(); this.wake();
@@ -2203,6 +2261,8 @@ export class App {
     if (!this.movedThisAttempt && !st.over) this.showTwistIntro();
     this.activity();
     this.wake();
+    // Next tick: the menu also closes on the way to another board (Daily, weekend), which then starts in its place.
+    window.setTimeout(() => this.announceStart(), 0);
   }
 
   /**
@@ -2362,9 +2422,30 @@ export class App {
   }
 
   layout() {
+    this.fitStatus();
     this.view.resize();
+    this.syncHorizon();
     this.drawWordmark();
     this.wake();
+  }
+
+  /** The horizon sits at the top of the controls, clear of the lines under the board. */
+  private syncHorizon() {
+    const c = $('controls');
+    if (!c.hidden) this.sky.setHorizon(c.getBoundingClientRect().top);
+  }
+
+  /** Keeps the line under the board on one line, shrinking it a little when needed, so the board never moves for it. */
+  private fitStatus() {
+    const el = $('status');
+    el.style.fontSize = '';
+    el.style.whiteSpace = 'nowrap';
+    const room = el.clientWidth, need = el.scrollWidth;
+    if (!room || need <= room) return;
+    const size = parseFloat(getComputedStyle(el).fontSize) * (room / need) * 0.99;
+    el.style.fontSize = `${Math.max(STATUS_MIN_PX, size)}px`;
+    // Only the longest warnings on the smallest phones: two lines beat type too small to read.
+    if (size < STATUS_MIN_PX) el.style.whiteSpace = '';
   }
 
   wake() {

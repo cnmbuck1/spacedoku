@@ -1,6 +1,6 @@
 // The Build 02 gesture rules, driven with a fake clock at realistic solving speeds.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BoardGestures, DOUBLE_TAP_MS } from '../src/game/gesture';
+import { BoardGestures, DOUBLE_TAP_MS, GUARDED_DOUBLE_TAP_MS } from '../src/game/gesture';
 import { PuzzleState } from '../src/game/state';
 import { BOARDS } from '../src/puzzle/boards';
 
@@ -38,6 +38,7 @@ beforeEach(() => {
     mark: (c, on) => log.push(`mark ${c} ${on}`),
     reveal: (c, r) => log.push(`reveal ${c} ${r}`),
     doubleClear: (c) => log.push(`clear ${c}`),
+    tapTwice: (c) => log.push(`twice ${c}`),
     pending: () => {},
     schedule: (fn, ms) => { const t = { at: now + ms, fn, id: ++id }; timers.push(t); return t.id; },
     cancel: (h) => { timers = timers.filter((t) => t.id !== h); },
@@ -239,5 +240,27 @@ describe('the second tap of a double-tap (Chris, 2026-12-16: a Crosses first dou
     tap(empty); wait(DOUBLE_TAP_MS + 80); tap(empty);
     wait(1000);
     expect(log).toEqual([`mark ${empty} true`, `mark ${empty} false`]);
+  });
+});
+
+describe('the level 1 guide\'s aliens (guarded)', () => {
+  beforeEach(() => { state.guarded.add(creature); });
+
+  it('a single tap leaves no X, so the double-tap that follows opens the tile', () => {
+    tap(creature); wait(GUARDED_DOUBLE_TAP_MS + 10);
+    expect(state.marks[creature]).toBe(false);
+    expect(log).toEqual([`twice ${creature}`]);
+    tap(creature); wait(120); tap(creature);
+    expect(log.at(-1)).toBe(`reveal ${creature} found`);
+  });
+
+  it('a slow double-tap still opens it', () => {
+    tap(creature); wait(500); tap(creature);
+    expect(log).toEqual([`reveal ${creature} found`]);
+  });
+
+  it('a swipe across it leaves it unmarked', () => {
+    drag([0, 1, 2, 3]);
+    expect(state.marks.map((m, i) => (m ? i : -1)).filter((i) => i >= 0)).toEqual([0, 1, 3]);
   });
 });

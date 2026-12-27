@@ -72,9 +72,12 @@ export class PuzzleState {
 
   isRevealed(cell: number) { return this.found.has(cell) || this.misses.has(cell); }
   /** A tile marking can change: not opened by a reveal, and the attempt is still running. */
-  isMarkable(cell: number) { return cell >= 0 && this.board.colors[cell] !== VOID && !this.isRevealed(cell) && !this.over; }
+  isMarkable(cell: number) { return cell >= 0 && !this.guarded.has(cell) && this.board.colors[cell] !== VOID && !this.isRevealed(cell) && !this.over; }
   /** A cell outside a shaped board (cross or ring). */
   isVoid(cell: number) { return this.board.colors[cell] === VOID; }
+
+  /** Tiles that never take an X: the two aliens the level 1 guide teaches with, while it is on. */
+  readonly guarded = new Set<number>();
 
   // ---- marking ----
 
