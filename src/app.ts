@@ -47,6 +47,9 @@ import { BoardInput } from './ui/input';
 import { cellAtPoint } from './ui/path';
 import { Swatches } from './ui/swatches';
 
+/** Smallest type for the line under the board before it may wrap. */
+const STATUS_MIN_PX = 10;
+
 /** After the final light sweep, a moment to take in the solved grid before the results panel slides up. */
 const RESULTS_DELAY_MS = FINISH_MS + 700;
 
@@ -417,10 +420,17 @@ export class App {
       let last = '';
       new ResizeObserver(([e]) => {
         const key = `${Math.round(e.contentRect.width)}x${Math.round(e.contentRect.height)}`;
-        if (key !== last) { last = key; this.view.resize(); this.wake(); }
+        if (key === last) return;
+        last = key;
+        this.view.resize();
+        // Resizing clears the canvas, and this runs after the frame's animation callbacks: draw now, or the board
+        // blinks out for a frame.
+        this.view.draw(this.state, performance.now());
+        this.syncHorizon();
+        this.wake();
       }).observe($('boardWrap'));
     }
-    document.fonts?.ready.then(() => { this.drawWordmark(); if (!$('home').hidden) this.drawHomeTitle(); });
+    document.fonts?.ready.then(() => { this.fitStatus(); this.drawWordmark(); if (!$('home').hidden) this.drawHomeTitle(); });
     // The wordmark shares the header with the pills, so it narrows when a pill appears: redraw it at its new size.
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.drawWordmark()).observe($('wordmark'));
     preloadGems().then(() => { this.layout(); this.swatches.paint(); });
@@ -869,6 +879,7 @@ export class App {
       const status = $('status');
       status.textContent = groups.length ? this.warnText(groups) : 'One alien per row, column and color. Aliens never touch.';
       status.classList.toggle('warn', groups.length > 0);
+      this.fitStatus();
       if (groups.length) logEvent({ type: 'empty-group', board: st.board.id, groups: key });
     }
     $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo;
@@ -2411,9 +2422,30 @@ export class App {
   }
 
   layout() {
+    this.fitStatus();
     this.view.resize();
+    this.syncHorizon();
     this.drawWordmark();
     this.wake();
+  }
+
+  /** The horizon sits at the top of the controls, clear of the lines under the board. */
+  private syncHorizon() {
+    const c = $('controls');
+    if (!c.hidden) this.sky.setHorizon(c.getBoundingClientRect().top);
+  }
+
+  /** Keeps the line under the board on one line, shrinking it a little when needed, so the board never moves for it. */
+  private fitStatus() {
+    const el = $('status');
+    el.style.fontSize = '';
+    el.style.whiteSpace = 'nowrap';
+    const room = el.clientWidth, need = el.scrollWidth;
+    if (!room || need <= room) return;
+    const size = parseFloat(getComputedStyle(el).fontSize) * (room / need) * 0.99;
+    el.style.fontSize = `${Math.max(STATUS_MIN_PX, size)}px`;
+    // Only the longest warnings on the smallest phones: two lines beat type too small to read.
+    if (size < STATUS_MIN_PX) el.style.whiteSpace = '';
   }
 
   wake() {
