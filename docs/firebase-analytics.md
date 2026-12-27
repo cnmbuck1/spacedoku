@@ -11,13 +11,20 @@ Every level event carries `board`, `level`, `size` (6 to 10), `grade` (1 to 4), 
 
 | Event | Extra parameters |
 | --- | --- |
-| `level_start` | none |
+| `level_start` | none. Sent when the board is on screen, not while it waits under the main menu (from 1.3.1) |
 | `level_complete` | `seconds`, `misses`, `hints`, `undos`, `continues` |
 | `level_fail` (third miss) | `seconds`, `found` |
 | `level_restart` | `found` |
 | `hint_used` | `kind` (`eliminate` or `alien`), `found` |
 | `streak_continue_ad` | `streak`, `earned` |
 | `daily_complete` | `day`, `seconds`, `misses`, `counted`, `streak` |
+
+Level 1's guide sends `tutorial_begin` (the board is on screen), `tutorial_first_touch` (`target` 1 if it was the Red
+crystal), `tutorial_tap_twice` (a single tap where a double-tap is needed), `tutorial_step`, `tutorial_skip` and
+`tutorial_complete`. Through 1.3.0, `tutorial_begin` and `level_start` fired as soon as the app opened.
+
+Every install carries the user property `install_source`: `tester` (sandbox receipt: TestFlight, and normally App
+Review) or `app_store`. Register it once under Custom definitions as a **user-scoped** dimension to filter by it.
 
 Per-tap events (each miss, each find) stay in the on-device playtest log and are not sent.
 

@@ -20,6 +20,8 @@ export const DOUBLE_TAP_MS = 280;
  * little slow must not fall apart into a tap. The window is wider there (Chris, 2026-12-16).
  */
 export const TWIST_DOUBLE_TAP_MS = 420;
+/** The crystals the level 1 guide says to double-tap: a first-timer's slow pair still counts (Chris, 2026-12-26). */
+export const GUARDED_DOUBLE_TAP_MS = 600;
 
 export interface GestureEvents {
   /** A tile's white X changed. */
@@ -32,6 +34,8 @@ export interface GestureEvents {
   refused?(cell: number): void;
   /** A double-tap on a marked tile cleared its X (no miss). */
   doubleClear(cell: number): void;
+  /** One tap on a guarded crystal (the guide's aliens), with no second tap in time: no X, just a word on how. */
+  tapTwice?(cell: number): void;
   /** A tap is waiting to see whether a second tap follows (for a light press highlight; -1 when none). */
   pending(cell: number): void;
   schedule(fn: () => void, ms: number): unknown;
@@ -48,8 +52,12 @@ export class BoardGestures {
 
   constructor(private state: () => PuzzleState, private ev: GestureEvents) {}
 
-  /** The double-tap window for the board in play. */
-  private get window() { return this.state().twist === 'none' ? DOUBLE_TAP_MS : TWIST_DOUBLE_TAP_MS; }
+  /** The double-tap window for a tile on the board in play. Longer on a guarded tile, and on the rest of its board. */
+  private window(cell: number) {
+    const st = this.state();
+    if (st.guarded.has(cell)) return GUARDED_DOUBLE_TAP_MS;
+    return st.twist === 'none' && !st.guarded.size ? DOUBLE_TAP_MS : TWIST_DOUBLE_TAP_MS;
+  }
 
   get hasPending() { return this.pending !== null; }
   /** A drag is under way (its marks arrive one by one, then strokeEnd). */
@@ -59,7 +67,7 @@ export class BoardGestures {
   /** Finger down on `cell` (-1 off the board). */
   down(cell: number) {
     if (this.press) this.cancel();
-    const second = !!this.pending && this.pending.cell === cell && cell >= 0 && this.ev.now() - this.pending.upAt <= this.window;
+    const second = !!this.pending && this.pending.cell === cell && cell >= 0 && this.ev.now() - this.pending.upAt <= this.window(cell);
     if (this.pending && !second) this.commitPending();
     // The second tap has landed: stop the window's timer, or a second tap held a little long would let it fire mid-press
     // and split the double-tap into two taps (on a twist board, an X on an alien and a miss). Chris, 2026-12-16.
@@ -110,7 +118,7 @@ export class BoardGestures {
       return;
     }
     if (st.isRevealed(p.cell) || st.over) return; // opened tiles ignore taps; nothing to hold
-    const timer = this.ev.schedule(() => this.commitPending(), this.window);
+    const timer = this.ev.schedule(() => this.commitPending(), this.window(p.cell));
     this.pending = { cell: p.cell, markedAtStart: st.marks[p.cell], upAt: this.ev.now(), timer };
     this.ev.pending(p.cell);
   }
@@ -134,6 +142,7 @@ export class BoardGestures {
     if (!p) return;
     this.clearPending();
     const st = this.state();
+    if (st.guarded.has(p.cell)) { if (!st.isRevealed(p.cell) && !st.over) this.ev.tapTwice?.(p.cell); return; }
     if (st.toggleMark(p.cell)) this.ev.mark(p.cell, st.marks[p.cell]);
     else this.checkRefused(p.cell);
   }

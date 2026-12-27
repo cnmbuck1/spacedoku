@@ -22,6 +22,11 @@ describe('analytics mapping', () => {
     expect(toAnalytics({ type: 'start', board: 'other' })?.params).toEqual({ board: 'other' });
   });
 
+  it('maps the guide\'s first touch and single taps', () => {
+    expect(toAnalytics({ type: 'guide-touch', target: true })).toEqual({ name: 'tutorial_first_touch', params: { target: 1 } });
+    expect(toAnalytics({ type: 'guide-tap-twice', stage: 'red' })).toEqual({ name: 'tutorial_tap_twice', params: { step: 'red' } });
+  });
+
   it('marks daily boards', () => {
     setAnalyticsLevel({ id: 'd-30', number: 30, n: 8, grade: 2, boss: false, daily: { day: 30 } });
     expect(toAnalytics({ type: 'daily-solve', day: 30, ms: 90_000, misses: 0, counted: true, streak: 3 })?.params)

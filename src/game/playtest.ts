@@ -40,6 +40,8 @@ export type PlaytestEvent =
   | { type: 'guide'; stage: string; found: number; misses: number }
   | { type: 'guide-skip'; stage: string }
   | { type: 'guide-open'; restarted: boolean }
+  | { type: 'guide-touch'; target: boolean }
+  | { type: 'guide-tap-twice'; stage: string }
   | { type: 'guide-tip'; found: number }
   | { type: 'guide-done'; ms: number; misses: number }
   | { type: 'app-day'; day: number }

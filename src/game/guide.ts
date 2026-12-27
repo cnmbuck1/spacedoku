@@ -56,6 +56,9 @@ export const SHOW_ME_TEXT: Record<Exclude<GuideStage, 'free'>, string> = {
   greenClear: 'Tap or swipe the ringed squares. None of them can hide an alien now.',
 };
 
+/** What one tap on a guide alien says, in place of an X that would block the double-tap. */
+export const TAP_TWICE = { kicker: 'Almost', text: 'Tap it twice, quickly, to open it.' };
+
 const handled = (st: PuzzleState, c: number) => st.marks[c] || st.isRevealed(c);
 
 /** Cells in a's row, other than a. */
