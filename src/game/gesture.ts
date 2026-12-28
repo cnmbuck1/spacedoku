@@ -36,6 +36,8 @@ export interface GestureEvents {
   doubleClear(cell: number): void;
   /** One tap on a guarded crystal (the guide's aliens), with no second tap in time: no X, just a word on how. */
   tapTwice?(cell: number): void;
+  /** One tap on a board with X marks switched off (No crosses sample). */
+  marksOff?(cell: number): void;
   /** A tap is waiting to see whether a second tap follows (for a light press highlight; -1 when none). */
   pending(cell: number): void;
   schedule(fn: () => void, ms: number): unknown;
@@ -56,7 +58,7 @@ export class BoardGestures {
   private window(cell: number) {
     const st = this.state();
     if (st.guarded.has(cell)) return GUARDED_DOUBLE_TAP_MS;
-    return st.twist === 'none' && !st.guarded.size ? DOUBLE_TAP_MS : TWIST_DOUBLE_TAP_MS;
+    return !st.slowTaps && !st.guarded.size ? DOUBLE_TAP_MS : TWIST_DOUBLE_TAP_MS;
   }
 
   get hasPending() { return this.pending !== null; }
@@ -143,6 +145,7 @@ export class BoardGestures {
     this.clearPending();
     const st = this.state();
     if (st.guarded.has(p.cell)) { if (!st.isRevealed(p.cell) && !st.over) this.ev.tapTwice?.(p.cell); return; }
+    if (st.twist === 'nocross') { if (!st.over) this.ev.marksOff?.(p.cell); return; }
     if (st.toggleMark(p.cell)) this.ev.mark(p.cell, st.marks[p.cell]);
     else this.checkRefused(p.cell);
   }

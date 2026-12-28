@@ -8,6 +8,7 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "build:preview": "vite build --mode preview && node tools/single-file.mjs",
+    "build:lab": "vite build --mode lab && node tools/single-file.mjs preview-lab",
     "preview": "vite preview --host",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

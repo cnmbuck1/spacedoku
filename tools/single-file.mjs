@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const dir = 'preview';
+const dir = process.argv[2] ?? 'preview';
 let html = readFileSync(join(dir, 'index.html'), 'utf8');
 const assets = readdirSync(join(dir, 'assets'));
 for (const f of assets) {
@@ -13,9 +13,13 @@ for (const f of assets) {
     html = html.replace(new RegExp(`<link rel="stylesheet" crossorigin href="./assets/${f.replace('.', '\\.')}">`), () => `<style>${body}</style>`);
   }
 }
+if (dir === 'preview-lab') {
+  const about = 'A playable page of three puzzle challenge ideas for Crystalien, a sudoku-style alien logic game: No crosses, Lights out and In order. Pick a board, read the short rules card and play it by tapping crystals.';
+  html = html.replace('<title>Crystalien</title>', () => `<title>Crystalien challenge samples</title>\n  <meta name="claude:search" content="${about}">`);
+}
 if (/assets\//.test(html)) throw new Error('Unresolved asset reference left in preview HTML');
 writeFileSync(join(dir, 'spacedoku.html'), html);
-console.log(`preview/spacedoku.html: ${(html.length / 1024).toFixed(1)} KB`);
+console.log(`${dir}/spacedoku.html: ${(html.length / 1024).toFixed(1)} KB`);
 
 // Artifact flavour: the claude.ai artifact host supplies its own document skeleton and viewport meta.
 const body = html.match(/<body>([\s\S]*)<\/body>/)[1];
@@ -27,4 +31,4 @@ const head = html.match(/<head>([\s\S]*)<\/head>/)[1]
 const title = '<title>Crystalien</title>';
 const artifact = `${title}\n${head.replace(title, '')}\n${body}`;
 writeFileSync(join(dir, 'spacedoku-artifact.html'), artifact);
-console.log(`preview/spacedoku-artifact.html: ${(artifact.length / 1024).toFixed(1)} KB`);
+console.log(`${dir}/spacedoku-artifact.html: ${(artifact.length / 1024).toFixed(1)} KB`);

@@ -125,6 +125,8 @@ export function shortText(step: Step): string {
 /** The alien the Alien hint reveals: the next one the deducer finds from the player's position. */
 export function alienHint(st: PuzzleState): number | null {
   if (st.over) return null;
+  // In order: only the named color can come out.
+  if (st.nextColor >= 0) return st.board.creatures.find((c) => st.board.colors[c] === st.nextColor) ?? null;
   const res = deduce(st.board.colors, { start: knowledge(st) });
   const next = res.steps.find((s) => s.place !== undefined && !st.found.has(s.place))?.place;
   if (next !== undefined) return next;

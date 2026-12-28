@@ -1,0 +1,16 @@
+.lab-menu { position: absolute; inset: 0; z-index: 30; overflow: auto; background: linear-gradient(180deg, #17224A, #0A1019 70%); padding: calc(var(--sat) + 24px) 16px calc(var(--sab) + 24px); }
+.lab-menu[hidden] { display: none; }
+.lab-in { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.lab-in h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 800; }
+.lab-in > p { margin: 0 0 4px; color: #B9C9DA; font-size: 15px; line-height: 1.4; }
+.lab-card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.lab-card h2 { margin: 0; font-size: 19px; color: #FFD27A; }
+.lab-card p { margin: 0; font-size: 15px; line-height: 1.4; }
+.lab-boards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lab-boards .btn { min-height: 48px; padding: 4px; font-size: 16px; letter-spacing: 0; margin: 0; }
+.lab-boards .btn.done::after { content: ' ✓'; color: #8FF0B0; }
+.swatch.next { border-color: #FFB547; box-shadow: 0 0 0 2px #FFB547, 0 0 14px rgba(255,181,71,0.7); }
+.next-gem { width: 26px; height: 26px; }
+.howto.twist .next-gem + b { font-size: 17px; }
+.controls:has(#btnClear[hidden]) { grid-template-columns: minmax(0, 200px); justify-content: center; }
+.controls:has(#btnClear:not([hidden])):has(#btnEliminate[hidden]):has(#btnShowMe[hidden]) { grid-template-columns: repeat(3, 1fr); }
