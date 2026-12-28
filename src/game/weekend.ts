@@ -1,12 +1,12 @@
 // The weekend set (Chris, 2026-12-13): every Saturday and Sunday, three challenge boards. One is a shaped board (a
-// cross or a ring), one is "No wrong marks", one is "Crosses first". Clear all three that weekend and a one-off
-// visitor alien joins the gallery. No DOM here, so it is unit tested.
+// cross or a ring), one takes turns between "No crosses" and "Lights out", one is "Crosses first". Clear all three that
+// weekend and a one-off visitor alien joins the gallery. No DOM here, so it is unit tested.
 
 import type { Level } from '../puzzle/boards';
 import type { PuzzleRecord } from '../puzzle/catalog';
 import { dayDate } from '../puzzle/daily';
 import { CLASSIC_SHAPES as SHAPES, parseColorArt, shapeOf } from '../puzzle/rules';
-import type { Twist } from './state';
+import { CHALLENGES, LAMPS, type Challenge, type Twist } from '../puzzle/twists';
 import { VISITORS } from './collection';
 import weekend from '../puzzle/catalog/weekend.json';
 
@@ -22,37 +22,52 @@ export function weekendOf(day: number): number | null {
 export const daysToWeekend = (day: number) => (6 - dayDate(day).weekday + 7) % 7 || 7;
 
 export interface WeekendSlot { title: string; note: string; twist: Twist }
-export const WEEKEND_SLOTS: readonly WeekendSlot[] = [
-  { title: 'Odd shape', note: 'A cross, ring, diamond, heart or alien face. Same rules, new outline.', twist: 'none' },
-  { title: 'No wrong marks', note: 'An X on an alien costs a miss.', twist: 'clean' },
-  { title: 'Crosses first', note: 'Cross out every empty crystal and the aliens come out. An X on an alien costs a miss.', twist: 'crosses' },
-];
+const challengeSlot = (twist: Challenge): WeekendSlot => ({ title: CHALLENGES[twist].name, note: CHALLENGES[twist].note, twist });
+/** The weekend's three boards. The middle one takes turns: No crosses one weekend, Lights out the next (Chris, 2026-12-28). */
+export function weekendSlots(sat: number): readonly WeekendSlot[] {
+  return [
+    { title: 'Odd shape', note: 'A cross, ring, diamond, heart or alien face. Same rules, new outline.', twist: 'none' },
+    challengeSlot(mod(Math.floor(sat / 7), 2) ? 'dark' : 'nocross'),
+    challengeSlot('crosses'),
+  ];
+}
 
 export interface WeekendLevel extends Level {
   boss: false;
   weekend: { sat: number; slot: number; twist: Twist };
+  /** Lights out: where the light starts. */
+  lamps?: readonly number[];
 }
 
 const mod = (a: number, b: number) => ((a % b) + b) % b;
 
-/** The weekend's three boards: the shaped board takes each outline in turn (cross, ring, diamond, heart, face), square boards are taken two a weekend. */
+/**
+ * The weekend's three boards. The shaped board takes each outline in turn (cross, ring, diamond, heart, face). The square
+ * boards are split in half: one half goes to Crosses first, the other to the middle board, where No crosses gets the
+ * 8×8 Medium boards (it is all memory) and Lights out the bigger ones that have a fair starting light.
+ */
 export function weekendRecords(sat: number, pool: readonly PuzzleRecord[] = WEEKEND_POOL): PuzzleRecord[] {
   const w = Math.floor(sat / 7);
   const shape = (r: PuzzleRecord) => shapeOf(parseColorArt(r.art));
   const square = pool.filter((r) => shape(r) === 'square');
   const outline = SHAPES[mod(w, SHAPES.length)];
   const shapes = pool.filter((r) => shape(r) === outline);
-  if (!shapes.length || square.length < 2) throw new Error('weekend pool is short');
-  return [shapes[mod(Math.floor(w / SHAPES.length), shapes.length)], square[mod(2 * w, square.length)], square[mod(2 * w + 1, square.length)]];
+  const half = (k: number) => square.filter((_, i) => i % 2 === k);
+  const small = (r: PuzzleRecord) => r.n === 8 && r.grade <= 3;
+  const middle = half(0).filter((r) => (mod(w, 2) ? !small(r) && LAMPS.weekend[r.id] : small(r)));
+  const crosses = half(1);
+  if (!shapes.length || !middle.length || !crosses.length) throw new Error('weekend pool is short');
+  return [shapes[mod(Math.floor(w / SHAPES.length), shapes.length)], middle[mod(Math.floor(w / 2), middle.length)], crosses[mod(w, crosses.length)]];
 }
 
 export function weekendLevel(sat: number, slot: number): WeekendLevel {
   const r = weekendRecords(sat)[slot];
-  const s = WEEKEND_SLOTS[slot];
+  const s = weekendSlots(sat)[slot];
   return {
     id: `weekend-${sat}-${slot}-${r.id}`, number: slot + 1, name: s.title, n: r.n, goal: `Weekend, grade ${r.grade}`,
     lesson: [{ text: s.note }], colors: parseColorArt(r.art), creatures: [...r.solution], seed: r.seed ?? 0, grade: r.grade,
     walkthrough: [], boss: false, weekend: { sat, slot, twist: s.twist },
+    lamps: s.twist === 'dark' ? LAMPS.weekend[r.id] : undefined,
   };
 }
 

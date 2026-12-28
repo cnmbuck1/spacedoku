@@ -250,15 +250,22 @@ describe('campaign', () => {
     }
   });
 
-  it('has one challenge level per block from 601, on a square, non-boss board, the two twists taking turns', () => {
+  it('has one challenge level per block from 601, on a square, non-boss board, Crosses first every second time', () => {
     const blocks = blocksOf([...frontierLevels, ...expanseLevels]);
     blocks.forEach((b, i) => {
       const ch = b.filter((l) => l.challenge);
       expect(ch, `block from ${b[0].number}`).toHaveLength(1);
       expect(ch[0].boss).toBe(false);
       expect(shapeOf(ch[0].colors)).toBe('square');
-      expect(ch[0].challenge).toBe(i % 2 ? 'crosses' : 'clean');
+      if (i % 2) expect(ch[0].challenge).toBe('crosses');
+      else expect(['nocross', 'dark']).toContain(ch[0].challenge);
     });
+    // Every planet has all three challenges, and No crosses stays off the 10×10 boards.
+    for (let p = 0; p < blocks.length / 5; p++) {
+      const mine = blocks.slice(p * 5, p * 5 + 5).flat().filter((l) => l.challenge);
+      expect(new Set(mine.map((l) => l.challenge)).size, `planet of ${mine[0].number}`).toBe(3);
+      expect(mine.some((l) => l.challenge === 'nocross' && l.n > 9)).toBe(false);
+    }
   });
 
   // Chris (2026-12-16): colors that sprawl over 5–6 rows and columns make boards hard to read. From level 101 every

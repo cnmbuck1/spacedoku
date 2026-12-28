@@ -16,7 +16,7 @@ import { LEVELS } from './boards';
 import type { Grade, PuzzleRecord } from './catalog';
 import { rng } from './generate';
 import { parseColorArt, shapeOf, type BoardShape } from './rules';
-import type { Twist } from './daily';
+import { LAMPS, type Challenge } from './twists';
 import sample from './catalog/sample.json';
 import early from './catalog/early.json';
 import compactDeep from './catalog/compact-deep.json';
@@ -199,10 +199,12 @@ export interface CampaignLevel extends Level {
   /** The hardest level of its block of ten. */
   boss: boolean;
   /**
-   * A challenge level (601+, Chris 2026-12-19): one per block plays "No wrong marks" or "Crosses first". The player
-   * can take the challenge for a bonus star or play the board normally.
+   * A challenge level (601+, Chris 2026-12-19): one per block plays a twist. The player can take the challenge for a
+   * bonus star or play the board normally.
    */
-  challenge?: Exclude<Twist, 'none'>;
+  challenge?: Challenge;
+  /** Lights out: where the light starts. */
+  lamps?: readonly number[];
 }
 
 function toLevel(r: PuzzleRecord, number: number, name: string, boss: boolean, bossIndex: number, bossNote?: string): CampaignLevel {
@@ -630,11 +632,17 @@ export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRe
     else out.push(toLevel(r, number, plateauName(number, taken), boss, 0, boss ? (number === total && number >= FRONTIER_FIRST ? FINAL_NOTE : number === EXPANSE_FIRST - 1 ? GATE_NOTE : PLATEAU_BOSS_NOTES[(number / BLOCK) % PLATEAU_BOSS_NOTES.length]) : undefined));
     if (number < PLATEAU_FIRST) taken.add(out[out.length - 1].name);
   });
-  // Challenge levels from 601: one square board per block, "No wrong marks" and "Crosses first" taking turns.
+  // Challenge levels from 601: one square board per block. Every second one is Crosses first. The ones between (No wrong
+  // marks until 1.4.0) are Lights out where dark.json has a starting light, otherwise No crosses. Which levels are
+  // challenges must not change: players hold bonus stars on them.
   for (let first = FRONTIER_FIRST; first + BLOCK - 1 <= out.length; first += BLOCK) {
     const block = (first - FRONTIER_FIRST) / BLOCK;
     const pos = CHALLENGE_POS.find((p) => shapeOf(out[first - 1 + p].colors) === 'square');
-    if (pos !== undefined) out[first - 1 + pos].challenge = block % 2 ? 'crosses' : 'clean';
+    if (pos === undefined) continue;
+    const level = out[first - 1 + pos];
+    if (block % 2) level.challenge = 'crosses';
+    else if (LAMPS.campaign[level.id]) { level.challenge = 'dark'; level.lamps = LAMPS.campaign[level.id]; }
+    else level.challenge = 'nocross';
   }
   return out;
 }

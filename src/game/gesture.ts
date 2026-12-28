@@ -16,7 +16,7 @@ import type { MarkStroke, PuzzleState, RevealResult } from './state';
 /** Longest gap between the first tap lifting and the second touching down. iOS's own double-tap is about 300 ms. */
 export const DOUBLE_TAP_MS = 280;
 /**
- * On twist boards (No wrong marks, Crosses first) a single tap on an alien costs a miss, so a double-tap that comes a
+ * On twist boards (Crosses first) a single tap on an alien costs a miss, so a double-tap that comes a
  * little slow must not fall apart into a tap. The window is wider there (Chris, 2026-12-16).
  */
 export const TWIST_DOUBLE_TAP_MS = 420;
@@ -30,12 +30,14 @@ export interface GestureEvents {
   strokeEnd?(): void;
   /** A double-tap opened a tile. */
   reveal(cell: number, result: RevealResult): void;
-  /** An X was refused (an alien is under it, in the clean and crosses twists): it cost a miss. */
+  /** An X was refused (an alien is under it, in the crosses twist): it cost a miss. */
   refused?(cell: number): void;
   /** A double-tap on a marked tile cleared its X (no miss). */
   doubleClear(cell: number): void;
   /** One tap on a guarded crystal (the guide's aliens), with no second tap in time: no X, just a word on how. */
   tapTwice?(cell: number): void;
+  /** One tap on a board with X marks switched off (No crosses). */
+  marksOff?(cell: number): void;
   /** A tap is waiting to see whether a second tap follows (for a light press highlight; -1 when none). */
   pending(cell: number): void;
   schedule(fn: () => void, ms: number): unknown;
@@ -56,7 +58,7 @@ export class BoardGestures {
   private window(cell: number) {
     const st = this.state();
     if (st.guarded.has(cell)) return GUARDED_DOUBLE_TAP_MS;
-    return st.twist === 'none' && !st.guarded.size ? DOUBLE_TAP_MS : TWIST_DOUBLE_TAP_MS;
+    return !st.slowTaps && !st.guarded.size ? DOUBLE_TAP_MS : TWIST_DOUBLE_TAP_MS;
   }
 
   get hasPending() { return this.pending !== null; }
@@ -143,6 +145,7 @@ export class BoardGestures {
     this.clearPending();
     const st = this.state();
     if (st.guarded.has(p.cell)) { if (!st.isRevealed(p.cell) && !st.over) this.ev.tapTwice?.(p.cell); return; }
+    if (st.twist === 'nocross') { if (!st.over) this.ev.marksOff?.(p.cell); return; }
     if (st.toggleMark(p.cell)) this.ev.mark(p.cell, st.marks[p.cell]);
     else this.checkRefused(p.cell);
   }

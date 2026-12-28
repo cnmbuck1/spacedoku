@@ -669,7 +669,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 601 | Foggy Breakwater | 9×9 | 3 Medium | Puddle | **Diamond** board |
 | 602 | Briny Sea | 10×10 | 4 Hard | Puddle |  |
 | 603 | Drizzly Swell | 8×8 | 3 Medium | Puddle |  |
-| 604 | Drumming Sea | 8×8 | 2 Easy | Puddle | **Challenge:** No wrong marks |
+| 604 | Drumming Sea | 8×8 | 2 Easy | Puddle | **Challenge:** No crosses |
 | 605 | Stormy Pier | 10×10 | 4 Hard | Puddle |  |
 | 606 | Drumming Puddle | 9×9 | 3 Medium | Puddle |  |
 | 607 | Foggy Sea | 8×8 | 4 Hard | Puddle |  |
@@ -689,7 +689,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 621 | Pattering Wave | 8×8 | 3 Medium | Snorkel |  |
 | 622 | Grey Harbor | 9×9 | 4 Hard | Snorkel |  |
 | 623 | Wet Harbor | 9×9 | 3 Medium | Snorkel | **Heart** board |
-| 624 | Drumming Swell | 8×8 | 2 Easy | Snorkel | **Challenge:** No wrong marks |
+| 624 | Drumming Swell | 8×8 | 2 Easy | Snorkel | **Challenge:** No crosses |
 | 625 | Foggy Tide Pool | 9×9 | 4 Hard | Snorkel |  |
 | 626 | Stormy Breakwater | 9×9 | 3 Medium | Snorkel |  |
 | 627 | Rainy Pier | 8×8 | 4 Hard | Snorkel |  |
@@ -711,7 +711,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 643 | Pattering Puddle | 9×9 | 3 Medium | Monsoon |  |
 | 644 | Rolling Breakwater | 9×9 | 2 Easy | Monsoon | **Cross** board |
 | 645 | Foggy Puddle | 9×9 | 4 Hard | Monsoon |  |
-| 646 | Pattering Squall | 8×8 | 3 Medium | Monsoon | **Challenge:** No wrong marks |
+| 646 | Pattering Squall | 8×8 | 3 Medium | Monsoon | **Challenge:** Lights out |
 | 647 | Grey Wave | 9×9 | 4 Hard | Monsoon |  |
 | 648 | Wet Pier | 9×9 | 3 Medium | Monsoon |  |
 | 649 | Foggy Pier | 10×10 | 3 Medium | Monsoon |  |
@@ -734,7 +734,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 661 | Polished Terrace | 8×8 | 3 Medium | Spectra |  |
 | 662 | Glass Garden | 9×9 | 4 Hard | Spectra |  |
 | 663 | Glass Bridge | 9×9 | 3 Medium | Spectra | **Ring** board |
-| 664 | Mirror Hall | 8×8 | 2 Easy | Spectra | **Challenge:** No wrong marks |
+| 664 | Mirror Hall | 8×8 | 2 Easy | Spectra | **Challenge:** No crosses |
 | 665 | Rainbow Maze | 9×9 | 4 Hard | Spectra |  |
 | 666 | Rainbow Arcade | 9×9 | 3 Medium | Spectra |  |
 | 667 | Glass Window | 8×8 | 4 Hard | Spectra |  |
@@ -754,7 +754,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 681 | Glass Spire | 9×9 | 3 Medium | Bauble |  |
 | 682 | Polished Spire | 8×8 | 4 Hard | Bauble |  |
 | 683 | Clear Tower | 9×9 | 3 Medium | Bauble |  |
-| 684 | Sparkling Maze | 10×10 | 2 Easy | Bauble | **Challenge:** No wrong marks |
+| 684 | Sparkling Maze | 10×10 | 2 Easy | Bauble | **Challenge:** Lights out |
 | 685 | Polished Window | 9×9 | 4 Hard | Bauble |  |
 | 686 | Sparkling Hall | 9×9 | 3 Medium | Bauble | **Cross** board |
 | 687 | Bright Spire | 10×10 | 4 Hard | Bauble |  |
@@ -779,7 +779,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 701 | Smoky Vent | 9×9 | 3 Medium | Magma | **Heart** board |
 | 702 | Burning Spring | 8×8 | 4 Hard | Magma |  |
 | 703 | Glowing Fissure | 8×8 | 3 Medium | Magma |  |
-| 704 | Black Vent | 10×10 | 2 Easy | Magma | **Challenge:** No wrong marks |
+| 704 | Black Vent | 10×10 | 2 Easy | Magma | **Challenge:** Lights out |
 | 705 | Rumbling Caldera | 9×9 | 4 Hard | Magma |  |
 | 706 | Scorched Cone | 9×9 | 3 Medium | Magma |  |
 | 707 | Rumbling Flow | 10×10 | 4 Hard | Magma |  |
@@ -799,7 +799,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 721 | Rumbling Spring | 8×8 | 3 Medium | Basalt |  |
 | 722 | Rumbling Crater | 8×8 | 4 Hard | Basalt |  |
 | 723 | Smoky Cone | 9×9 | 3 Medium | Basalt | **Alien face** board |
-| 724 | Ashen Fissure | 9×9 | 2 Easy | Basalt | **Challenge:** No wrong marks |
+| 724 | Ashen Fissure | 9×9 | 2 Easy | Basalt | **Challenge:** No crosses |
 | 725 | Molten Caldera | 10×10 | 4 Hard | Basalt |  |
 | 726 | Molten Ridge | 9×9 | 3 Medium | Basalt |  |
 | 727 | Burning Plain | 9×9 | 4 Hard | Basalt |  |
@@ -821,7 +821,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 743 | Hot Plain | 8×8 | 3 Medium | Ignis |  |
 | 744 | Red Peak | 9×9 | 2 Easy | Ignis | **Cross** board |
 | 745 | Glowing Flow | 8×8 | 4 Hard | Ignis |  |
-| 746 | Red Cone | 9×9 | 3 Medium | Ignis | **Challenge:** No wrong marks |
+| 746 | Red Cone | 9×9 | 3 Medium | Ignis | **Challenge:** No crosses |
 | 747 | Ashen Plain | 10×10 | 4 Hard | Ignis |  |
 | 748 | Red Ridge | 9×9 | 3 Medium | Ignis |  |
 | 749 | Black Crater | 10×10 | 3 Medium | Ignis |  |
@@ -844,7 +844,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 761 | Deep Hollow | 9×9 | 3 Medium | Gloom |  |
 | 762 | Glowing Grotto | 8×8 | 4 Hard | Gloom |  |
 | 763 | Winding Tunnel | 9×9 | 3 Medium | Gloom | **Ring** board |
-| 764 | Dripping Chamber | 9×9 | 2 Easy | Gloom | **Challenge:** No wrong marks |
+| 764 | Dripping Chamber | 9×9 | 2 Easy | Gloom | **Challenge:** No crosses |
 | 765 | Dim Den | 9×9 | 4 Hard | Gloom |  |
 | 766 | Lantern Tunnel | 8×8 | 3 Medium | Gloom |  |
 | 767 | Dim Passage | 9×9 | 4 Hard | Gloom |  |
@@ -864,7 +864,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 781 | Hushed Pool | 9×9 | 3 Medium | Echo |  |
 | 782 | Hushed Vault | 8×8 | 4 Hard | Echo |  |
 | 783 | Mossy Chamber | 9×9 | 3 Medium | Echo |  |
-| 784 | Deep Pool | 9×9 | 2 Easy | Echo | **Challenge:** No wrong marks |
+| 784 | Deep Pool | 9×9 | 2 Easy | Echo | **Challenge:** Lights out |
 | 785 | Glowing Den | 10×10 | 4 Hard | Echo |  |
 | 786 | Glowing Pool | 9×9 | 3 Medium | Echo | **Cross** board |
 | 787 | Hidden Den | 9×9 | 4 Hard | Echo |  |
@@ -889,7 +889,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 801 | Docking Corridor | 9×9 | 3 Medium | Bolt | **Alien face** board |
 | 802 | Main Lab | 8×8 | 4 Hard | Bolt |  |
 | 803 | Lower Hatch | 8×8 | 3 Medium | Bolt |  |
-| 804 | Docking Dock | 10×10 | 2 Easy | Bolt | **Challenge:** No wrong marks |
+| 804 | Docking Dock | 10×10 | 2 Easy | Bolt | **Challenge:** Lights out |
 | 805 | Lower Module | 9×9 | 4 Hard | Bolt |  |
 | 806 | Main Hub | 9×9 | 3 Medium | Bolt |  |
 | 807 | Comet Deck | 10×10 | 4 Hard | Bolt |  |
@@ -909,7 +909,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 821 | Signal Bay | 8×8 | 3 Medium | Glitch |  |
 | 822 | Main Bay | 9×9 | 4 Hard | Glitch |  |
 | 823 | Main Corridor | 9×9 | 3 Medium | Glitch | **Diamond** board |
-| 824 | Orbital Ring | 9×9 | 2 Easy | Glitch | **Challenge:** No wrong marks |
+| 824 | Orbital Ring | 9×9 | 2 Easy | Glitch | **Challenge:** No crosses |
 | 825 | Upper Module | 8×8 | 4 Hard | Glitch |  |
 | 826 | Night Hatch | 9×9 | 3 Medium | Glitch |  |
 | 827 | Quiet Lab | 9×9 | 4 Hard | Glitch |  |
@@ -931,7 +931,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 843 | Comet Module | 8×8 | 3 Medium | Astro |  |
 | 844 | Orbital Dock | 9×9 | 2 Easy | Astro | **Cross** board |
 | 845 | Quiet Hatch | 9×9 | 4 Hard | Astro |  |
-| 846 | Orbital Bay | 9×9 | 3 Medium | Astro | **Challenge:** No wrong marks |
+| 846 | Orbital Bay | 9×9 | 3 Medium | Astro | **Challenge:** No crosses |
 | 847 | Solar Dock | 9×9 | 4 Hard | Astro |  |
 | 848 | Solar Bay | 10×10 | 3 Medium | Astro |  |
 | 849 | Orbital Hub | 9×9 | 3 Medium | Astro |  |
@@ -954,7 +954,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 861 | Painted Hedge | 9×9 | 3 Medium | Clover |  |
 | 862 | Wild Arbor | 10×10 | 4 Hard | Clover |  |
 | 863 | Sweet Field | 9×9 | 3 Medium | Clover | **Ring** board |
-| 864 | Blooming Orchard | 9×9 | 2 Easy | Clover | **Challenge:** No wrong marks |
+| 864 | Blooming Orchard | 9×9 | 2 Easy | Clover | **Challenge:** No crosses |
 | 865 | Rose Bower | 9×9 | 4 Hard | Clover |  |
 | 866 | Sweet Orchard | 8×8 | 3 Medium | Clover |  |
 | 867 | Sunny Meadow | 9×9 | 4 Hard | Clover |  |
@@ -974,7 +974,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 881 | Honey Arbor | 8×8 | 3 Medium | Tulip |  |
 | 882 | Rose Field | 9×9 | 4 Hard | Tulip |  |
 | 883 | Painted Garden | 9×9 | 3 Medium | Tulip |  |
-| 884 | Lazy Path | 9×9 | 2 Easy | Tulip | **Challenge:** No wrong marks |
+| 884 | Lazy Path | 9×9 | 2 Easy | Tulip | **Challenge:** Lights out |
 | 885 | Dewy Field | 10×10 | 4 Hard | Tulip |  |
 | 886 | Honey Bower | 9×9 | 3 Medium | Tulip | **Cross** board |
 | 887 | Honey Lawn | 9×9 | 4 Hard | Tulip |  |
@@ -999,7 +999,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 901 | Hollow Reach | 9×9 | 3 Medium | Hush | **Diamond** board |
 | 902 | Starless Reach | 10×10 | 4 Hard | Hush |  |
 | 903 | Hollow Edge | 9×9 | 3 Medium | Hush |  |
-| 904 | Drifting Reach | 9×9 | 2 Easy | Hush | **Challenge:** No wrong marks |
+| 904 | Drifting Reach | 9×9 | 2 Easy | Hush | **Challenge:** No crosses |
 | 905 | Velvet Reach | 9×9 | 4 Hard | Hush |  |
 | 906 | Velvet Spiral | 10×10 | 3 Medium | Hush |  |
 | 907 | Hollow Deep | 9×9 | 4 Hard | Hush |  |
@@ -1019,7 +1019,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 921 | Far Rim | 9×9 | 3 Medium | Nebby |  |
 | 922 | Drifting Horizon | 10×10 | 4 Hard | Nebby |  |
 | 923 | Starless Rim | 9×9 | 3 Medium | Nebby | **Heart** board |
-| 924 | Endless Deep | 10×10 | 2 Easy | Nebby | **Challenge:** No wrong marks |
+| 924 | Endless Deep | 10×10 | 2 Easy | Nebby | **Challenge:** Lights out |
 | 925 | Swirling Spiral | 9×9 | 4 Hard | Nebby |  |
 | 926 | Silent Eddy | 10×10 | 3 Medium | Nebby |  |
 | 927 | Dark Expanse | 9×9 | 4 Hard | Nebby |  |
@@ -1041,7 +1041,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 943 | Endless Void | 9×9 | 3 Medium | Wormhole |  |
 | 944 | Drifting Expanse | 9×9 | 2 Easy | Wormhole | **Cross** board |
 | 945 | Drifting Eddy | 9×9 | 4 Hard | Wormhole |  |
-| 946 | Silent Expanse | 10×10 | 3 Medium | Wormhole | **Challenge:** No wrong marks |
+| 946 | Silent Expanse | 10×10 | 3 Medium | Wormhole | **Challenge:** Lights out |
 | 947 | Velvet Rim | 9×9 | 4 Hard | Wormhole |  |
 | 948 | Dark Horizon | 9×9 | 3 Medium | Wormhole |  |
 | 949 | Drifting Rim | 10×10 | 3 Medium | Wormhole |  |
@@ -1064,7 +1064,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 961 | Home Spire | 9×9 | 3 Medium | Quartz |  |
 | 962 | Gem Chamber | 9×9 | 4 Hard | Quartz |  |
 | 963 | Home Crown | 9×9 | 3 Medium | Quartz | **Ring** board |
-| 964 | Brilliant Heart | 9×9 | 2 Easy | Quartz | **Challenge:** No wrong marks |
+| 964 | Brilliant Heart | 9×9 | 2 Easy | Quartz | **Challenge:** No crosses |
 | 965 | First Chamber | 10×10 | 4 Hard | Quartz |  |
 | 966 | Brilliant Chamber | 9×9 | 3 Medium | Quartz |  |
 | 967 | Brilliant Garden | 9×9 | 4 Hard | Quartz |  |
@@ -1084,7 +1084,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 981 | Crystal Heart | 9×9 | 3 Medium | Elder |  |
 | 982 | Brilliant Spire | 10×10 | 4 Hard | Elder |  |
 | 983 | Crystal Cradle | 9×9 | 3 Medium | Elder |  |
-| 984 | Ancient Throne | 10×10 | 2 Easy | Elder | **Challenge:** No wrong marks |
+| 984 | Ancient Throne | 10×10 | 2 Easy | Elder | **Challenge:** Lights out |
 | 985 | Shining Chamber | 9×9 | 4 Hard | Elder |  |
 | 986 | Shining Heart | 9×9 | 3 Medium | Elder | **Cross** board |
 | 987 | Sacred Gate | 9×9 | 4 Hard | Elder |  |
@@ -1109,7 +1109,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1001 | Minty Drop | 9×9 | 3 Medium | Lolli | **Diamond** board |
 | 1002 | Bubblegum Cottage | 10×10 | 4 Hard | Lolli |  |
 | 1003 | Caramel Hill | 8×8 | 3 Medium | Lolli |  |
-| 1004 | Minty River | 8×8 | 2 Easy | Lolli | **Challenge:** No wrong marks |
+| 1004 | Minty River | 8×8 | 2 Easy | Lolli | **Challenge:** No crosses |
 | 1005 | Sticky Swirl | 9×9 | 4 Hard | Lolli |  |
 | 1006 | Sticky Counter | 9×9 | 3 Medium | Lolli |  |
 | 1007 | Toffee Forest | 8×8 | 4 Hard | Lolli |  |
@@ -1129,7 +1129,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1021 | Sugary Hill | 9×9 | 3 Medium | Cocoa |  |
 | 1022 | Sprinkled Counter | 8×8 | 4 Hard | Cocoa |  |
 | 1023 | Fizzy Counter | 9×9 | 3 Medium | Cocoa | **Heart** board |
-| 1024 | Minty Fudge | 8×8 | 2 Easy | Cocoa | **Challenge:** No wrong marks |
+| 1024 | Minty Fudge | 8×8 | 2 Easy | Cocoa | **Challenge:** No crosses |
 | 1025 | Frosted Forest | 10×10 | 4 Hard | Cocoa |  |
 | 1026 | Sprinkled Fudge | 9×9 | 3 Medium | Cocoa |  |
 | 1027 | Sticky Forest | 9×9 | 4 Hard | Cocoa |  |
@@ -1151,7 +1151,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1043 | Fizzy Lane | 9×9 | 3 Medium | Nougat |  |
 | 1044 | Sugary Fudge | 9×9 | 2 Easy | Nougat | **Cross** board |
 | 1045 | Frosted Hill | 9×9 | 4 Hard | Nougat |  |
-| 1046 | Toffee Cottage | 8×8 | 3 Medium | Nougat | **Challenge:** No wrong marks |
+| 1046 | Toffee Cottage | 8×8 | 3 Medium | Nougat | **Challenge:** Lights out |
 | 1047 | Sprinkled Lane | 9×9 | 4 Hard | Nougat |  |
 | 1048 | Toffee Lane | 9×9 | 3 Medium | Nougat |  |
 | 1049 | Marshmallow Lane | 10×10 | 3 Medium | Nougat |  |
@@ -1174,7 +1174,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1061 | Clockwork Engine | 8×8 | 3 Medium | Tock |  |
 | 1062 | Rusty Foundry | 9×9 | 4 Hard | Tock |  |
 | 1063 | Brass Wheel | 9×9 | 3 Medium | Tock | **Ring** board |
-| 1064 | Copper Tower | 10×10 | 2 Easy | Tock | **Challenge:** No wrong marks |
+| 1064 | Copper Tower | 10×10 | 2 Easy | Tock | **Challenge:** Lights out |
 | 1065 | Copper Engine | 9×9 | 4 Hard | Tock |  |
 | 1066 | Whirring Workshop | 9×9 | 3 Medium | Tock |  |
 | 1067 | Winding Alley | 8×8 | 4 Hard | Tock |  |
@@ -1194,7 +1194,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1081 | Ticking Tower | 8×8 | 3 Medium | Verdigris |  |
 | 1082 | Geared Pendulum | 8×8 | 4 Hard | Verdigris |  |
 | 1083 | Brass Pendulum | 9×9 | 3 Medium | Verdigris |  |
-| 1084 | Rusty Lift | 8×8 | 2 Easy | Verdigris | **Challenge:** No wrong marks |
+| 1084 | Rusty Lift | 8×8 | 2 Easy | Verdigris | **Challenge:** No crosses |
 | 1085 | Ticking Alley | 10×10 | 4 Hard | Verdigris |  |
 | 1086 | Steam Engine | 9×9 | 3 Medium | Verdigris | **Cross** board |
 | 1087 | Whirring Wheel | 10×10 | 4 Hard | Verdigris |  |
@@ -1219,7 +1219,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1101 | Swinging Chorus | 9×9 | 3 Medium | Treble | **Heart** board |
 | 1102 | Echoing Organ | 10×10 | 4 Hard | Treble |  |
 | 1103 | Singing Encore | 8×8 | 3 Medium | Treble |  |
-| 1104 | Singing Chorus | 8×8 | 2 Easy | Treble | **Challenge:** No wrong marks |
+| 1104 | Singing Chorus | 8×8 | 2 Easy | Treble | **Challenge:** No crosses |
 | 1105 | Lullaby Encore | 10×10 | 4 Hard | Treble |  |
 | 1106 | Bright Bell | 9×9 | 3 Medium | Treble |  |
 | 1107 | Singing Hall | 8×8 | 4 Hard | Treble |  |
@@ -1239,7 +1239,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1121 | Echoing Verse | 9×9 | 3 Medium | Riff |  |
 | 1122 | Humming Organ | 8×8 | 4 Hard | Riff |  |
 | 1123 | Echoing Hall | 9×9 | 3 Medium | Riff | **Alien face** board |
-| 1124 | Singing Melody | 10×10 | 2 Easy | Riff | **Challenge:** No wrong marks |
+| 1124 | Singing Melody | 10×10 | 2 Easy | Riff | **Challenge:** Lights out |
 | 1125 | Humming Bell | 10×10 | 4 Hard | Riff |  |
 | 1126 | Bright Melody | 9×9 | 3 Medium | Riff |  |
 | 1127 | Humming Verse | 9×9 | 4 Hard | Riff |  |
@@ -1261,7 +1261,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1143 | Chiming Bell | 9×9 | 3 Medium | Maestro |  |
 | 1144 | Rolling Hall | 9×9 | 2 Easy | Maestro | **Cross** board |
 | 1145 | Jazzy Hall | 9×9 | 4 Hard | Maestro |  |
-| 1146 | Jazzy Stage | 8×8 | 3 Medium | Maestro | **Challenge:** No wrong marks |
+| 1146 | Jazzy Stage | 8×8 | 3 Medium | Maestro | **Challenge:** No crosses |
 | 1147 | Singing Duet | 9×9 | 4 Hard | Maestro |  |
 | 1148 | Bright Organ | 9×9 | 3 Medium | Maestro |  |
 | 1149 | Jazzy Organ | 10×10 | 3 Medium | Maestro |  |
@@ -1284,7 +1284,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1161 | Charged Tempest | 9×9 | 3 Medium | Nimbus |  |
 | 1162 | Dark Tempest | 8×8 | 4 Hard | Nimbus |  |
 | 1163 | Dark Front | 9×9 | 3 Medium | Nimbus | **Ring** board |
-| 1164 | Restless Mast | 9×9 | 2 Easy | Nimbus | **Challenge:** No wrong marks |
+| 1164 | Restless Mast | 9×9 | 2 Easy | Nimbus | **Challenge:** Lights out |
 | 1165 | Flashing Cliff | 9×9 | 4 Hard | Nimbus |  |
 | 1166 | Restless Gale | 8×8 | 3 Medium | Nimbus |  |
 | 1167 | Windy Tempest | 9×9 | 4 Hard | Nimbus |  |
@@ -1304,7 +1304,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1181 | Electric Cliff | 8×8 | 3 Medium | Gusto |  |
 | 1182 | Electric Peak | 9×9 | 4 Hard | Gusto |  |
 | 1183 | Howling Gale | 9×9 | 3 Medium | Gusto |  |
-| 1184 | Windy Rod | 9×9 | 2 Easy | Gusto | **Challenge:** No wrong marks |
+| 1184 | Windy Rod | 9×9 | 2 Easy | Gusto | **Challenge:** No crosses |
 | 1185 | Dark Eye | 8×8 | 4 Hard | Gusto |  |
 | 1186 | Wild Mast | 9×9 | 3 Medium | Gusto | **Cross** board |
 | 1187 | Windy Mast | 9×9 | 4 Hard | Gusto |  |
@@ -1329,7 +1329,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1201 | Warm Street | 9×9 | 3 Medium | Glowbert | **Alien face** board |
 | 1202 | Festival Pagoda | 8×8 | 4 Hard | Glowbert |  |
 | 1203 | Midnight Garden | 8×8 | 3 Medium | Glowbert |  |
-| 1204 | Silk Parade | 9×9 | 2 Easy | Glowbert | **Challenge:** No wrong marks |
+| 1204 | Silk Parade | 9×9 | 2 Easy | Glowbert | **Challenge:** No crosses |
 | 1205 | Midnight Street | 9×9 | 4 Hard | Glowbert |  |
 | 1206 | Wishing Parade | 10×10 | 3 Medium | Glowbert |  |
 | 1207 | Drifting Canal | 9×9 | 4 Hard | Glowbert |  |
@@ -1349,7 +1349,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1221 | Midnight Lantern | 8×8 | 3 Medium | Mooncake |  |
 | 1222 | Candlelit Bridge | 9×9 | 4 Hard | Mooncake |  |
 | 1223 | Candlelit Parade | 9×9 | 3 Medium | Mooncake | **Diamond** board |
-| 1224 | Warm Courtyard | 9×9 | 2 Easy | Mooncake | **Challenge:** No wrong marks |
+| 1224 | Warm Courtyard | 9×9 | 2 Easy | Mooncake | **Challenge:** No crosses |
 | 1225 | Drifting Bridge | 8×8 | 4 Hard | Mooncake |  |
 | 1226 | Warm Canal | 9×9 | 3 Medium | Mooncake |  |
 | 1227 | Wishing Pier | 9×9 | 4 Hard | Mooncake |  |
@@ -1371,7 +1371,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1243 | Drifting Garden | 8×8 | 3 Medium | Wishly |  |
 | 1244 | Midnight Market | 9×9 | 2 Easy | Wishly | **Cross** board |
 | 1245 | Drifting Pier | 9×9 | 4 Hard | Wishly |  |
-| 1246 | Drifting Market | 10×10 | 3 Medium | Wishly | **Challenge:** No wrong marks |
+| 1246 | Drifting Market | 10×10 | 3 Medium | Wishly | **Challenge:** Lights out |
 | 1247 | Paper Street | 9×9 | 4 Hard | Wishly |  |
 | 1248 | Festival Street | 9×9 | 3 Medium | Wishly |  |
 | 1249 | Candlelit Pagoda | 10×10 | 3 Medium | Wishly |  |
@@ -1394,7 +1394,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1261 | Glitchy Maze | 9×9 | 3 Medium | Joystick |  |
 | 1262 | Pixel Speedway | 9×9 | 4 Hard | Joystick |  |
 | 1263 | Super Stage | 9×9 | 3 Medium | Joystick | **Ring** board |
-| 1264 | Bonus Cabinet | 9×9 | 2 Easy | Joystick | **Challenge:** No wrong marks |
+| 1264 | Bonus Cabinet | 9×9 | 2 Easy | Joystick | **Challenge:** No crosses |
 | 1265 | Neon Warp | 9×9 | 4 Hard | Joystick |  |
 | 1266 | Secret Stage | 10×10 | 3 Medium | Joystick |  |
 | 1267 | Bonus Warp | 9×9 | 4 Hard | Joystick |  |
@@ -1414,7 +1414,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1281 | Super Speedway | 9×9 | 3 Medium | Combo |  |
 | 1282 | Hidden Maze | 9×9 | 4 Hard | Combo |  |
 | 1283 | Retro Dungeon | 10×10 | 3 Medium | Combo |  |
-| 1284 | Glitchy Zone | 9×9 | 2 Easy | Combo | **Challenge:** No wrong marks |
+| 1284 | Glitchy Zone | 9×9 | 2 Easy | Combo | **Challenge:** Lights out |
 | 1285 | Super Arcade | 9×9 | 4 Hard | Combo |  |
 | 1286 | Lucky Speedway | 9×9 | 3 Medium | Combo | **Cross** board |
 | 1287 | Secret Castle | 10×10 | 4 Hard | Combo |  |
@@ -1439,7 +1439,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1301 | Giggling Manor | 9×9 | 3 Medium | Boo | **Diamond** board |
 | 1302 | Haunted Patch | 10×10 | 4 Hard | Boo |  |
 | 1303 | Spooky Woods | 9×9 | 3 Medium | Boo |  |
-| 1304 | Giggling Cellar | 9×9 | 2 Easy | Boo | **Challenge:** No wrong marks |
+| 1304 | Giggling Cellar | 9×9 | 2 Easy | Boo | **Challenge:** No crosses |
 | 1305 | Moonlit Stairs | 9×9 | 4 Hard | Boo |  |
 | 1306 | Moonlit Gate | 10×10 | 3 Medium | Boo |  |
 | 1307 | Creaky Manor | 9×9 | 4 Hard | Boo |  |
@@ -1459,7 +1459,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1321 | Moonlit Patch | 9×9 | 3 Medium | Pumpkin |  |
 | 1322 | Creaky Hollow | 9×9 | 4 Hard | Pumpkin |  |
 | 1323 | Shadowy Library | 9×9 | 3 Medium | Pumpkin | **Heart** board |
-| 1324 | Whispering Patch | 9×9 | 2 Easy | Pumpkin | **Challenge:** No wrong marks |
+| 1324 | Whispering Patch | 9×9 | 2 Easy | Pumpkin | **Challenge:** No crosses |
 | 1325 | Moonlit Woods | 10×10 | 4 Hard | Pumpkin |  |
 | 1326 | Giggling Graveyard | 9×9 | 3 Medium | Pumpkin |  |
 | 1327 | Spooky Attic | 9×9 | 4 Hard | Pumpkin |  |
@@ -1481,7 +1481,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1343 | Moonlit Manor | 9×9 | 3 Medium | Baroness |  |
 | 1344 | Spooky Manor | 9×9 | 2 Easy | Baroness | **Cross** board |
 | 1345 | Moonlit Cellar | 9×9 | 4 Hard | Baroness |  |
-| 1346 | Haunted Woods | 10×10 | 3 Medium | Baroness | **Challenge:** No wrong marks |
+| 1346 | Haunted Woods | 10×10 | 3 Medium | Baroness | **Challenge:** Lights out |
 | 1347 | Crooked Cellar | 9×9 | 4 Hard | Baroness |  |
 | 1348 | Crooked Hollow | 9×9 | 3 Medium | Baroness |  |
 | 1349 | Creaky Gate | 10×10 | 3 Medium | Baroness |  |
@@ -1504,7 +1504,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1361 | Timeless Star | 9×9 | 3 Medium | Magnar |  |
 | 1362 | Spinning Corona | 9×9 | 4 Hard | Magnar |  |
 | 1363 | Radiant Flare | 9×9 | 3 Medium | Magnar | **Ring** board |
-| 1364 | Final Corona | 9×9 | 2 Easy | Magnar | **Challenge:** No wrong marks |
+| 1364 | Final Corona | 9×9 | 2 Easy | Magnar | **Challenge:** No crosses |
 | 1365 | Final Horizon | 10×10 | 4 Hard | Magnar |  |
 | 1366 | Burning Corona | 9×9 | 3 Medium | Magnar |  |
 | 1367 | Radiant Halo | 9×9 | 4 Hard | Magnar |  |
@@ -1524,7 +1524,7 @@ Generated from `src/puzzle/campaign.ts`. Levels 1–10 are the opening pack; fro
 | 1381 | Spinning Light | 10×10 | 3 Medium | Ancient |  |
 | 1382 | Pulsing Light | 9×9 | 4 Hard | Ancient |  |
 | 1383 | Blazing Halo | 9×9 | 3 Medium | Ancient |  |
-| 1384 | Final Beam | 10×10 | 2 Easy | Ancient | **Challenge:** No wrong marks |
+| 1384 | Final Beam | 10×10 | 2 Easy | Ancient | **Challenge:** Lights out |
 | 1385 | Boundless Core | 9×9 | 4 Hard | Ancient |  |
 | 1386 | Radiant Pulsar | 9×9 | 3 Medium | Ancient | **Cross** board |
 | 1387 | Farthest Beacon | 10×10 | 4 Hard | Ancient |  |
