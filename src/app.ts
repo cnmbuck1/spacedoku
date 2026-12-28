@@ -870,7 +870,8 @@ export class App {
     if (next !== this.step || !hint.textContent) {
       if (next !== this.step) logEvent({ type: 'lesson', board: st.board.id, step: next, found: st.foundCount, misses: st.missCount });
       this.step = next;
-      hint.textContent = lesson[next].text;
+      // A challenge's own tip: the board's normal one can ask for X marks that No crosses doesn't have.
+      hint.textContent = st.twist !== 'none' ? CHALLENGES[st.twist].note : lesson[next].text;
       hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash');
     }
     hint.classList.toggle('after', !lesson[this.step].until && st.foundCount > 0);
@@ -1070,7 +1071,7 @@ export class App {
 
   // ---- challenge twists ----
 
-  /** No wrong marks / Crosses first: an X landed on an alien. It's refused, and it costs a miss. */
+  /** Crosses first: an X landed on an alien. It's refused, and it costs a miss. */
   private onRefused(cell: number) {
     const st = this.state;
     this.tl += 'x';
