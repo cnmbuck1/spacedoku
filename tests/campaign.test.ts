@@ -258,7 +258,7 @@ describe('campaign', () => {
       expect(ch[0].boss).toBe(false);
       expect(shapeOf(ch[0].colors)).toBe('square');
       if (i % 2) expect(ch[0].challenge).toBe('crosses');
-      else expect(['nocross', 'dark']).toContain(ch[0].challenge);
+      else expect(ch[0].n > 9 ? ['dark', 'crosses'] : ['nocross', 'dark']).toContain(ch[0].challenge);
     });
     // Every planet has all three challenges, and No crosses stays off the 10×10 boards.
     for (let p = 0; p < blocks.length / 5; p++) {

@@ -3,7 +3,7 @@
 
 import { VOID, colOf, colorsOf, rowOf } from '../puzzle/rules';
 import type { Level } from '../puzzle/boards';
-import { litBy, litFrom, seenFrom } from '../puzzle/dark';
+import { litBy, litFrom } from '../puzzle/dark';
 import type { Twist } from '../puzzle/twists';
 
 export type RevealResult = 'found' | 'empty' | 'ignored';
@@ -47,7 +47,6 @@ export class PuzzleState {
 
   constructor(readonly board: Level, private now: () => number = () => performance.now(), readonly twist: Twist = 'none', private lamps: readonly number[] = []) {
     this.lit = twist === 'dark' ? litFrom(lamps, board.n) : null;
-    this.seen = this.lit && seenFrom(board.colors, this.lit);
     this.n = board.n;
     this.marks = new Array<boolean>(board.n * board.n).fill(false);
     this.solution = new Set(board.creatures);
@@ -58,13 +57,10 @@ export class PuzzleState {
 
   /** Lights out: the crystals in full light. Null on every other board. */
   lit: Set<number> | null;
-  /** Lights out: every crystal whose color shows, lit or glowing faintly because light touches its color. */
-  seen: Set<number> | null;
-  isDark(cell: number) { return !!this.seen && !this.seen.has(cell); }
+  isDark(cell: number) { return !!this.lit && !this.lit.has(cell); }
   private light(cell: number) {
     if (!this.lit) return;
     for (const c of this.complete ? this.board.colors.keys() : litBy(cell, this.n)) this.lit.add(c);
-    this.seen = seenFrom(this.board.colors, this.lit);
   }
   /** A single tap can cost a miss on these twists, or never does anything (No crosses): slow double-taps count. */
   get slowTaps() { return this.twist === 'crosses' || this.twist === 'nocross'; }
@@ -206,7 +202,7 @@ export class PuzzleState {
       if (!fc.has(i) && !Array.from({ length: n }, (_, k) => k * n + i).some(open)) out.push({ type: 'col', index: i });
     }
     for (const k of colorsOf(colors)) {
-      // Lights out: a color still in the dark isn't ruled out as far as the player can see.
+      // Lights out: a color still partly dark isn't ruled out as far as the player can see.
       if (this.lit && colors.some((col, cell) => col === k && this.isDark(cell))) continue;
       if (!fk.has(k) && !colors.some((col, cell) => col === k && open(cell))) out.push({ type: 'color', index: k });
     }
@@ -284,7 +280,7 @@ export class PuzzleState {
     this.lastRefused = -1;
     this.undoStack = [];
     this.hintsUsed = 0;
-    if (this.lit) { this.lit = litFrom(this.lamps, this.n); this.seen = seenFrom(this.board.colors, this.lit); }
+    if (this.lit) this.lit = litFrom(this.lamps, this.n);
     this.startedAt = this.now();
     this.finishedAt = null;
   }

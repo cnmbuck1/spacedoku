@@ -7,7 +7,7 @@ import { PuzzleState } from '../src/game/state';
 import { weekendLevel } from '../src/game/weekend';
 import { CAMPAIGN } from '../src/puzzle/campaign';
 import { dailyLevel, dayOf } from '../src/puzzle/daily';
-import { solveDark } from '../src/puzzle/dark';
+import { knownFrom, solveDark } from '../src/puzzle/dark';
 
 const mem = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
 
@@ -36,7 +36,7 @@ describe('Lights out', () => {
   ];
 
   it('every board can be finished from its starting light with no guessing', () => {
-    expect(boards.length).toBeGreaterThan(80);
+    expect(boards.length).toBeGreaterThan(60);
     for (const l of boards) {
       expect(l.lamps?.length, l.id).toBeGreaterThan(0);
       const r = solveDark(l.colors, l.lamps!);
@@ -45,18 +45,21 @@ describe('Lights out', () => {
     }
   }, 60000);
 
-  it('starts with part of the board dark, shows whole colors, and is fully lit at the end', () => {
+  it('starts with part of the board dark, shows only what is lit, and is fully lit at the end', () => {
     for (const l of boards.slice(0, 18)) {
       const st = new PuzzleState(l, () => 0, 'dark', l.lamps);
-      const share = st.seen!.size / l.colors.length;
+      const share = st.lit!.size / l.colors.length;
       expect(share, l.id).toBeGreaterThanOrEqual(0.3);
-      expect(share, l.id).toBeLessThanOrEqual(0.65);
-      const start = [...st.seen!];
-      for (const c of st.lit!) l.colors.forEach((x, i) => { if (x === l.colors[c]) expect(st.isDark(i)).toBe(false); });
+      expect(share, l.id).toBeLessThanOrEqual(0.7);
+      const start = [...st.lit!];
+      // The colors a player can tell in the dark are only those of crystals right next to a lit one of that color.
+      for (const c of knownFrom(l.colors, st.lit!)) if (st.isDark(c)) {
+        expect([c - l.n, c + l.n, c - 1, c + 1].some((m) => st.lit!.has(m) && l.colors[m] === l.colors[c])).toBe(true);
+      }
       for (const c of l.creatures) expect(st.reveal(c)).toBe('found');
       expect(st.lit!.size).toBe(l.colors.length);
       st.restart();
-      expect([...st.seen!]).toEqual(start);
+      expect([...st.lit!]).toEqual(start);
     }
   });
 
@@ -70,7 +73,7 @@ describe('Lights out', () => {
 
   it('a level played normally has no dark tiles', () => {
     const l = CAMPAIGN.find((x) => x.challenge === 'dark')!;
-    expect(new PuzzleState(l, () => 0, 'none', l.lamps).seen).toBeNull();
+    expect(new PuzzleState(l, () => 0, 'none', l.lamps).lit).toBeNull();
   });
 });
 
@@ -87,6 +90,7 @@ describe('challenge rewards', () => {
     const r = new ChallengeRewards(mem());
     expect(r.win(win(614, 'crosses', true)).hint).toBe(false);
     expect(r.win(win(624, 'nocross', true)).hint).toBe(true);
+    expect(r.win(win(804, 'crosses', true)).hint).toBe(true);
   });
 
   it('pays one Reveal per planet, also when its stars were already complete', () => {

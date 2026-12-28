@@ -4,7 +4,7 @@
 //            tile gets its X, every alien still hidden pops out at once. A double-tap still opens a tile (2026-12-16:
 //            refusing it read as broken), so a player sure of an alien can bring it out early.
 //   nocross  No crosses: X marks are off, so the player keeps the board in their head and only reveals aliens.
-//   dark     Lights out: only the colors the light touches show; every alien found lights up more (src/puzzle/dark.ts).
+//   dark     Lights out: only lit crystals show; every alien found lights up the ones around it (src/puzzle/dark.ts).
 // No crosses and Lights out replaced No wrong marks in 1.4.0 (Chris, 2026-12-28: too close to normal play).
 
 import dark from './catalog/dark.json';
@@ -45,10 +45,10 @@ export const CHALLENGES: Record<Challenge, ChallengeInfo> = {
   },
   dark: {
     name: 'Lights out',
-    note: 'Start in the light. Every alien you find lights up more colors.',
-    strip: 'each alien <b>lights up</b> more colors',
-    rules: ['Most of the board is <b>dark</b>, so you can\'t see those colors yet.',
-      'Every alien you find <b>lights up</b> the crystals around it. Any color the light touches <b>glows</b> all the way to its edge.',
+    note: 'Start in the light. Every alien you find lights up more of the board.',
+    strip: 'each alien <b>lights up</b> more',
+    rules: ['Part of the board is <b>dark</b>, so you can\'t see those colors yet.',
+      'Every alien you find <b>lights up</b> the crystals around it. A <b>white line</b> is where a color ends. Where it <b>spills into the dark</b>, it goes on.',
       'You can still X or open a dark crystal. You never have to guess.'],
     hide: ['btnEliminate'],
   },

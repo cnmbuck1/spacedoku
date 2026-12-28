@@ -18,10 +18,8 @@ const MARK_MS = 130;
 /** Lights out: how long a crystal takes to light up, and how much later each step further from the alien starts. */
 const LIGHT_MS = 420;
 const LIGHT_STEP_MS = 130;
-/** How dark the unlit crystals of a color are once light touches that color. */
-const GLOW_DARK = 0.62;
 /** Below this a crystal's color and its boundaries show. */
-const SHOWS = 0.8;
+const SHOWS = 0.5;
 /** The cyan glow on tiles a hint changed, and the longer pulse on a tile a hint points at. */
 export const HINT_MS = 1600;
 const POINT_MS = 3600;
@@ -81,24 +79,23 @@ export class BoardView {
   private boss = false;
 
   // ---- Lights out  ----
-  /** Each crystal that has left the dark: how dark it was, how dark it's going, and when the light gets there. */
-  private litAt = new Map<number, { from: number; to: number; at: number }>();
+  /** When the light gets to each lit crystal. */
+  private litAt = new Map<number, number>();
   /** Light spreads out from this tile (the alien just found). */
   lightFrom = -1;
-  /** How dark a tile is right now: 1 in the dark, GLOW_DARK for a glowing color, 0 lit, in between while light spreads. */
+  /** How dark a tile is right now: 1 in the dark, 0 lit, in between while light spreads. */
   private darkness(state: PuzzleState, cell: number, now: number): number {
     if (!state.lit) return 0;
     if (state.isDark(cell)) return 1;
-    const to = state.lit.has(cell) ? 0 : GLOW_DARK;
     let f = this.litAt.get(cell);
-    if (!f || f.to !== to) {
+    if (!f) {
       const d = this.lightFrom < 0 ? 0 : Math.hypot(rowOf(cell, this.n) - rowOf(this.lightFrom, this.n), colOf(cell, this.n) - colOf(this.lightFrom, this.n));
-      f = { from: f ? f.to : 1, to, at: now + (this.lightFrom < 0 ? 0 : 150 + d * LIGHT_STEP_MS) };
+      f = now + (this.lightFrom < 0 ? 0 : 150 + d * LIGHT_STEP_MS);
       this.litAt.set(cell, f);
     }
-    return f.from + (f.to - f.from) * ease((now - f.at) / LIGHT_MS);
+    return 1 - ease((now - f) / LIGHT_MS);
   }
-  private lighting(now: number) { for (const f of this.litAt.values()) if (now - f.at < LIGHT_MS) return true; return false; }
+  private lighting(now: number) { for (const at of this.litAt.values()) if (now - at < LIGHT_MS) return true; return false; }
   setBoss(on: boolean) { if (on !== this.boss) { this.boss = on; this.bg = null; } }
 
   /** Board size for the next layout. */
@@ -365,6 +362,22 @@ export class BoardView {
       if (cell === this.pendingCell) {
         g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = Math.max(1.5, p * 0.05);
         roundRect(g, x + p * 0.08, y + p * 0.08, p * 0.84, p * 0.84, p * 0.1); g.stroke();
+      }
+    }
+    // Lights out: where a lit color carries on into a dark crystal, a little of it spills over the edge.
+    if (state.lit) for (let cell = 0; cell < n * n; cell++) {
+      if (dark[cell] < SHOWS || colors[cell] === VOID) continue;
+      const x = gx + colOf(cell, n) * p, y = gy + rowOf(cell, n) * p;
+      for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+        const r = rowOf(cell, n) + dr, c = colOf(cell, n) + dc, from = r * n + c;
+        if (r < 0 || c < 0 || r >= n || c >= n || colors[from] !== colors[cell] || dark[from] >= SHOWS) continue;
+        const reach = p * 0.42, ex = x + p / 2 + (dc * p) / 2, ey = y + p / 2 + (dr * p) / 2;
+        const spill = g.createLinearGradient(ex, ey, ex - dc * reach, ey - dr * reach);
+        const hue = CRYSTALS[colors[cell]].base;
+        spill.addColorStop(0, rgba(hue, 0.95)); spill.addColorStop(0.35, rgba(hue, 0.5)); spill.addColorStop(1, rgba(hue, 0));
+        g.save(); g.globalAlpha = 1 - dark[from]; g.fillStyle = spill;
+        g.fillRect(dc > 0 ? x + p - reach : x + p * 0.06 * Math.abs(dr), dr > 0 ? y + p - reach : y + p * 0.06 * Math.abs(dc), dc ? reach : p * 0.88, dr ? reach : p * 0.88);
+        g.restore();
       }
     }
     // Region boundaries over the stones' edges: dark groove with a bright core.

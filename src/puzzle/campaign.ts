@@ -633,7 +633,8 @@ export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRe
     if (number < PLATEAU_FIRST) taken.add(out[out.length - 1].name);
   });
   // Challenge levels from 601: one square board per block. Every second one is Crosses first. The ones between (No wrong
-  // marks until 1.4.0) are Lights out where dark.json has a starting light, otherwise No crosses. Which levels are
+  // marks until 1.4.0) are Lights out where dark.json has a starting light, otherwise No crosses (Crosses first on
+  // 10×10). Which levels are
   // challenges must not change: players hold bonus stars on them.
   for (let first = FRONTIER_FIRST; first + BLOCK - 1 <= out.length; first += BLOCK) {
     const block = (first - FRONTIER_FIRST) / BLOCK;
@@ -642,6 +643,7 @@ export function buildCampaign(pack: readonly Level[], records: readonly PuzzleRe
     const level = out[first - 1 + pos];
     if (block % 2) level.challenge = 'crosses';
     else if (LAMPS.campaign[level.id]) { level.challenge = 'dark'; level.lamps = LAMPS.campaign[level.id]; }
+    else if (level.n > 9) level.challenge = 'crosses'; // No crosses is all memory, so 10×10 is too big for it
     else level.challenge = 'nocross';
   }
   return out;

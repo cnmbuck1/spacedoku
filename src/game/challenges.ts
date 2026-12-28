@@ -11,6 +11,9 @@ import type { HintCounts } from './wallet';
 export const CHALLENGE_HINT: HintCounts = { eliminate: 1, alien: 0 };
 export const PLANET_REVEAL: HintCounts = { eliminate: 0, alien: 1 };
 
+/** Crosses first levels that were No wrong marks before 1.4.0: an old star there wasn't for this challenge. */
+const SWITCHED_TO_CROSSES = new Set([804, 1246]);
+
 interface Storage { getItem(k: string): string | null; setItem(k: string, v: string): void }
 export const CHALLENGES_KEY = 'crystalien.challenges.v1';
 
@@ -39,7 +42,7 @@ export class ChallengeRewards {
 
   /** Winning this level's challenge would pay a Hint. */
   owed(level: number, twist: Challenge, hasStar: boolean): boolean {
-    return !this.levels.has(level) && !(twist === 'crosses' && hasStar);
+    return !this.levels.has(level) && !(twist === 'crosses' && hasStar && !SWITCHED_TO_CROSSES.has(level));
   }
 
   /** The planet's Reveal has been paid. */
