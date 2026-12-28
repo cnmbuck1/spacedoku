@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Collection, SHINY_CHANCE, SPECIES, VISITORS, shinyLook } from '../src/game/collection';
 import { LEVELS_PER_PLANET, PLANETS, calmTheme, PlanetLog, planetForLevel, planetRange } from '../src/game/planets';
 import { PuzzleState } from '../src/game/state';
-import { StarBook, parMs, starCount } from '../src/game/stars';
+import { StarBook, parMs, starCount, starSlots } from '../src/game/stars';
 import { WEEKEND_POOL, WeekendProgress, daysToWeekend, visitorFor, weekendLevel, weekendOf, weekendRecords } from '../src/game/weekend';
 import { canonicalKey, makeRecord, validateRecord } from '../src/puzzle/catalog';
 import { DEEP, EARLY, PLATEAU, SAMPLE, SHAPED, SUMMIT } from '../src/puzzle/campaign';
@@ -213,6 +213,20 @@ describe('replay stars', () => {
     const store = mem();
     new StarBook(store).record(12, 7, 2, { ms: 1000, misses: 0 });
     expect(starCount(new StarBook(store).get(12))).toBe(3);
+  });
+
+  it('keeps each star in its own place, with a fourth place on challenge levels', () => {
+    const store = mem();
+    const b = new StarBook(store);
+    const shown = (level: number, challenge = false) => starSlots(new StarBook(store).get(level), challenge).map((x) => (x.on ? '★' : '☆')).join('');
+    b.record(20, 9, 4, { ms: 1000, misses: 1 }); // a miss leaves its gap in the middle
+    expect(shown(20)).toBe('★☆★');
+    b.record(604, 9, 4, { ms: parMs(9, 4) * 2, misses: 3 }, true); // slow, with misses, but took the challenge
+    expect(shown(604, true)).toBe('★☆☆★');
+    b.record(605, 9, 4, { ms: 1000, misses: 0 }); // three stars played normally: the challenge place stays open
+    expect(shown(605, true)).toBe('★★★☆');
+    expect(shown(1)).toBe('☆☆☆');
+    expect(shown(606, true)).toBe('☆☆☆☆');
   });
 });
 

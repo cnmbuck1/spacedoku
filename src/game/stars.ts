@@ -19,6 +19,18 @@ export function parMs(n: number, grade: Grade): number {
 
 export const starCount = (s: LevelStars | undefined) => (s ? Number(s.clear) + Number(s.clean) + Number(s.fast) : 0);
 
+export type StarKey = 'clear' | 'clean' | 'fast' | 'challenge';
+const STAR_LABEL: Record<StarKey, string> = { clear: 'cleared', clean: 'no misses', fast: 'under par', challenge: 'challenge' };
+
+/**
+ * A level's star places, left to right, in the finish card's order (Chris, 2026-12-28). Each star keeps its own place,
+ * so a missed one leaves a gap instead of the others closing up. Challenge levels have a fourth place.
+ */
+export function starSlots(s: LevelStars | undefined, challenge = false): { key: StarKey; label: string; on: boolean }[] {
+  const keys: StarKey[] = challenge ? ['clear', 'clean', 'fast', 'challenge'] : ['clear', 'clean', 'fast'];
+  return keys.map((key) => ({ key, label: STAR_LABEL[key], on: !!s?.[key] }));
+}
+
 interface Storage { getItem(k: string): string | null; setItem(k: string, v: string): void }
 export const STARS_KEY = 'crystalien.stars.v1';
 
