@@ -667,6 +667,9 @@ button { font: inherit; color: inherit; }
 .map-level { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 5px 0 4px; border-radius: 10px; border: 1px solid var(--line); background: rgba(20,30,43,0.9); cursor: pointer; }
 .map-level b { font-size: 14px; font-variant-numeric: tabular-nums; }
 .map-level small { font-size: 10px; color: #FFD86B; letter-spacing: 0.05em; min-height: 12px; }
+.map-level small i { font-style: normal; }
+.map-level small i:not(.on) { opacity: 0.4; }
+.map-level small i.bonus { color: #FFB547; }
 .map-level.boss { border-color: rgba(255,181,71,0.6); }
 .map-level.here { border-color: var(--planet); box-shadow: 0 0 0 1px var(--planet), 0 0 10px color-mix(in srgb, var(--planet) 45%, transparent); }
 .map-level.locked { opacity: 0.35; cursor: default; }
@@ -720,7 +723,7 @@ button { font: inherit; color: inherit; }
 .planet-badge { position: absolute; top: 2px; right: 6px; width: 16px; height: 16px; border-radius: 50%; font-style: normal; font-size: 10px; line-height: 16px; text-align: center; background: #2FBF71; color: #06140C; font-weight: 800; box-shadow: 0 0 6px rgba(47,191,113,0.6); }
 .map-planet.gold .planet-badge { background: #FFD86B; color: #3A2A00; box-shadow: 0 0 8px rgba(255,216,107,0.8); }
 .map-level.challenge { position: relative; border-color: rgba(255,181,71,0.75); }
-.map-level.challenge::after { content: attr(data-mark); position: absolute; top: 1px; right: 4px; font-size: 9px; color: #FFB547; }
+.map-level.challenge.locked::after { content: attr(data-mark); position: absolute; top: 1px; right: 4px; font-size: 9px; color: #FFB547; }
 .finish-stars .star.bonus.on i { color: #FFB547; text-shadow: 0 0 10px rgba(255,181,71,0.7); }
 .finish-stars .star.bonus.kept i { color: rgba(255,181,71,0.35); }
 .finish-stars .star.new:nth-child(4) i { animation-delay: 420ms; }

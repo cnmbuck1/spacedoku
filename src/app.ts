@@ -26,7 +26,7 @@ import { drawCrystal } from './render/crystal';
 import { setAnalyticsLevel } from './platform/analytics';
 import { COLLECTION_KEY, Collection, SHINY_CHANCE, SPECIES, VISITORS, shinyLook, speciesForLevel, nextUnlock, unlockedBy, unlockedCount } from './game/collection';
 import { LEVELS_PER_PLANET, PLANETS, calmTheme, PLANETS_KEY, PlanetLog, planetForLevel, planetRange } from './game/planets';
-import { STARS_KEY, StarBook, parMs, starCount } from './game/stars';
+import { STARS_KEY, StarBook, parMs, starSlots } from './game/stars';
 import type { StarResult } from './game/stars';
 import { WEEKEND_KEY, WEEKEND_SLOTS, WeekendProgress, daysToWeekend, visitorFor, weekendLevel, weekendOf, type WeekendLevel } from './game/weekend';
 import { GOALS_KEY, Goals, weekStart, type GoalReward, type GoalView } from './game/goals';
@@ -1906,7 +1906,7 @@ export class App {
       return el;
     }));
     const said = (on: boolean, best: boolean) => (on ? 'earned' : best ? 'not this time, earned earlier' : 'not yet');
-    row.setAttribute('aria-label', `${starCount(s)} of 3 stars: ${items.map(([on, best, , l]) => `${l} ${said(on, best)}`).join(', ')}`);
+    row.setAttribute('aria-label', `${items.filter(([, best]) => best).length} of ${items.length} stars: ${items.map(([on, best, , l]) => `${l} ${said(on, best)}`).join(', ')}`);
   }
 
   private finishWeekend(ms: number) {
@@ -2041,22 +2041,29 @@ export class App {
     const front = LEVELS[this.frontier()].number;
     $('mapLevels').replaceChildren(...LEVELS.slice(first - 1, last).map((l) => {
       const st = this.stars.get(l.number);
+      const slots = starSlots(st, !!l.challenge);
       const open = l.number <= front || this.tester;
       const b = document.createElement('button');
       const sh = shapeOf(l.colors);
       b.className = `map-level${l.boss ? ' boss' : ''}${sh !== 'square' ? ' shaped' : ''}${l.challenge ? ' challenge' : ''}${l.number === front ? ' here' : ''}${open ? '' : ' locked'}`;
       if (sh !== 'square') b.dataset.mark = SHAPE_NAMES[sh].mark;
-      else if (l.challenge) b.dataset.mark = st?.challenge ? '✦' : '✧';
+      else if (l.challenge && !open) b.dataset.mark = '✧'; // no stars on a locked tile yet, so mark the challenge
       b.innerHTML = '<b></b><small></small>';
       b.querySelector('b')!.textContent = String(l.number);
-      b.querySelector('small')!.textContent = open ? '★'.repeat(starCount(st)) + '☆'.repeat(3 - starCount(st)) : '';
-      b.setAttribute('aria-label', `Level ${l.number}, ${l.name}${l.boss ? ', boss' : ''}${l.challenge ? ', challenge level' : ''}. ${open ? `${starCount(st)} of 3 stars${st?.challenge ? ' and the challenge star' : ''}` : 'Locked'}`);
+      b.querySelector('small')!.replaceChildren(...(open ? slots : []).map(({ key, on }) => {
+        const i = document.createElement('i');
+        i.className = `${on ? 'on' : ''}${key === 'challenge' ? ' bonus' : ''}`;
+        i.textContent = on ? '★' : '☆';
+        return i;
+      }));
+      const got = slots.filter((x) => x.on).map((x) => x.label);
+      b.setAttribute('aria-label', `Level ${l.number}, ${l.name}${l.boss ? ', boss' : ''}${l.challenge ? ', challenge level' : ''}. ${open ? `${got.length} of ${slots.length} stars${got.length ? `: ${got.join(', ')}` : ''}` : 'Locked'}`);
       if (open) b.addEventListener('click', () => this.guardStreak('leave', () => this.playFromMap(l.number - 1))); else b.disabled = true;
       return b;
     }));
     $('mapNote').textContent = this.tester
       ? 'Test build: every level is open. Playing ahead of your level is a replay and keeps your save.'
-      : `Tap a level to replay it. Stars: clear it, clear it with no misses, clear it under par time.`;
+      : `Tap a level to replay it. Stars, left to right: cleared, no misses, under par time${challenges ? ', challenge' : ''}.`;
     logEvent({ type: 'map-open', planet: p });
     this.openSheet('mapSheet');
     // The planet strip scrolls to the planet on show.
