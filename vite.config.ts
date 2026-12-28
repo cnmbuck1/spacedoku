@@ -5,8 +5,8 @@ export default defineConfig(({ mode }) => ({
   base: './',
   build: {
     target: 'es2022',
-    outDir: mode === 'preview' ? 'preview' : 'dist',
-    rollupOptions: mode === 'preview' ? { output: { inlineDynamicImports: true } } : undefined,
+    outDir: mode === 'preview' ? 'preview' : mode === 'lab' ? 'preview-lab' : 'dist',
+    rollupOptions: mode === 'preview' || mode === 'lab' ? { output: { inlineDynamicImports: true } } : undefined,
   },
   server: { host: true },
   test: { globals: false, include: ['tests/**/*.test.ts', 'tools/**/*.spec.ts'] },

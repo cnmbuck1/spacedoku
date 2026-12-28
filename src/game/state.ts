@@ -3,8 +3,11 @@
 
 import { VOID, colOf, colorsOf, rowOf } from '../puzzle/rules';
 import type { Level } from '../puzzle/boards';
+import type { LabTwist, TwistSetup } from '../lab/samples';
+import { litBy, litFrom } from '../lab/dark';
 
-export type RevealResult = 'found' | 'empty' | 'ignored';
+/** 'later' (In order sample): another color is up next, so the tile stays shut and nothing is spent. */
+export type RevealResult = 'found' | 'empty' | 'ignored' | 'later';
 
 /** A row, column or color group. `index` is the row, the column or the color index. */
 export interface Group { type: 'row' | 'col' | 'color'; index: number }
@@ -53,18 +56,37 @@ export class PuzzleState {
   /** X's refused because an alien was under them (clean and crosses twists). Each one is a miss. */
   readonly wrongMarks = new Set<number>();
 
-  constructor(readonly board: Level, private now: () => number = () => performance.now(), readonly twist: Twist = 'none') {
+  constructor(readonly board: Level, private now: () => number = () => performance.now(), readonly twist: Twist | LabTwist = 'none', private setup: TwistSetup = {}) {
+    this.lit = twist === 'dark' ? litFrom(setup.lamps ?? [], board.n) : null;
     this.n = board.n;
     this.marks = new Array<boolean>(board.n * board.n).fill(false);
     this.solution = new Set(board.creatures);
     this.startedAt = now();
   }
 
+  // ---- challenge samples (src/lab) ----
+
+  /** Lights out: the crystals whose color shows. Null when the whole board is lit. */
+  readonly lit: Set<number> | null;
+  isDark(cell: number) { return !!this.lit && !this.lit.has(cell); }
+  private light(cell: number) {
+    if (!this.lit) return;
+    for (const c of this.complete ? this.board.colors.keys() : litBy(cell, this.n)) this.lit.add(c);
+  }
+  /** In order: the color to find next, or -1. */
+  get nextColor(): number {
+    const have = this.foundColors;
+    return this.setup.order?.find((c) => !have.has(c)) ?? -1;
+  }
+  /** A single tap can cost a miss on these twists, or never does anything (No crosses): slow double-taps count. */
+  get slowTaps() { return this.twist === 'clean' || this.twist === 'crosses' || this.twist === 'nocross'; }
+  private get refusesMarks() { return this.twist === 'clean' || this.twist === 'crosses'; }
+
   get foundCount() { return this.found.size; }
   get missCount() { return this.misses.size + this.wrongMarks.size; }
   get complete() { return this.found.size === this.n; }
   /** Misses this attempt allows: MAX_MISSES, plus one for each continue the player bought with a video. */
-  get maxMisses() { return MAX_MISSES + this.continues; }
+  get maxMisses() { return (this.twist === 'onelife' ? 1 : MAX_MISSES) + this.continues; }
   get failed() { return this.missCount >= this.maxMisses; }
   /** The attempt is over (all found or out of misses): the board no longer takes input. */
   get over() { return this.complete || this.failed; }
@@ -72,7 +94,7 @@ export class PuzzleState {
 
   isRevealed(cell: number) { return this.found.has(cell) || this.misses.has(cell); }
   /** A tile marking can change: not opened by a reveal, and the attempt is still running. */
-  isMarkable(cell: number) { return cell >= 0 && !this.guarded.has(cell) && this.board.colors[cell] !== VOID && !this.isRevealed(cell) && !this.over; }
+  isMarkable(cell: number) { return cell >= 0 && this.twist !== 'nocross' && !this.guarded.has(cell) && this.board.colors[cell] !== VOID && !this.isRevealed(cell) && !this.over; }
   /** A cell outside a shaped board (cross or ring). */
   isVoid(cell: number) { return this.board.colors[cell] === VOID; }
 
@@ -104,7 +126,7 @@ export class PuzzleState {
    * tile stays unmarked. Returns true when refused. Callers check `lastRefused` to play the feedback.
    */
   refuseMark(cell: number): boolean {
-    if (this.twist === 'none' || !this.solution.has(cell)) return false;
+    if (!this.refusesMarks || !this.solution.has(cell)) return false;
     if (!this.wrongMarks.has(cell)) {
       this.wrongMarks.add(cell);
       const t = this.now();
@@ -197,6 +219,8 @@ export class PuzzleState {
       if (!fc.has(i) && !Array.from({ length: n }, (_, k) => k * n + i).some(open)) out.push({ type: 'col', index: i });
     }
     for (const k of colorsOf(colors)) {
+      // Lights out: a color still partly dark isn't ruled out as far as the player can see.
+      if (this.lit && colors.some((col, cell) => col === k && this.isDark(cell))) continue;
       if (!fk.has(k) && !colors.some((col, cell) => col === k && open(cell))) out.push({ type: 'color', index: k });
     }
     return out;
@@ -210,12 +234,15 @@ export class PuzzleState {
    */
   reveal(cell: number, gap = 0): RevealResult {
     if (cell < 0 || this.isVoid(cell) || this.marks[cell] || this.isRevealed(cell) || this.over) return 'ignored';
+    if (this.nextColor >= 0 && this.board.colors[cell] !== this.nextColor) return 'later';
     if (this.solution.has(cell)) {
       this.found.add(cell);
+      this.light(cell);
       if (this.complete) this.finishedAt = this.now();
       return 'found';
     }
     this.misses.add(cell);
+    this.lit?.add(cell);
     const t = this.now();
     this.missLog.push({ board: this.board.id, cell, at: Math.round(t - this.startedAt), gap: Math.round(gap), found: this.found.size });
     if (this.failed) this.finishedAt = t;
@@ -256,6 +283,7 @@ export class PuzzleState {
     if (!this.solution.has(cell) || this.found.has(cell) || this.over) return false;
     this.marks[cell] = false;
     this.found.add(cell);
+    this.light(cell);
     this.hintsUsed++;
     if (this.complete) this.finishedAt = this.now();
     return true;

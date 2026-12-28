@@ -70,6 +70,20 @@ export class Swatches {
     window.setTimeout(() => b.classList.remove('flash'), 1400);
   }
 
+  /** In order (challenge sample): the color to find next gets a gold ring. */
+  setNext(color: number) { this.buttons.forEach((b, i) => b.classList.toggle('next', this.colors[i] === color)); }
+
+  /** Draws one color's stone on a small canvas. */
+  paintGem(c: HTMLCanvasElement, color: number, size = 26) {
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    c.width = size * dpr; c.height = size * dpr;
+    const g = c.getContext('2d')!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const im = gemsReady() ? gemImage(color) : undefined;
+    if (im) drawGem(g, im, 0, 0, size, gemRect(size));
+    else drawCrystal(g, color, size * 0.05, size * 0.05, size * 0.9, false);
+  }
+
   update(found: Set<number>, selected: number) {
     this.buttons.forEach((b, i) => {
       const color = this.colors[i];

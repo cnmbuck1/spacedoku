@@ -15,6 +15,9 @@ export const FOUND_MS = 1450;
 const IDLE_MS = 700;
 export const MISS_MS = 650;
 const MARK_MS = 130;
+/** Lights out: how long a crystal takes to light up, and how much later each step further from the alien starts. */
+const LIGHT_MS = 420;
+const LIGHT_STEP_MS = 130;
 /** The cyan glow on tiles a hint changed, and the longer pulse on a tile a hint points at. */
 export const HINT_MS = 1600;
 const POINT_MS = 3600;
@@ -72,6 +75,25 @@ export class BoardView {
 
   /** A boss level: the frame's corner strips turn amber. */
   private boss = false;
+
+  // ---- Lights out (challenge sample) ----
+  /** When each lit crystal started to light up. */
+  private litAt = new Map<number, number>();
+  /** Light spreads out from this tile (the alien just found). */
+  lightFrom = -1;
+  /** How dark a tile is right now: 1 in the dark, 0 lit, in between while the light reaches it. */
+  private darkness(state: PuzzleState, cell: number, now: number): number {
+    if (!state.lit) return 0;
+    if (!state.lit.has(cell)) return 1;
+    let at = this.litAt.get(cell);
+    if (at === undefined) {
+      const d = this.lightFrom < 0 ? 0 : Math.hypot(rowOf(cell, this.n) - rowOf(this.lightFrom, this.n), colOf(cell, this.n) - colOf(this.lightFrom, this.n));
+      at = now + (this.lightFrom < 0 ? 0 : 150 + d * LIGHT_STEP_MS);
+      this.litAt.set(cell, at);
+    }
+    return 1 - ease((now - at) / LIGHT_MS);
+  }
+  private lighting(now: number) { for (const at of this.litAt.values()) if (now - at < LIGHT_MS) return true; return false; }
   setBoss(on: boolean) { if (on !== this.boss) { this.boss = on; this.bg = null; } }
 
   /** Board size for the next layout. */
@@ -130,6 +152,7 @@ export class BoardView {
   private voids = new Set<number>();
   private edgeKey: readonly number[] | null = null;
   private edges = new Path2D();
+  private edgeShown = 0;
 
   /** Boundary segments of a set of cells (where a cell in the set meets one outside it or the board edge). */
   private outline(inSet0: (cell: number) => boolean, inset = 0, withVoid = false): Path2D {
@@ -151,16 +174,17 @@ export class BoardView {
   }
 
   /** Region boundaries along the compartment lips, drawn over the gems' edges so they read at a glance. */
-  private regionEdges(colors: readonly number[]) {
-    if (this.edgeKey === colors) return this.edges;
+  private regionEdges(colors: readonly number[], shows: (cell: number) => boolean, shown: number) {
+    if (this.edgeKey === colors && this.edgeShown === shown) return this.edges;
     const { x: gx, y: gy, pitch: p, n } = this.geom;
     const e = new Path2D();
     for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) {
       const k = r * n + col;
-      if (col < n - 1 && colors[k] !== colors[k + 1] && colors[k] !== VOID && colors[k + 1] !== VOID) { e.moveTo(gx + (col + 1) * p, gy + r * p); e.lineTo(gx + (col + 1) * p, gy + (r + 1) * p); }
-      if (r < n - 1 && colors[k] !== colors[k + n] && colors[k] !== VOID && colors[k + n] !== VOID) { e.moveTo(gx + col * p, gy + (r + 1) * p); e.lineTo(gx + (col + 1) * p, gy + (r + 1) * p); }
+      // Lights out: a boundary shows once either side of it is lit.
+      if (col < n - 1 && (shows(k) || shows(k + 1)) && colors[k] !== colors[k + 1] && colors[k] !== VOID && colors[k + 1] !== VOID) { e.moveTo(gx + (col + 1) * p, gy + r * p); e.lineTo(gx + (col + 1) * p, gy + (r + 1) * p); }
+      if (r < n - 1 && (shows(k) || shows(k + n)) && colors[k] !== colors[k + n] && colors[k] !== VOID && colors[k + n] !== VOID) { e.moveTo(gx + col * p, gy + (r + 1) * p); e.lineTo(gx + (col + 1) * p, gy + (r + 1) * p); }
     }
-    this.edges = e; this.edgeKey = colors;
+    this.edges = e; this.edgeKey = colors; this.edgeShown = shown;
     return e;
   }
 
@@ -173,7 +197,7 @@ export class BoardView {
   /** Drops any hint glow on a tile (it was just revealed). */
   clearGlow(cell: number) { this.fx = this.fx.filter((f) => !(f.cell === cell && (f.kind === 'hint' || f.kind === 'point'))); }
   playFinish(now = performance.now()) { this.finishStart = now; }
-  resetFx() { this.shiny.clear(); this.targets = new Set(); this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; this.focus = []; this.clearGuide(); }
+  resetFx() { this.litAt.clear(); this.lightFrom = -1; this.shiny.clear(); this.targets = new Set(); this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; this.focus = []; this.clearGuide(); }
 
   /** The species of alien hiding on this board (the collection), or undefined for Blip. */
   species: AlienLook | undefined;
@@ -240,7 +264,7 @@ export class BoardView {
 
   /** True while something is moving (the caller keeps drawing frames). */
   busy(now: number) {
-    return this.fx.length > 0 || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || ((this.reason.length > 0 || this.reasonWhere.length > 0) && now - this.reasonStart < 4000) || this.targets.size > 0 || this.guidePulse >= 0 || this.guideCells.length > 0 || this.guideSpokes >= 0 || (this.ghost !== null && now - this.ghost.start < GHOST_MS) || (this.focus.length > 0 && now - this.focusStart < 1700);
+    return this.fx.length > 0 || this.lighting(now) || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || ((this.reason.length > 0 || this.reasonWhere.length > 0) && now - this.reasonStart < 4000) || this.targets.size > 0 || this.guidePulse >= 0 || this.guideCells.length > 0 || this.guideSpokes >= 0 || (this.ghost !== null && now - this.ghost.start < GHOST_MS) || (this.focus.length > 0 && now - this.focusStart < 1700);
   }
 
   draw(state: PuzzleState, now: number) {
@@ -263,6 +287,7 @@ export class BoardView {
     const finishT = this.finishStart >= 0 ? now - this.finishStart : -1;
     const late: (() => void)[] = [];
     const sel = this.selected;
+    const dark = colors.map((_, cell) => this.darkness(state, cell, now));
 
     for (let cell = 0; cell < n * n; cell++) {
       if (colors[cell] === VOID) continue;
@@ -276,8 +301,20 @@ export class BoardView {
         x += Math.sin(t * Math.PI * 6) * (1 - t) * p * 0.07;
       }
       const im = useGems ? gemImage(colors[cell]) : undefined;
-      if (im) drawGem(g, im, x, y, p, rect);
-      else drawCrystal(g, colors[cell], x + p * 0.05, y + p * 0.05, p * 0.9, false);
+      if (dark[cell] < 1) {
+        if (im) drawGem(g, im, x, y, p, rect);
+        else drawCrystal(g, colors[cell], x + p * 0.05, y + p * 0.05, p * 0.9, false);
+      }
+      if (dark[cell] > 0) {
+        // The same unlit stone on every dark tile, so nothing about its color leaks through.
+        g.save(); g.globalAlpha = dark[cell];
+        const stone = g.createLinearGradient(x, y, x + p, y + p);
+        stone.addColorStop(0, '#222B3A'); stone.addColorStop(0.5, '#141B27'); stone.addColorStop(1, '#0B1019');
+        g.fillStyle = stone;
+        roundRect(g, x + p * 0.05, y + p * 0.05, p * 0.9, p * 0.9, p * 0.1); g.fill();
+        g.strokeStyle = 'rgba(150,175,215,0.2)'; g.lineWidth = 1; g.stroke();
+        g.restore();
+      }
 
       // Finish: a wave of light crosses the crystals from the top left.
       if (finishT >= 0 && im && state.complete) {
@@ -286,7 +323,7 @@ export class BoardView {
         brightenGem(g, im, x, y, rect, 0.7 * k);
       }
       // A selected swatch: the other colors step back a little, but stay readable for tracing rows and columns.
-      if (sel >= 0 && colors[cell] !== sel) {
+      if (sel >= 0 && colors[cell] !== sel && dark[cell] < 1) {
         g.fillStyle = 'rgba(4,6,10,0.28)';
         roundRect(g, x + p * 0.04, y + p * 0.04, p * 0.92, p * 0.92, p * 0.1); g.fill();
       }
@@ -326,7 +363,7 @@ export class BoardView {
       }
     }
     // Region boundaries over the stones' edges: dark groove with a bright core.
-    const edges = this.regionEdges(colors);
+    const edges = this.regionEdges(colors, (k) => dark[k] < 0.5, dark.filter((d) => d < 0.5).length);
     g.save();
     g.lineCap = 'round';
     g.strokeStyle = 'rgba(2,4,8,0.9)'; g.lineWidth = Math.max(3.5, p * 0.11); g.stroke(edges);
@@ -459,7 +496,7 @@ export class BoardView {
       g.save();
       g.lineJoin = 'round';
       for (let cell = 0; cell < n * n; cell++) {
-        if (colors[cell] !== sel) continue;
+        if (colors[cell] !== sel || dark[cell] > 0.5) continue;
         const x = gx + colOf(cell, n) * p, y = gy + rowOf(cell, n) * p;
         g.shadowColor = rgba(HILITE, 0.8); g.shadowBlur = p * 0.18;
         g.strokeStyle = HILITE; g.lineWidth = Math.max(2.2, p * 0.07);

@@ -9,7 +9,7 @@ import { lessonStep } from './game/lesson';
 import { AFTER_FOUND_MS, FREE_NUDGE_MS, GREEN_ALIEN, GREEN_PAUSE_MS, GUIDE_KEY, GUIDE_LEVEL_ID, GUIDE_TEXT, RED_ALIEN, SHOW_ME_TEXT, STEP_PAUSE_MS, TAP_TWICE, colCells, guideStage, rowCells, stageTodo, type GuideStage } from './game/guide';
 import { ADS_ENABLED, HINTS_PER_AD, HintWallet, StubRewardedAds, type AdPlacement, type InterstitialAds, type RewardedAds } from './game/wallet';
 import { Streak, isMilestone } from './game/streak';
-import { PuzzleState, type Group } from './game/state';
+import { PuzzleState, type Group, type RevealResult } from './game/state';
 import { haptic, setHapticsEnabled } from './platform/haptics';
 import { PlanetSky } from './render/planetSky';
 import { setMusicEnabled, setMusicTheme, setSoundEnabled, sfx, unlockAudio } from './platform/audio';
@@ -34,7 +34,8 @@ import { visit } from './game/retention';
 import { planReminders } from './game/reminders';
 import { notifyPermission, onReminderTap, requestNotify, setReminders } from './platform/notify';
 import { CAMPAIGN as LEVELS, EXPANSE_FIRST, type CampaignLevel } from './puzzle/campaign';
-import { DAILY_EPOCH, TWIST_NAMES, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
+import { DAILY_EPOCH, TWIST_NAMES, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel, type Twist } from './puzzle/daily';
+import { LAB, SLOTS, labLevel, type LabLevel, type LabTwist } from './lab/samples';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
 import { formatTime, shareResult } from './game/dailyShare';
 import { shareText } from './platform/share';
@@ -182,7 +183,12 @@ export class App {
   /** The weekend set board being played, or null. */
   private wkndLvl: WeekendLevel | null = null;
   /** A Daily or weekend board: off the campaign (this.index stays on the campaign level meanwhile). */
-  private get onEvent() { return !!(this.dailyLvl || this.wkndLvl); }
+  private get onEvent() { return !!(this.dailyLvl || this.wkndLvl || this.labLvl); }
+  /** Challenge samples (the lab build only): the sample being played, and the menu that stands in for the main menu. */
+  private labLvl: LabLevel | null = null;
+  private labMenu: (() => void) | null = null;
+  /** Called when a sample is cleared. */
+  labCleared: (twist: LabTwist, slot: number) => void = () => {};
   /** Replaying a level already cleared (from the planet map): progress stays where it was. */
   private replaying = false;
   /** The player chose "Play it normally" on this challenge level (until they move to another level). */
@@ -205,7 +211,7 @@ export class App {
   private nextAction: (() => void) | null = null;
 
   /** The board on screen: the Daily, a weekend board, or the campaign level. */
-  get level(): CampaignLevel | DailyLevel | WeekendLevel { return this.dailyLvl ?? this.wkndLvl ?? LEVELS[this.index]; }
+  get level(): CampaignLevel | DailyLevel | WeekendLevel | LabLevel { return this.labLvl ?? this.dailyLvl ?? this.wkndLvl ?? LEVELS[this.index]; }
   /** Idle nudge toward Hint: timer, and whether the player has moved this attempt. */
   private idleNudgeTimer = 0;
   private nudgedThisAttempt = false;
@@ -254,6 +260,11 @@ export class App {
         haptic('select'); sfx('select');
         this.showTip(TAP_TWICE.kicker, TAP_TWICE.text);
         this.wake();
+      },
+      marksOff: () => {
+        if (this.toldMarksOff) return;
+        this.toldMarksOff = true;
+        this.toast('X marks are off. Double-tap to reveal.');
       },
       pending: (cell) => { this.view.pendingCell = cell; this.wake(); },
       schedule: (fn, ms) => window.setTimeout(fn, ms),
@@ -306,6 +317,7 @@ export class App {
       if (!fromDaily) this.betweenLevels();
     });
     $('btnFinishMenu').addEventListener('click', () => {
+      if (this.labMenu) { this.openHome(); return; }
       logEvent({ type: 'menu', from: 'finish', board: this.state.board.id, afterMs: Math.round(performance.now() - this.finishShownAt) });
       // The menu's Play button starts the next level: after the Daily, the campaign level the player was on.
       if (this.replaying || this.wkndLvl) this.load(this.frontier());
@@ -484,8 +496,9 @@ export class App {
     $('twistSheet').hidden = true; this.twistOpenedAt = 0;
     // Challenge levels (601+) play their twist unless the player chose to play the board normally.
     const challenge = this.onEvent ? undefined : LEVELS[this.index].challenge;
-    const twist = this.dailyLvl?.daily.twist ?? this.wkndLvl?.weekend.twist ?? (challenge && !this.challengeOff ? challenge : 'none');
-    this.state = new PuzzleState(b, undefined, twist);
+    const twist = this.labLvl?.lab.twist ?? this.dailyLvl?.daily.twist ?? this.wkndLvl?.weekend.twist ?? (challenge && !this.challengeOff ? challenge : 'none');
+    this.state = new PuzzleState(b, undefined, twist, this.labLvl?.lab.setup);
+    this.toldMarksOff = false;
     // A board started under the open menu (map, Daily, weekend) starts its clock when the menu closes.
     if (!$('home').hidden) this.homeOpenedAt = performance.now();
     this.undos = 0;
@@ -519,27 +532,29 @@ export class App {
     $('controls').hidden = false;
     const daily = this.dailyLvl?.daily;
     const wk = this.wkndLvl?.weekend;
-    $('boardName').textContent = daily ? `${b.name} · ${shortDate(daily.day)}` : wk ? `Weekend · ${b.name}` : `${b.number} · ${b.name}`;
+    const lab = this.labLvl?.lab;
+    $('boardName').textContent = lab ? b.name : daily ? `${b.name} · ${shortDate(daily.day)}` : wk ? `Weekend · ${b.name}` : `${b.number} · ${b.name}`;
     $('boardSize').textContent = `${b.n}×${b.n}`;
     const tag = $('boardTag');
     const shape = shapeOf(b.colors);
     const shapeName = shape === 'square' ? null : SHAPE_NAMES[shape];
     const chTag = !!challenge && twist !== 'none';
-    tag.hidden = !b.boss && !daily && !wk && !this.replaying && !shapeName && !chTag;
+    tag.hidden = !b.boss && !lab && !daily && !wk && !this.replaying && !shapeName && !chTag;
     const expert = b.grade >= 5;
     const shapeTag = shapeName ? `${shapeName.mark} ${shapeName.name.toUpperCase()}` : '';
-    tag.textContent = daily ? `DAILY · ${daily.label.toUpperCase()}` : wk ? `WEEKEND ${wk.slot + 1}/3` : b.boss ? (expert ? 'BOSS · EXPERT' : 'BOSS · HARDER')
+    tag.textContent = lab ? `SAMPLE ${lab.slot + 1}/${SLOTS}` : daily ? `DAILY · ${daily.label.toUpperCase()}` : wk ? `WEEKEND ${wk.slot + 1}/3` : b.boss ? (expert ? 'BOSS · EXPERT' : 'BOSS · HARDER')
       : this.replaying ? (shapeTag ? `REPLAY · ${shapeTag}` : 'REPLAY') : chTag ? 'CHALLENGE · BONUS ★' : shapeTag;
     tag.classList.toggle('shape', !!shapeName && !b.boss && !daily && !wk);
     document.querySelector('#bossIntro .boss-intro-text')!.textContent = expert
       ? 'Expert board: the toughest kind. Follow the chains.'
       : 'A little harder than the rest of this set.';
-    tag.classList.toggle('daily', !!daily || !!wk || (chTag && !b.boss && !this.replaying));
+    tag.classList.toggle('daily', !!lab || !!daily || !!wk || (chTag && !b.boss && !this.replaying));
     tag.classList.toggle('replay', this.replaying && !b.boss);
     // Twist boards: the how-to line becomes an amber challenge strip for the whole attempt (Chris, 2026-12-16).
     const howto = $('howto');
     howto.classList.toggle('twist', twist !== 'none');
-    howto.innerHTML = twist === 'crosses'
+    delete howto.dataset.next;
+    howto.innerHTML = lab ? `<span class="twist-flag">${LAB[lab.twist].name}</span><span>${LAB[lab.twist].strip}</span>` : twist === 'crosses'
       ? '<span class="twist-flag">Crosses first</span><span><b>X</b> only empty crystals</span>'
       : twist === 'clean'
         ? '<span class="twist-flag">No wrong marks</span><span>an <b>X</b> on an alien costs a miss</span>'
@@ -584,11 +599,17 @@ export class App {
     }
   }
 
-  private onReveal(cell: number, result: 'found' | 'empty' | 'ignored') {
+  private onReveal(cell: number, result: RevealResult) {
     const st = this.state;
+    if (result === 'later') {
+      this.toast(`Find ${COLORS[st.nextColor].name} first`);
+      haptic('invalid'); sfx('select');
+      return;
+    }
     if (result !== 'ignored') { this.hideTip(); this.movedThisAttempt = true; }
     if (result === 'found') {
       this.tl += 'f';
+      this.view.lightFrom = cell;
       this.view.clearGlow(cell);
       this.view.play('found', cell);
       this.view.play('point', cell);
@@ -608,7 +629,7 @@ export class App {
       logEvent({ type: 'miss', board: st.board.id, cell, at: m.at, gap: m.gap, found: m.found, misses: st.missCount });
       if (st.failed) {
         logEvent({ type: 'fail', board: st.board.id, ms: m.at, found: st.foundCount });
-        if (this.dailyLvl) this.daily.addTry(this.dailyLvl.daily.day); else if (!this.wkndLvl) this.streak.lose();
+        if (this.dailyLvl) this.daily.addTry(this.dailyLvl.daily.day); else if (!this.onEvent) this.streak.lose();
         // Let the final miss flash and settle into its red X before the Retry card covers the lower board.
         this.endTimer = window.setTimeout(() => this.fail(), MISS_MS + 450);
       }
@@ -645,6 +666,7 @@ export class App {
       this.view.clearGuide();
       logEvent({ type: 'guide-done', ms, misses: st.missCount });
     }
+    if (this.labLvl) { this.finishLab(ms); return; }
     if (this.dailyLvl) { this.finishDaily(ms); return; }
     if (this.wkndLvl) { this.finishWeekend(ms); return; }
     $('finishGift').hidden = true; $('finishDailyNote').hidden = true; $('btnShare').hidden = true;
@@ -839,6 +861,7 @@ export class App {
     $('btnShowMe').hidden = !this.guideOn;
     $('btnEliminate').hidden = this.guideOn;
     $('btnAlien').hidden = this.guideOn;
+    if (this.labLvl) this.syncLab();
     $('guideOpen').hidden = this.guideOn || this.onEvent || st.board.id !== GUIDE_LEVEL_ID || st.complete;
     if (this.guideOn) this.syncGuide();
     else this.syncLesson();
@@ -970,13 +993,14 @@ export class App {
     if (cell === null || !st.hintReveal(cell)) { this.wallet.refund('alien'); return; }
     this.tl += 'r';
     this.view.clearGlow(cell);
+    this.view.lightFrom = cell;
     this.view.play('found', cell);
     this.view.play('point', cell);
     this.swatches.flash(st.board.colors[cell]);
     haptic('record'); sfx('found', st.foundCount);
     logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
     this.alienFound(cell);
-    this.showTip('Reveal', 'Found one! Tap Hint to clear around it.');
+    this.showTip('Reveal', this.labLvl ? 'Found one!' : 'Found one! Tap Hint to clear around it.');
     if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
   }
 
@@ -997,6 +1021,8 @@ export class App {
 
   /** A short cheer when the player's own X's needed real logic. Never for cleanup or lucky guesses. */
   private affirm(cells: number[]) {
+    // Lights out: praise would confirm things the player can't see yet.
+    if (this.state.lit) return;
     const skill = trickyMarks(this.state, cells);
     const text = this.praise.pick(skill, performance.now());
     if (!text || !skill) return;
@@ -1059,7 +1085,7 @@ export class App {
     this.float(cell, st.failed ? 'Alien here · out of misses' : 'Alien here!', 'miss');
     // The first refused X of an attempt says why, so it never reads as a bug.
     if (!st.failed && st.wrongMarks.size === 1) {
-      this.showTip(TWIST_NAMES[st.twist], st.twist === 'crosses'
+      this.showTip(TWIST_NAMES[st.twist as Twist], st.twist === 'crosses'
         ? 'That crystal hides an alien, so it can\'t take an X. Cross out the empty crystals around it; the aliens pop out at the end. Sure of one? Double-tap it.'
         : 'That crystal hides an alien, so it can\'t take an X. In this challenge a wrong X costs a miss.');
     }
@@ -1068,7 +1094,7 @@ export class App {
     logEvent({ type: 'wrong-mark', board: st.board.id, cell, misses: st.missCount, twist: st.twist });
     if (st.failed) {
       logEvent({ type: 'fail', board: st.board.id, ms: Math.round(performance.now() - st.startedAt), found: st.foundCount });
-      if (this.dailyLvl) this.daily.addTry(this.dailyLvl.daily.day); else if (!this.wkndLvl) this.streak.lose();
+      if (this.dailyLvl) this.daily.addTry(this.dailyLvl.daily.day); else if (!this.onEvent) this.streak.lose();
       this.endTimer = window.setTimeout(() => this.fail(), MISS_MS + 450);
     }
     this.syncHud(); this.wake();
@@ -1567,6 +1593,7 @@ export class App {
    * never before the first move of an attempt, while a hint card, sheet or end card is up, or in the background.
    */
   private nudge() {
+    if (this.labLvl) return;
     if (this.guideOn) return; // the guide offers its own free nudge instead
     const st = this.state;
     const blocked = st.over || !this.movedThisAttempt || this.nudgedThisAttempt || document.hidden || !$('tipCard').hidden
@@ -1952,6 +1979,57 @@ export class App {
     }, RESULTS_DELAY_MS);
   }
 
+  // ---- challenge samples (the lab build only) ----
+
+  /** The samples menu takes the main menu's place; every sample starts with free Hints and Reveals. */
+  enterLab(menu: () => void) {
+    this.labMenu = menu;
+    $('home').hidden = true;
+    this.hero.stop();
+    menu();
+  }
+
+  playLab(twist: LabTwist, slot: number) {
+    this.wallet.grant({ eliminate: Math.max(0, 3 - this.wallet.count('eliminate')), alien: Math.max(0, 3 - this.wallet.count('alien')) });
+    this.labLvl = labLevel(twist, slot);
+    this.start();
+  }
+
+  /** The buttons this sample leaves out, and In order's "find next" strip and swatch. */
+  private syncLab() {
+    const st = this.state;
+    const { hide } = LAB[this.labLvl!.lab.twist];
+    for (const id of ['btnUndo', 'btnClear', 'btnEliminate'] as const) $(id).hidden = hide.includes(id);
+    if (st.twist !== 'order') return;
+    const next = st.nextColor;
+    this.swatches.setNext(next);
+    const howto = $('howto');
+    if (next < 0 || howto.dataset.next === `${st.board.id}:${next}`) return;
+    howto.dataset.next = `${st.board.id}:${next}`;
+    howto.innerHTML = `<span class="twist-flag">Find next</span><canvas class="next-gem" aria-hidden="true"></canvas><b>${COLORS[next].name}</b>`;
+    this.swatches.paintGem(howto.querySelector('canvas')!, next);
+  }
+
+  private finishLab(ms: number) {
+    const st = this.state;
+    const { twist, slot } = this.labLvl!.lab;
+    this.labCleared(twist, slot);
+    this.endTimer = window.setTimeout(() => {
+      const miss = st.missCount === 0 ? 'no misses' : st.missCount === 1 ? '1 miss' : `${st.missCount} misses`;
+      $('finishKicker').textContent = `All ${st.n} found`;
+      $('finishTitle').textContent = `${LAB[twist].name} cleared`;
+      $('finishStats').textContent = `Sample ${slot + 1} of ${SLOTS} · ${st.n}×${st.n} · ${formatTime(ms)} · ${miss}`;
+      for (const id of ['finishStreak', 'finishNext', 'finishGift', 'finishDailyNote', 'btnShare', 'finishStars', 'finishUnlock', 'finishGoal']) $(id).hidden = true;
+      $('btnReplay').hidden = false;
+      const more = slot + 1 < SLOTS;
+      $('btnNext').textContent = more ? `NEXT ${LAB[twist].name.toUpperCase()} BOARD` : 'TRY ANOTHER CHALLENGE';
+      $('btnNext').className = 'btn btn-primary';
+      this.nextAction = () => (more ? this.playLab(twist, slot + 1) : this.openHome());
+      this.syncHud();
+      this.showResults(true);
+    }, RESULTS_DELAY_MS);
+  }
+
   // ---- weekend set ----
 
   /** The weekend button on the main menu: only on Saturdays and Sundays, with how many boards are cleared. */
@@ -2125,12 +2203,12 @@ export class App {
     const st = this.state;
     if (st.twist === 'none' || this.movedThisAttempt || st.over || !$('home').hidden || !$('twistSheet').hidden) return;
     const campaign = !this.onEvent;
-    $('twistKicker').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · Today's challenge` : this.wkndLvl ? 'Weekend challenge' : `Level ${st.board.number} · Challenge level`;
-    $('twistName').textContent = TWIST_NAMES[st.twist];
+    $('twistKicker').textContent = this.labLvl ? 'Challenge sample' : this.dailyLvl ? `Daily #${this.dailyLvl.number} · Today's challenge` : this.wkndLvl ? 'Weekend challenge' : `Level ${st.board.number} · Challenge level`;
+    $('twistName').textContent = this.labLvl ? LAB[this.labLvl.lab.twist].name : TWIST_NAMES[st.twist as Twist];
     $('twistSub').textContent = campaign ? 'Take the challenge for a bonus star, or play it as a normal board.' : "This isn't a normal board.";
     $('twistSkip').hidden = !campaign;
     $('twistGo').textContent = campaign ? 'TAKE THE CHALLENGE' : 'START';
-    const rules = st.twist === 'crosses'
+    const rules = this.labLvl ? LAB[this.labLvl.lab.twist].rules : st.twist === 'crosses'
       ? ['<b>Cross out</b> every empty crystal: tap or drag.',
         '<b>Don\'t X an alien.</b> That crystal refuses it, and it costs a miss.',
         'Cross the last empty one and <b>every alien pops out</b> on its own. Sure of one early? Double-tap it.']
@@ -2143,6 +2221,8 @@ export class App {
     logEvent({ type: 'twist-intro', board: st.board.id, twist: st.twist });
   }
   private twistOpenedAt = 0;
+  /** No crosses: the first single tap of an attempt has been answered. */
+  private toldMarksOff = false;
 
   /** START on the challenge card: the clock starts now, not while the player was reading. */
   private twistIntroClosed() {
@@ -2225,6 +2305,7 @@ export class App {
   /** Main menu: over the board, which keeps its attempt; Play picks up right where the player left it. */
   private openHome() {
     this.gestures.flush();
+    if (this.labMenu) { window.clearTimeout(this.endTimer); this.labMenu(); return; }
     window.clearTimeout(this.bossTimer); $('bossIntro').hidden = true;
     this.hideNudge();
     window.clearTimeout(this.idleNudgeTimer);
