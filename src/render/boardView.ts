@@ -18,6 +18,10 @@ const MARK_MS = 130;
 /** Lights out: how long a crystal takes to light up, and how much later each step further from the alien starts. */
 const LIGHT_MS = 420;
 const LIGHT_STEP_MS = 130;
+/** How dark the unlit crystals of a color are once light touches that color. */
+const GLOW_DARK = 0.62;
+/** Below this a crystal's color and its boundaries show. */
+const SHOWS = 0.8;
 /** The cyan glow on tiles a hint changed, and the longer pulse on a tile a hint points at. */
 export const HINT_MS = 1600;
 const POINT_MS = 3600;
@@ -77,23 +81,24 @@ export class BoardView {
   private boss = false;
 
   // ---- Lights out (challenge sample) ----
-  /** When each lit crystal started to light up. */
-  private litAt = new Map<number, number>();
+  /** Each crystal that has left the dark: how dark it was, how dark it's going, and when the light gets there. */
+  private litAt = new Map<number, { from: number; to: number; at: number }>();
   /** Light spreads out from this tile (the alien just found). */
   lightFrom = -1;
-  /** How dark a tile is right now: 1 in the dark, 0 lit, in between while the light reaches it. */
+  /** How dark a tile is right now: 1 in the dark, GLOW_DARK for a glowing color, 0 lit, in between while light spreads. */
   private darkness(state: PuzzleState, cell: number, now: number): number {
     if (!state.lit) return 0;
-    if (!state.lit.has(cell)) return 1;
-    let at = this.litAt.get(cell);
-    if (at === undefined) {
+    if (state.isDark(cell)) return 1;
+    const to = state.lit.has(cell) ? 0 : GLOW_DARK;
+    let f = this.litAt.get(cell);
+    if (!f || f.to !== to) {
       const d = this.lightFrom < 0 ? 0 : Math.hypot(rowOf(cell, this.n) - rowOf(this.lightFrom, this.n), colOf(cell, this.n) - colOf(this.lightFrom, this.n));
-      at = now + (this.lightFrom < 0 ? 0 : 150 + d * LIGHT_STEP_MS);
-      this.litAt.set(cell, at);
+      f = { from: f ? f.to : 1, to, at: now + (this.lightFrom < 0 ? 0 : 150 + d * LIGHT_STEP_MS) };
+      this.litAt.set(cell, f);
     }
-    return 1 - ease((now - at) / LIGHT_MS);
+    return f.from + (f.to - f.from) * ease((now - f.at) / LIGHT_MS);
   }
-  private lighting(now: number) { for (const at of this.litAt.values()) if (now - at < LIGHT_MS) return true; return false; }
+  private lighting(now: number) { for (const f of this.litAt.values()) if (now - f.at < LIGHT_MS) return true; return false; }
   setBoss(on: boolean) { if (on !== this.boss) { this.boss = on; this.bg = null; } }
 
   /** Board size for the next layout. */
@@ -180,7 +185,7 @@ export class BoardView {
     const e = new Path2D();
     for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) {
       const k = r * n + col;
-      // Lights out: a boundary shows once either side of it is lit.
+      // Lights out: a boundary shows once the color on either side of it does.
       if (col < n - 1 && (shows(k) || shows(k + 1)) && colors[k] !== colors[k + 1] && colors[k] !== VOID && colors[k + 1] !== VOID) { e.moveTo(gx + (col + 1) * p, gy + r * p); e.lineTo(gx + (col + 1) * p, gy + (r + 1) * p); }
       if (r < n - 1 && (shows(k) || shows(k + n)) && colors[k] !== colors[k + n] && colors[k] !== VOID && colors[k + n] !== VOID) { e.moveTo(gx + col * p, gy + (r + 1) * p); e.lineTo(gx + (col + 1) * p, gy + (r + 1) * p); }
     }
@@ -363,7 +368,7 @@ export class BoardView {
       }
     }
     // Region boundaries over the stones' edges: dark groove with a bright core.
-    const edges = this.regionEdges(colors, (k) => dark[k] < 0.5, dark.filter((d) => d < 0.5).length);
+    const edges = this.regionEdges(colors, (k) => dark[k] < SHOWS, dark.filter((d) => d < SHOWS).length);
     g.save();
     g.lineCap = 'round';
     g.strokeStyle = 'rgba(2,4,8,0.9)'; g.lineWidth = Math.max(3.5, p * 0.11); g.stroke(edges);
@@ -496,7 +501,7 @@ export class BoardView {
       g.save();
       g.lineJoin = 'round';
       for (let cell = 0; cell < n * n; cell++) {
-        if (colors[cell] !== sel || dark[cell] > 0.5) continue;
+        if (colors[cell] !== sel || dark[cell] >= SHOWS) continue;
         const x = gx + colOf(cell, n) * p, y = gy + rowOf(cell, n) * p;
         g.shadowColor = rgba(HILITE, 0.8); g.shadowBlur = p * 0.18;
         g.strokeStyle = HILITE; g.lineWidth = Math.max(2.2, p * 0.07);

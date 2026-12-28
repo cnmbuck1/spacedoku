@@ -39,7 +39,9 @@ describe('challenge samples', () => {
       const r = solveDark(l.colors, l.lab.setup.lamps!);
       expect(r.solved).toBe(true);
       expect([...r.placed].sort((a, b) => a - b)).toEqual(l.creatures);
-      expect(st.lit!.size / l.colors.length).toBeLessThan(0.55);
+      expect(st.seen!.size / l.colors.length).toBeLessThan(0.55);
+      // Light touching one crystal of a color shows all of it, so the player sees where it ends.
+      for (const c of st.lit!) l.colors.forEach((x, i) => { if (x === l.colors[c]) expect(st.isDark(i)).toBe(false); });
       for (const c of r.placed) {
         const before = st.lit!.size;
         expect(st.reveal(c)).toBe('found');
@@ -61,13 +63,5 @@ describe('challenge samples', () => {
       for (const color of order) { expect(st.nextColor).toBe(color); expect(st.reveal(alienOf(color))).toBe('found'); }
       expect(st.complete).toBe(true);
     }
-  });
-
-  it('One life: the first miss ends the attempt, a wrong X does not', () => {
-    const { l, st } = play('onelife');
-    expect(st.toggleMark(l.creatures[0])).toBe(true);
-    expect(st.failed).toBe(false);
-    st.reveal(empty(l));
-    expect(st.failed).toBe(true);
   });
 });

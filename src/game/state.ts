@@ -4,7 +4,7 @@
 import { VOID, colOf, colorsOf, rowOf } from '../puzzle/rules';
 import type { Level } from '../puzzle/boards';
 import type { LabTwist, TwistSetup } from '../lab/samples';
-import { litBy, litFrom } from '../lab/dark';
+import { litBy, litFrom, seenFrom } from '../lab/dark';
 
 /** 'later' (In order sample): another color is up next, so the tile stays shut and nothing is spent. */
 export type RevealResult = 'found' | 'empty' | 'ignored' | 'later';
@@ -58,6 +58,7 @@ export class PuzzleState {
 
   constructor(readonly board: Level, private now: () => number = () => performance.now(), readonly twist: Twist | LabTwist = 'none', private setup: TwistSetup = {}) {
     this.lit = twist === 'dark' ? litFrom(setup.lamps ?? [], board.n) : null;
+    this.seen = this.lit && seenFrom(board.colors, this.lit);
     this.n = board.n;
     this.marks = new Array<boolean>(board.n * board.n).fill(false);
     this.solution = new Set(board.creatures);
@@ -66,12 +67,15 @@ export class PuzzleState {
 
   // ---- challenge samples (src/lab) ----
 
-  /** Lights out: the crystals whose color shows. Null when the whole board is lit. */
+  /** Lights out: the crystals in full light. Null on every other board. */
   readonly lit: Set<number> | null;
-  isDark(cell: number) { return !!this.lit && !this.lit.has(cell); }
+  /** Lights out: every crystal whose color shows, lit or glowing faintly because light touches its color. */
+  seen: Set<number> | null;
+  isDark(cell: number) { return !!this.seen && !this.seen.has(cell); }
   private light(cell: number) {
     if (!this.lit) return;
     for (const c of this.complete ? this.board.colors.keys() : litBy(cell, this.n)) this.lit.add(c);
+    this.seen = seenFrom(this.board.colors, this.lit);
   }
   /** In order: the color to find next, or -1. */
   get nextColor(): number {
@@ -86,7 +90,7 @@ export class PuzzleState {
   get missCount() { return this.misses.size + this.wrongMarks.size; }
   get complete() { return this.found.size === this.n; }
   /** Misses this attempt allows: MAX_MISSES, plus one for each continue the player bought with a video. */
-  get maxMisses() { return (this.twist === 'onelife' ? 1 : MAX_MISSES) + this.continues; }
+  get maxMisses() { return MAX_MISSES + this.continues; }
   get failed() { return this.missCount >= this.maxMisses; }
   /** The attempt is over (all found or out of misses): the board no longer takes input. */
   get over() { return this.complete || this.failed; }
@@ -219,7 +223,7 @@ export class PuzzleState {
       if (!fc.has(i) && !Array.from({ length: n }, (_, k) => k * n + i).some(open)) out.push({ type: 'col', index: i });
     }
     for (const k of colorsOf(colors)) {
-      // Lights out: a color still partly dark isn't ruled out as far as the player can see.
+      // Lights out: a color still in the dark isn't ruled out as far as the player can see.
       if (this.lit && colors.some((col, cell) => col === k && this.isDark(cell))) continue;
       if (!fk.has(k) && !colors.some((col, cell) => col === k && open(cell))) out.push({ type: 'color', index: k });
     }
@@ -242,7 +246,6 @@ export class PuzzleState {
       return 'found';
     }
     this.misses.add(cell);
-    this.lit?.add(cell);
     const t = this.now();
     this.missLog.push({ board: this.board.id, cell, at: Math.round(t - this.startedAt), gap: Math.round(gap), found: this.found.size });
     if (this.failed) this.finishedAt = t;

@@ -1,8 +1,8 @@
 // Lights out: which crystals are lit, and a check that a board can be finished from what is lit, with no guessing.
 //
-// A dark crystal hides its color. Rows, columns and "aliens never touch" still work in the dark, so a player can cross
-// out and open dark crystals. A lit crystal shows its own outline, so a color is known in full once every one of its
-// crystals is lit. The check below only ever uses what a player could see.
+// Once light touches any crystal of a color, the rest of that color glows faintly, so the player can see exactly where it
+// ends (Chris, 2026-12-28). Colors no light has touched stay black. Rows, columns and "aliens never touch" still work
+// in the dark, so a player can cross out and open dark crystals. The check below only uses what a player could see.
 
 import { colOf, colorsOf, neighbours8, rowOf, sizeOf, type ColorGrid } from '../puzzle/rules';
 
@@ -17,6 +17,12 @@ export function litBy(cell: number, n: number): number[] {
 
 export const litFrom = (cells: readonly number[], n: number) => new Set(cells.flatMap((c) => litBy(c, n)));
 
+/** Every crystal whose color shows: lit, or glowing because light touches its color somewhere. */
+export function seenFrom(grid: ColorGrid, lit: ReadonlySet<number>): Set<number> {
+  const touched = new Set([...lit].map((k) => grid[k]));
+  return new Set(grid.flatMap((c, k) => (touched.has(c) ? [k] : [])));
+}
+
 export interface DarkResult {
   solved: boolean;
   /** Aliens in the order they can be found. */
@@ -27,10 +33,11 @@ export interface DarkResult {
 
 interface Unit { kind: 0 | 1 | 2; cells: number[] }
 
-/** Plays the board from the starting lamps, using only the lit colors, and lights the area round each alien found. */
+/** Plays the board from the starting lamps, using only the colors that show, and lights the area round each alien found. */
 export function solveDark(grid: ColorGrid, lamps: readonly number[]): DarkResult {
   const n = sizeOf(grid);
   const lit = litFrom(lamps, n);
+  let seen = seenFrom(grid, lit);
   const open = grid.map(() => true);
   const placed: number[] = [];
   const uses = { lock: 0, pair: 0, touch: 0, empty: 0 };
@@ -44,7 +51,7 @@ export function solveDark(grid: ColorGrid, lamps: readonly number[]): DarkResult
   const reach = (cell: number) => {
     const out = new Set(neighbours8(cell, n));
     grid.forEach((color, k) => {
-      if (rowOf(k, n) === rowOf(cell, n) || colOf(k, n) === colOf(cell, n) || (lit.has(k) && lit.has(cell) && color === grid[cell])) out.add(k);
+      if (rowOf(k, n) === rowOf(cell, n) || colOf(k, n) === colOf(cell, n) || (seen.has(cell) && color === grid[cell])) out.add(k);
     });
     out.delete(cell);
     return out;
@@ -54,24 +61,23 @@ export function solveDark(grid: ColorGrid, lamps: readonly number[]): DarkResult
   const cross = (cells: Iterable<number>) => { let hit = false; for (const k of cells) if (open[k]) { open[k] = false; hit = true; } return hit; };
 
   const step = (): boolean => {
-    // Newly lit crystals can belong to an alien found earlier.
+    // Newly seen crystals can belong to an alien found earlier.
     for (const a of placed) if (cross(reach(a))) return true;
-    const colorUnits = colors.map((c): Unit => ({ kind: 2, cells: grid.flatMap((x, k) => (x === c && lit.has(k) ? [k] : [])) }));
-    const whole = colorUnits.filter((_, i) => grid.every((x, k) => x !== colors[i] || lit.has(k)));
+    const colorUnits = colors.map((c): Unit => ({ kind: 2, cells: grid.flatMap((x, k) => (x === c && seen.has(k) ? [k] : [])) })).filter((u) => u.cells.length);
     // Groups that certainly hold an alien still to be found.
-    const sure = [...lines, ...whole].filter((u) => !isPlaced(u));
+    const sure = [...lines, ...colorUnits].filter((u) => !isPlaced(u));
     for (const u of sure) {
       const c = cands(u);
       if (c.length === 1) {
         placed.push(c[0]);
         for (const k of litBy(c[0], n)) lit.add(k);
+        seen = seenFrom(grid, lit);
         cross(reach(c[0]));
         open[c[0]] = false;
         return true;
       }
     }
-    // One or two groups that fit inside as many groups of another kind clear the rest of those. A partly lit color can
-    // be the outer group: its lit crystals are known to share one alien.
+    // One or two groups that fit inside as many groups of another kind clear the rest of those.
     const outer = [...lines, ...colorUnits];
     const holds = (o: Unit, k: number) => o.cells.includes(k);
     for (const u of sure) for (const o of outer) {

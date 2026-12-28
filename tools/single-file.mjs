@@ -14,7 +14,7 @@ for (const f of assets) {
   }
 }
 if (dir === 'preview-lab') {
-  const about = 'A playable page of four puzzle challenge ideas for Crystalien, a sudoku-style alien logic game: No crosses, Lights out, In order and One life. Pick a board, read the short rules card and play it by tapping crystals.';
+  const about = 'A playable page of three puzzle challenge ideas for Crystalien, a sudoku-style alien logic game: No crosses, Lights out and In order. Pick a board, read the short rules card and play it by tapping crystals.';
   html = html.replace('<title>Crystalien</title>', () => `<title>Crystalien challenge samples</title>\n  <meta name="claude:search" content="${about}">`);
 }
 if (/assets\//.test(html)) throw new Error('Unresolved asset reference left in preview HTML');

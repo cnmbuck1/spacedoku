@@ -35,7 +35,7 @@ import { planReminders } from './game/reminders';
 import { notifyPermission, onReminderTap, requestNotify, setReminders } from './platform/notify';
 import { CAMPAIGN as LEVELS, EXPANSE_FIRST, type CampaignLevel } from './puzzle/campaign';
 import { DAILY_EPOCH, TWIST_NAMES, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel, type Twist } from './puzzle/daily';
-import { LAB, SLOTS, labLevel, type LabLevel, type LabTwist } from './lab/samples';
+import { CHALLENGE_REWARD, LAB, SLOTS, labLevel, type LabLevel, type LabTwist } from './lab/samples';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
 import { formatTime, shareResult } from './game/dailyShare';
 import { shareText } from './platform/share';
@@ -187,8 +187,8 @@ export class App {
   /** Challenge samples (the lab build only): the sample being played, and the menu that stands in for the main menu. */
   private labLvl: LabLevel | null = null;
   private labMenu: (() => void) | null = null;
-  /** Called when a sample is cleared. */
-  labCleared: (twist: LabTwist, slot: number) => void = () => {};
+  /** Called when a sample is cleared; true the first time that board is, which earns the reward. */
+  labCleared: (twist: LabTwist, slot: number) => boolean = () => false;
   /** Replaying a level already cleared (from the planet map): progress stays where it was. */
   private replaying = false;
   /** The player chose "Play it normally" on this challenge level (until they move to another level). */
@@ -2013,14 +2013,21 @@ export class App {
   private finishLab(ms: number) {
     const st = this.state;
     const { twist, slot } = this.labLvl!.lab;
-    this.labCleared(twist, slot);
+    const fresh = this.labCleared(twist, slot);
+    if (fresh) this.wallet.grant(CHALLENGE_REWARD);
     this.endTimer = window.setTimeout(() => {
       const miss = st.missCount === 0 ? 'no misses' : st.missCount === 1 ? '1 miss' : `${st.missCount} misses`;
       $('finishKicker').textContent = `All ${st.n} found`;
       $('finishTitle').textContent = `${LAB[twist].name} cleared`;
       $('finishStats').textContent = `Sample ${slot + 1} of ${SLOTS} · ${st.n}×${st.n} · ${formatTime(ms)} · ${miss}`;
-      for (const id of ['finishStreak', 'finishNext', 'finishGift', 'finishDailyNote', 'btnShare', 'finishStars', 'finishUnlock', 'finishGoal']) $(id).hidden = true;
+      for (const id of ['finishStreak', 'finishNext', 'btnShare', 'finishStars', 'finishUnlock', 'finishGoal']) $(id).hidden = true;
       $('btnReplay').hidden = false;
+      $('finishGift').hidden = !fresh;
+      $('finishDailyNote').hidden = fresh;
+      if (fresh) {
+        $('finishDailyStreak').textContent = 'Challenge reward';
+        $('finishGiftChips').replaceChildren(...giftChips(CHALLENGE_REWARD, true));
+      } else $('finishDailyNote').textContent = 'You already earned this board\'s reward.';
       const more = slot + 1 < SLOTS;
       $('btnNext').textContent = more ? `NEXT ${LAB[twist].name.toUpperCase()} BOARD` : 'TRY ANOTHER CHALLENGE';
       $('btnNext').className = 'btn btn-primary';
