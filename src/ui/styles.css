@@ -728,7 +728,3 @@ button { font: inherit; color: inherit; }
 .finish-stars .star.bonus.kept i { color: rgba(255,181,71,0.35); }
 .finish-stars .star.new:nth-child(4) i { animation-delay: 420ms; }
 .twist-card #twistSkip { margin-top: 8px; }
-
-/* Challenges without some of the buttons (1.4.0): No crosses keeps Reveal only, Lights out has no Hint. */
-.controls:has(#btnClear[hidden]) { grid-template-columns: minmax(0, 200px); justify-content: center; }
-.controls:has(#btnClear:not([hidden])):has(#btnEliminate[hidden]):has(#btnShowMe[hidden]) { grid-template-columns: repeat(3, 1fr); }

@@ -850,10 +850,7 @@ export class App {
     $('guideSkip').hidden = !this.guideOn || st.over;
     // While the guide is on, help is the free Show me button; Hint and Reveal come back after it.
     $('btnShowMe').hidden = !this.guideOn;
-    const hide = st.twist === 'none' ? [] : CHALLENGES[st.twist].hide;
-    $('btnUndo').hidden = hide.includes('btnUndo');
-    $('btnClear').hidden = hide.includes('btnClear');
-    $('btnEliminate').hidden = this.guideOn || hide.includes('btnEliminate');
+    $('btnEliminate').hidden = this.guideOn;
     $('btnAlien').hidden = this.guideOn;
     $('guideOpen').hidden = this.guideOn || this.onEvent || st.board.id !== GUIDE_LEVEL_ID || st.complete;
     if (this.guideOn) this.syncGuide();
@@ -884,6 +881,12 @@ export class App {
     hint.classList.remove('guide');
   }
 
+  /** This challenge doesn't use that button, so it's grayed out. */
+  private isOff(id: 'btnUndo' | 'btnClear' | 'btnEliminate') {
+    const { twist } = this.state;
+    return twist !== 'none' && CHALLENGES[twist].off.includes(id);
+  }
+
   private syncRest() {
     const st = this.state;
 
@@ -899,8 +902,8 @@ export class App {
       this.fitStatus();
       if (groups.length) logEvent({ type: 'empty-group', board: st.board.id, groups: key });
     }
-    $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo;
-    $<HTMLButtonElement>('btnClear').disabled = st.over || st.complete || !st.clearable.length;
+    $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo || this.isOff('btnUndo');
+    $<HTMLButtonElement>('btnClear').disabled = st.over || st.complete || !st.clearable.length || this.isOff('btnClear');
     for (const kind of ['eliminate', 'alien'] as const) {
       const id = kind === 'eliminate' ? 'Eliminate' : 'Alien';
       const label = kind === 'eliminate' ? 'Hint' : 'Reveal';
@@ -909,8 +912,9 @@ export class App {
       badge.textContent = n > 0 ? String(n) : this.ads.ready() ? 'AD' : '+';
       badge.classList.toggle('ad', n <= 0);
       const btn = $<HTMLButtonElement>(`btn${id}`);
-      btn.disabled = st.over;
-      btn.setAttribute('aria-label', `${label}, ${n > 0 ? `${n} left` : this.ads.ready() ? 'watch a video to earn one' : 'none left, get more in the Shop'}`);
+      const off = kind === 'eliminate' && this.isOff('btnEliminate');
+      btn.disabled = st.over || off;
+      btn.setAttribute('aria-label', off ? `${label}, not used in this challenge` : `${label}, ${n > 0 ? `${n} left` : this.ads.ready() ? 'watch a video to earn one' : 'none left, get more in the Shop'}`);
     }
   }
 
@@ -994,7 +998,7 @@ export class App {
     haptic('record'); sfx('found', st.foundCount);
     logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
     this.alienFound(cell);
-    this.showTip('Reveal', $('btnEliminate').hidden ? 'Found one!' : 'Found one! Tap Hint to clear around it.');
+    this.showTip('Reveal', this.isOff('btnEliminate') ? 'Found one!' : 'Found one! Tap Hint to clear around it.');
     if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
   }
 
@@ -1586,7 +1590,7 @@ export class App {
    */
   private nudge() {
     if (this.guideOn) return; // the guide offers its own free nudge instead
-    if ($('btnEliminate').hidden) return; // No crosses and Lights out have no Hint
+    if (this.isOff('btnEliminate')) return; // No crosses and Lights out have no Hint
     const st = this.state;
     const blocked = st.over || !this.movedThisAttempt || this.nudgedThisAttempt || document.hidden || !$('tipCard').hidden
       || !$('adSheet').hidden || !$('dailySheet').hidden || !$('playtest').hidden || !$('finish').hidden || !$('home').hidden || $('controls').hidden
