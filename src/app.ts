@@ -721,6 +721,7 @@ export class App {
         window.setTimeout(() => this.toast(`${PLANETS[p].name} complete! Its badge is on the Map.`), 900);
         logEvent({ type: 'planet-complete', planet: p });
       }
+      $('finish').classList.toggle('long-title', $('finishTitle').textContent!.length > 16);
       this.showStreak(won.count, won.newBest);
       this.showUnlock(unlock);
       this.showGoalRewards(rewards);
@@ -2227,7 +2228,7 @@ export class App {
     const st = this.state;
     if (st.twist === 'none' || this.movedThisAttempt || st.over || !$('home').hidden || !$('twistSheet').hidden) return;
     const campaign = !this.onEvent;
-    $('twistKicker').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · Today's challenge` : this.wkndLvl ? 'Weekend challenge' : `Level ${st.board.number} · Challenge level`;
+    $('twistKicker').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · Today's challenge` : this.wkndLvl ? 'Weekend challenge' : `Level ${st.board.number} · Challenge`;
     $('twistName').textContent = CHALLENGES[st.twist].name;
     $('twistSub').textContent = campaign ? this.challengeOffer() : "This isn't a normal board.";
     $('twistSkip').hidden = !campaign;
@@ -2248,8 +2249,8 @@ export class App {
     const star = !!this.stars.get(number)?.challenge;
     if (!this.challenges.owed(number, challenge!, star)) return 'You already won this one. Take it again, or play it as a normal board.';
     return star
-      ? 'A new challenge on this level. Win with no misses for a free Hint, or play it as a normal board.'
-      : 'Win with no misses for a bonus star and a free Hint, or play it as a normal board.';
+      ? 'A new challenge on this level. Win with no misses for a free Hint.'
+      : 'Win with no misses for a bonus star and a free Hint.';
   }
 
   /** START on the challenge card: the clock starts now, not while the player was reading. */
