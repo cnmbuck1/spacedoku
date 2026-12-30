@@ -403,6 +403,7 @@ export class App {
     $('resetYes').addEventListener('click', () => this.resetProgress());
     $('homeGoals').addEventListener('click', () => this.openGoals());
     $('goalsClaim').addEventListener('click', () => this.claimGoals());
+    $('finishGoalBtn').addEventListener('click', () => { if (this.goals.unclaimed.length) this.claimOnCard(); else this.openGoals(); });
     $('homeAliens').addEventListener('click', () => this.openGallery());
     $('homeReminders').addEventListener('click', () => this.toggleReminders('settings'));
     $('remindYes').addEventListener('click', () => { $('remindSheet').hidden = true; this.toggleReminders('ask', true); });
@@ -909,12 +910,15 @@ export class App {
       const label = kind === 'eliminate' ? 'Hint' : 'Reveal';
       const n = this.wallet.count(kind);
       const badge = $(`cnt${id}`);
-      badge.textContent = n > 0 ? String(n) : this.ads.ready() ? 'AD' : '+';
-      badge.classList.toggle('ad', n <= 0);
+      // Out, with a goal reward waiting: the button collects and uses it.
+      const free = n <= 0 && this.goalGift()[kind] > 0;
+      badge.textContent = n > 0 ? String(n) : free ? 'FREE' : this.ads.ready() ? 'AD' : '+';
+      badge.classList.toggle('free', free);
+      badge.classList.toggle('ad', n <= 0 && !free);
       const btn = $<HTMLButtonElement>(`btn${id}`);
       const off = kind === 'eliminate' && this.isOff('btnEliminate');
       btn.disabled = st.over || off;
-      btn.setAttribute('aria-label', off ? `${label}, not used in this challenge` : `${label}, ${n > 0 ? `${n} left` : this.ads.ready() ? 'watch a video to earn one' : 'none left, get more in the Shop'}`);
+      btn.setAttribute('aria-label', off ? `${label}, not used in this challenge` : `${label}, ${n > 0 ? `${n} left` : free ? 'free, from your goal reward' : this.ads.ready() ? 'watch a video to earn one' : 'none left, get more in the Shop'}`);
     }
   }
 
@@ -929,6 +933,8 @@ export class App {
     if (kind === 'eliminate' && this.view.targets.size && !$('tipCard').hidden) { this.showTip('Hint', $('tipText').textContent ?? ''); return; }
     if (kind === 'eliminate' && this.view.targets.size && this.lastHintText) { this.showTip('Hint', this.lastHintText); return; }
     if (!this.hasWork(kind)) { this.toast(kind === 'eliminate' ? 'Nothing left to cross out. Reveal an alien!' : 'Every alien is found.'); return; }
+    // Out, but a goal reward is waiting: collect it and use it, no trip to Goals and no video.
+    if (this.wallet.count(kind) <= 0 && this.goalGift()[kind] > 0) this.toast(`🎯 Goal reward collected: ${rewardText(this.collectGoals())}`);
     // Out, and no video to offer (ads off, or none loaded yet): point to the Shop and the Daily instead.
     if (this.wallet.count(kind) <= 0 && !this.ads.ready()) { this.offerShop(kind); return; }
     if (this.wallet.count(kind) <= 0) {
@@ -950,7 +956,7 @@ export class App {
 
   /**
    * Hint (Chris, 2026-12-07): explains the next deduction and lets the player make it. The reasoning group lights up,
-   * the tiles it rules out get a dashed ring until the player crosses them out, and a forced alien gets a glow for the
+   * the tiles it rules out get a white ring until the player crosses them out, and a forced alien gets a glow for the
    * player to reveal. Nothing is marked for them.
    */
   private useEliminate(free = false) {
@@ -1209,30 +1215,63 @@ export class App {
     logEvent({ type: 'unlock', species: k, name: sp.name });
   }
 
-  /** Goal rewards just earned: they wait in Goals to be claimed (amber dot on the menu tile); say so on the results panel
-   *  (or a toast mid-board). */
+  /** Everything waiting in Goals, added up. */
+  private goalGift(): HintCounts {
+    return this.goals.unclaimed.reduce((a, r) => ({ eliminate: a.eliminate + r.gift.eliminate, alien: a.alien + r.gift.alien }), { eliminate: 0, alien: 0 });
+  }
+
+  /** How many of today's goals were done when the results card last said so, so it only speaks up for a new one. */
+  private goalsShown = { day: -1, done: 0 };
+
+  /**
+   * Goal rewards just earned. Mid-board a toast says so; the results card gets a Claim button right there, for any
+   * reward still waiting (Chris, 2026-12-29: a player never found Goals, so her free Hints went unclaimed). A goal
+   * finished on the way to the reward shows how close it is, with a way into Goals.
+   */
   private showGoalRewards(rewards: GoalReward[], toast = false) {
-    if (!rewards.length) { if (!toast) $('finishGoal').hidden = true; return; }
-    const parts: string[] = [];
-    for (const r of rewards) {
-      logEvent({ type: 'goal', kind: r.kind });
-      parts.push(r.kind === 'daily' ? "Today's goals done" : 'Weekly goal done');
+    for (const r of rewards) logEvent({ type: 'goal', kind: r.kind });
+    const said = rewards.map((r) => (r.kind === 'daily' ? "Today's goals done" : 'Weekly goal done')).join(' · ');
+    if (toast) {
+      if (rewards.length) { this.toast(`🎯 ${said}! ${rewardText(this.goalGift())} to claim`); this.syncHud(); }
+      return;
     }
-    const gift = rewards.reduce((a, r) => ({ eliminate: a.eliminate + r.gift.eliminate, alien: a.alien + r.gift.alien }), { eliminate: 0, alien: 0 });
-    const text = `🎯 ${parts.join(' · ')}! Claim ${rewardText(gift)} in Goals`;
-    if (toast) this.toast(text);
-    else { $('finishGoal').textContent = text; $('finishGoal').hidden = false; }
-    this.syncHud();
+    const day = this.today(), done = this.goals.dailyDone;
+    const fresh = done > (this.goalsShown.day === day ? this.goalsShown.done : 0);
+    this.goalsShown = { day, done };
+    const waiting = this.goals.unclaimed;
+    const row = $('finishGoal'), btn = $('finishGoalBtn');
+    row.hidden = !waiting.length && (!fresh || done >= 3);
+    row.classList.toggle('ready', waiting.length > 0);
+    btn.hidden = false;
+    if (waiting.length) {
+      const text = waiting.length > 1 ? 'Goal rewards' : waiting[0].kind === 'daily' ? 'Daily goals done!' : 'Weekly goal done!';
+      $('finishGoalText').textContent = `🎯 ${text}`;
+      btn.textContent = `CLAIM ${rewardText(this.goalGift()).toUpperCase()}`;
+    } else {
+      $('finishGoalText').textContent = `🎯 ${done} of 3 goals done for a free Hint`;
+      btn.textContent = 'GOALS';
+    }
+    if (rewards.length) this.syncHud();
+  }
+
+  /** Claims from the results card, in place. */
+  private claimOnCard() {
+    const gift = this.collectGoals();
+    $('finishGoalText').textContent = `✓ ${rewardText(gift)} added`;
+    $('finishGoal').classList.remove('ready');
+    $('finishGoalBtn').hidden = true;
+    $('btnNext').focus({ preventScroll: true });
   }
 
   private syncHomeMeta() {
     const today = this.today();
     this.goals.roll(today, weekStart(today, dayDate(today).weekday), maxLevel());
     const done = this.goals.dailyDone;
-    $('homeGoalsCount').textContent = `${done}/3`;
-    // Amber dot only while a reward waits to be claimed (Chris, 2026-12-08).
-    $('homeGoalsDot').hidden = this.goals.unclaimed.length === 0;
-    $('homeGoals').setAttribute('aria-label', `Goals: ${done} of 3 done today${this.goals.unclaimed.length ? '. Reward ready to claim' : ''}`);
+    // The tile turns amber and says Claim only while a reward waits (Chris, 2026-12-08); until then it says what the goals are for.
+    const ready = this.goals.unclaimed.length > 0;
+    $('homeGoals').classList.toggle('ready', ready);
+    $('homeGoalsCount').textContent = ready ? (this.goals.unclaimed.length > 1 ? 'Claim gifts' : `Claim ${rewardText(this.goalGift())}`) : done >= 3 ? '✓ 3/3' : `${done}/3 · free Hint`;
+    $('homeGoals').setAttribute('aria-label', `Goals: ${done} of 3 done today${ready ? `. ${rewardText(this.goalGift())} ready to claim` : done >= 3 ? '' : '. All three give a free Hint'}`);
     $('homeAliensCount').textContent = `${unlockedCount(maxLevel())}/${SPECIES.length}`;
     $('homeMapStars').textContent = `★ ${this.stars.total()}`;
     this.paintAlien($<HTMLCanvasElement>('homeAliensIco'), 26, undefined, 0.92, 0.78, unlockedCount(maxLevel()) - 1);
@@ -1264,21 +1303,26 @@ export class App {
     label('goalsDayReward', done >= 3, 'daily', '+1 Hint');
     label('goalsWeekReward', this.goals.week.done, 'weekly', '+1 Reveal');
     const waiting = this.goals.unclaimed;
-    const gift = waiting.reduce((a, r) => ({ eliminate: a.eliminate + r.gift.eliminate, alien: a.alien + r.gift.alien }), { eliminate: 0, alien: 0 });
     $('goalsClaim').hidden = waiting.length === 0;
-    $('goalsClaim').textContent = `CLAIM ${rewardText(gift).toUpperCase()}`;
+    $('goalsClaim').textContent = `CLAIM ${rewardText(this.goalGift()).toUpperCase()}`;
     logEvent({ type: 'goals-open', done });
     this.openSheet('goalsSheet');
   }
 
-  /** Collects every waiting goal reward into the wallet, then refreshes the sheet and the menu tile's dot. */
-  private claimGoals() {
-    const got = this.goals.claim();
-    if (!got.length) return;
-    for (const r of got) { this.wallet.grant(r.gift); logEvent({ type: 'goal-claim', kind: r.kind }); }
+  /** Collects every waiting goal reward into the wallet and returns what it added up to. */
+  private collectGoals(): HintCounts {
+    const gift = this.goalGift();
+    for (const r of this.goals.claim()) { this.wallet.grant(r.gift); logEvent({ type: 'goal-claim', kind: r.kind }); }
     sfx('streak'); haptic('levelup');
     this.syncHud();
     this.syncHomeMeta();
+    return gift;
+  }
+
+  /** The Goals sheet's Claim button: collects, then refreshes the sheet. */
+  private claimGoals() {
+    if (!this.goals.unclaimed.length) return;
+    this.collectGoals();
     this.openGoals();
   }
 
@@ -1599,13 +1643,14 @@ export class App {
     // Once per attempt (Chris, 2026-12-07). It takes the tip line's place below the grid and says up front whether a
     // tap spends a Hint or plays a video.
     const n = this.wallet.count('eliminate');
-    if (n <= 0 && !this.ads.ready()) return; // nothing to offer but the Shop, and the reminder isn't a sales pitch
+    const free = n <= 0 && this.goalGift().eliminate > 0; // a goal reward is waiting
+    if (n <= 0 && !free && !this.ads.ready()) return; // nothing to offer but the Shop, and the reminder isn't a sales pitch
     this.nudgedThisAttempt = true;
     const act = $('nudgeAct');
-    act.textContent = n > 0 ? `Use a Hint · ${n} left` : '▶ Video for a Hint';
-    act.classList.toggle('ad', n <= 0);
+    act.textContent = n > 0 ? `Use a Hint · ${n} left` : free ? 'Use a free Hint' : '▶ Video for a Hint';
+    act.classList.toggle('ad', n <= 0 && !free);
     $('nudgeText').textContent = 'Stuck? A hint can show you what to look for next.';
-    $('nudge').setAttribute('aria-label', `Stuck? A hint can show you what to look for next. ${n > 0 ? `Tap to use a Hint, ${n} left.` : 'Tap to watch a short video for a Hint.'}`);
+    $('nudge').setAttribute('aria-label', `Stuck? A hint can show you what to look for next. ${n > 0 ? `Tap to use a Hint, ${n} left.` : free ? 'Tap to use the free Hint from your goals.' : 'Tap to watch a short video for a Hint.'}`);
     $('howto').hidden = true;
     $('nudge').hidden = false;
     $('btnEliminate').classList.add('nudged');
