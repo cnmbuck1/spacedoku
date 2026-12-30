@@ -6,7 +6,7 @@
 import type { Grade } from '../puzzle/catalog';
 
 export interface StarResult { ms: number; misses: number }
-/** `challenge`: the bonus star for clearing a 601+ challenge level with its twist on (Chris, 2026-12-19). */
+/** `challenge`: the bonus star for clearing a 601+ challenge level with its twist on (Chris, 2026-12-19) and no misses (2026-12-30). */
 export interface LevelStars { clear: boolean; clean: boolean; fast: boolean; bestMs: number; challenge?: boolean }
 
 /** Seconds per open tile at each grade: about how long a steady player takes. */
