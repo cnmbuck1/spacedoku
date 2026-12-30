@@ -35,7 +35,7 @@ import { planReminders } from './game/reminders';
 import { notifyPermission, onReminderTap, requestNotify, setReminders } from './platform/notify';
 import { CAMPAIGN as LEVELS, EXPANSE_FIRST, type CampaignLevel } from './puzzle/campaign';
 import { CHALLENGES } from './puzzle/twists';
-import { CHALLENGES_KEY, CHALLENGE_HINT, ChallengeRewards, PLANET_REVEAL, type ChallengePay } from './game/challenges';
+import { CHALLENGES_KEY, CHALLENGE_HINT, ChallengeRewards, PLANET_REVEAL, type ChallengePay, missedNote, winsChallenge } from './game/challenges';
 import { DAILY_EPOCH, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
 import { formatTime, shareResult } from './game/dailyShare';
@@ -666,10 +666,13 @@ export class App {
     // A tester jumping ahead from the map replays: no unlock and no new max level.
     const ahead = this.replaying && st.board.number > prevMax;
     const unlock = ahead ? null : unlockedBy(st.board.number, prevMax);
-    const challengeWon = !!LEVELS[this.index].challenge && st.twist !== 'none';
+    const { challenge } = LEVELS[this.index];
+    const challengeWon = winsChallenge(challenge, st.twist, st.missCount);
     const hadStar = !!this.stars.get(st.board.number)?.challenge;
     const gained = this.stars.record(st.board.number, st.n, st.board.grade, { ms, misses: st.missCount }, challengeWon);
     const paid = challengeWon ? this.payChallenge(hadStar) : null;
+    // Challenge taken, but with misses: say what a clean replay still earns.
+    const missed = challenge && st.twist !== 'none' && !challengeWon ? missedNote(this.challenges.owed(st.board.number, challenge, hadStar), hadStar) : '';
     // The last level of a planet, cleared for the first time: its badge goes up on the Map.
     const planetDone = !ahead && st.board.number > prevMax && st.board.number % LEVELS_PER_PLANET === 0;
     const rewards = this.goals.record({ type: 'clear', misses: st.missCount, hints: st.hintsUsed, n: st.n });
@@ -685,6 +688,8 @@ export class App {
       $('finishKicker').textContent = `All ${st.n} found`;
       this.showStars(st.board.number, gained, { ms, misses: st.missCount }, challengeWon);
       this.showChallengePay(paid);
+      $('finishDailyNote').textContent = missed;
+      $('finishDailyNote').hidden = !missed;
       const next = LEVELS[this.index + 1];
       $('finishNext').textContent = '★ Next up: a boss level, a little harder.';
       if (this.replaying) {
@@ -2243,8 +2248,8 @@ export class App {
     const star = !!this.stars.get(number)?.challenge;
     if (!this.challenges.owed(number, challenge!, star)) return 'You already won this one. Take it again, or play it as a normal board.';
     return star
-      ? 'A new challenge on this level. Win it for a free Hint, or play it as a normal board.'
-      : 'Win it for a bonus star and a free Hint, or play it as a normal board.';
+      ? 'A new challenge on this level. Win with no misses for a free Hint, or play it as a normal board.'
+      : 'Win with no misses for a bonus star and a free Hint, or play it as a normal board.';
   }
 
   /** START on the challenge card: the clock starts now, not while the player was reading. */

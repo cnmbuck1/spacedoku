@@ -1,6 +1,6 @@
 // The 1.4.0 challenges (Chris, 2026-12-28): No crosses, Lights out, and what a win pays.
 import { describe, expect, it } from 'vitest';
-import { ChallengeRewards } from '../src/game/challenges';
+import { ChallengeRewards, missedNote, winsChallenge } from '../src/game/challenges';
 import { planetForLevel, planetRange } from '../src/game/planets';
 import { StarBook } from '../src/game/stars';
 import { PuzzleState } from '../src/game/state';
@@ -84,6 +84,28 @@ describe('challenge rewards', () => {
     const store = mem();
     expect(new ChallengeRewards(store).win(win(604, 'nocross'))).toEqual({ hint: true, reveal: false });
     expect(new ChallengeRewards(store).win(win(604, 'nocross', true))).toEqual({ hint: false, reveal: false });
+  });
+
+  it('is won only under the special rule with no misses', () => {
+    expect(winsChallenge('nocross', 'nocross', 0)).toBe(true);
+    expect(winsChallenge('nocross', 'nocross', 1)).toBe(false);
+    expect(winsChallenge('nocross', 'none', 0)).toBe(false);
+    expect(winsChallenge(undefined, 'none', 0)).toBe(false);
+  });
+
+  it('a clear with misses gives no challenge star; a clean replay does, and a star already earned stays', () => {
+    const book = new StarBook(mem());
+    expect(book.record(874, 9, 1 as never, { ms: 1, misses: 2 }, winsChallenge('crosses', 'crosses', 2))).toEqual(['clear', 'fast']);
+    expect(book.get(874)!.challenge).toBe(false);
+    expect(book.record(874, 9, 1 as never, { ms: 1, misses: 0 }, winsChallenge('crosses', 'crosses', 0))).toEqual(['clean', 'challenge']);
+    book.record(874, 9, 1 as never, { ms: 1, misses: 1 }, winsChallenge('crosses', 'crosses', 1));
+    expect(book.get(874)!.challenge).toBe(true);
+  });
+
+  it('says what a clean replay still earns', () => {
+    expect(missedNote(true, false)).toMatch(/star and \+1 Hint/);
+    expect(missedNote(true, true)).toBe('Win with no misses for +1 Hint.');
+    expect(missedNote(false, true)).toBe('');
   });
 
   it('a Crosses first star from before 1.4.0 is a replay; a level with a new challenge still pays', () => {

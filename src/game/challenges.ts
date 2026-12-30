@@ -1,11 +1,15 @@
 // What a won challenge level pays (Chris, 2026-12-28): 1 Hint the first time each one is won, and 1 Reveal once every
 // challenge on a planet is won. Playing one again never pays again. No DOM here, so it is unit tested.
 //
+// Winning takes the special rule and no misses (Chris, 2026-12-30: just finishing the level should not be the challenge).
+// Time doesn't count. With misses the level is still cleared, and a clean replay earns the star and the Hint. Stars won
+// with misses before this rule are kept.
+//
 // Bonus stars earned before 1.4.0 all count. A Crosses first level already won is a replay, so it pays nothing. The levels
 // that were No wrong marks have a new challenge now, so winning that one pays its Hint even with the old star. A planet
 // whose stars were all earned before pays its Reveal with the next challenge win there.
 
-import type { Challenge } from '../puzzle/twists';
+import type { Challenge, Twist } from '../puzzle/twists';
 import type { HintCounts } from './wallet';
 
 export const CHALLENGE_HINT: HintCounts = { eliminate: 1, alien: 0 };
@@ -27,6 +31,17 @@ export interface ChallengeWin {
   planetDone: boolean;
 }
 export interface ChallengePay { hint: boolean; reveal: boolean }
+
+/** A finished board wins its level's challenge: played with the special rule on, and without a miss. */
+export function winsChallenge(challenge: Challenge | undefined, twist: Twist, misses: number): boolean {
+  return !!challenge && twist === challenge && misses === 0;
+}
+
+/** What the finish card says after a challenge is cleared with misses, or '' when there is nothing left to earn. */
+export function missedNote(owed: boolean, hasStar: boolean): string {
+  if (owed) return hasStar ? 'Win with no misses for +1 Hint.' : 'Win with no misses for the star and +1 Hint.';
+  return hasStar ? '' : 'Win with no misses for the star.';
+}
 
 /** Which challenge levels and planets have paid, saved on the device. */
 export class ChallengeRewards {
