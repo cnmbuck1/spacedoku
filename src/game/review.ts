@@ -6,9 +6,9 @@ interface Storage { getItem(k: string): string | null; setItem(k: string, v: str
 export const REVIEW_KEY = 'crystalien.review.v1';
 
 /** Played on at least this many different days, and reached this level, before the first ask. */
-// Looser since 2026-12-19 (growth: more chances to ask happy players): 2 days and level 15, was 3 and 20.
+// Looser since 2026-12-28 (Chris): 2 days and level 10. It was level 15 from 2026-12-19, and 3 days and level 20 before.
 export const REVIEW_MIN_DAYS = 2;
-export const REVIEW_MIN_LEVEL = 15;
+export const REVIEW_MIN_LEVEL = 10;
 /** Days between asks, and asks at most ever from our side (iOS caps it at 3 a year too). */
 export const REVIEW_GAP_DAYS = 60;
 export const REVIEW_MAX_ASKS = 3;

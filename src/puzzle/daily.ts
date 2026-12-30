@@ -8,6 +8,7 @@
 import type { Level } from './boards';
 import type { Grade, PuzzleRecord } from './catalog';
 import { parseColorArt } from './rules';
+import { CHALLENGES, LAMPS, type Twist } from './twists';
 import daily from './catalog/daily.json';
 
 /** Daily #1 is this local date. */
@@ -70,22 +71,20 @@ export function dailyRecord(day: number, by: Map<string, PuzzleRecord[]> = BUCKE
 export interface DailyLevel extends Level {
   boss: false;
   daily: { day: number; label: string; twist: Twist };
+  /** Lights out: where the light starts. */
+  lamps?: readonly number[];
 }
 
 /**
- * Challenge Dailies (Chris, 2026-12-13): every Wednesday the Daily has a twist, taking turns week by week:
- * "No wrong marks" (an X on an alien costs a miss) and "Crosses first" (cross out every empty crystal; the aliens pop out at the end).
+ * Challenge Dailies (Chris, 2026-12-13): every Wednesday the Daily has a twist. Odd weeks are Crosses first, and the weeks
+ * between take turns with No crosses and Lights out (until 1.4.0 they were No wrong marks).
  */
-export type Twist = 'none' | 'clean' | 'crosses';
-export const TWIST_NAMES: Record<Twist, string> = { none: '', clean: 'No wrong marks', crosses: 'Crosses first' };
-export const TWIST_TIPS: Record<Twist, string> = {
-  none: '',
-  clean: 'Challenge: No wrong marks. An X on a crystal that hides an alien costs a miss.',
-  crosses: 'Challenge: Crosses first. Cross out every empty crystal and the aliens come out on their own. An X on an alien costs a miss.',
-};
 export function dailyTwist(day: number): Twist {
   if (dayDate(day).weekday !== 3) return 'none';
-  return Math.floor(day / 7) % 2 ? 'crosses' : 'clean';
+  const week = Math.floor(day / 7);
+  if (mod(week, 2)) return 'crosses';
+  // Every player gets the same board that day, so a board with no fair start for Lights out plays No crosses.
+  return mod(week, 4) === 2 && LAMPS.daily[dailyRecord(day).id] ? 'dark' : 'nocross';
 }
 
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -107,8 +106,9 @@ export function dailyLevel(day: number): DailyLevel {
   const twist = dailyTwist(day);
   return {
     id: `daily-${day}-${r.id}`, number: day + 1, name: `Daily #${day + 1}`, n: r.n, goal: `Daily, grade ${r.grade}`,
-    lesson: [{ text: twist !== 'none' ? TWIST_TIPS[twist] : DAILY_TIPS[r.grade] ?? DAILY_TIPS[2] }],
+    lesson: [{ text: twist !== 'none' ? CHALLENGES[twist].note : DAILY_TIPS[r.grade] ?? DAILY_TIPS[2] }],
     colors: parseColorArt(r.art), creatures: [...r.solution], seed: r.seed ?? 0, grade: r.grade, walkthrough: [],
-    boss: false, daily: { day, label: twist !== 'none' ? TWIST_NAMES[twist] : slot.label, twist },
+    boss: false, daily: { day, label: twist !== 'none' ? CHALLENGES[twist].name : slot.label, twist },
+    lamps: twist === 'dark' ? LAMPS.daily[r.id] : undefined,
   };
 }

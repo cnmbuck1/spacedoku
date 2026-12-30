@@ -5,7 +5,7 @@ import { Collection, SHINY_CHANCE, SPECIES, VISITORS, shinyLook } from '../src/g
 import { LEVELS_PER_PLANET, PLANETS, calmTheme, PlanetLog, planetForLevel, planetRange } from '../src/game/planets';
 import { PuzzleState } from '../src/game/state';
 import { StarBook, parMs, starCount, starSlots } from '../src/game/stars';
-import { WEEKEND_POOL, WeekendProgress, daysToWeekend, visitorFor, weekendLevel, weekendOf, weekendRecords } from '../src/game/weekend';
+import { WEEKEND_POOL, WeekendProgress, daysToWeekend, visitorFor, weekendLevel, weekendOf, weekendRecords, weekendSlots } from '../src/game/weekend';
 import { canonicalKey, makeRecord, validateRecord } from '../src/puzzle/catalog';
 import { DEEP, EARLY, PLATEAU, SAMPLE, SHAPED, SUMMIT } from '../src/puzzle/campaign';
 import { DAILY_POOL, dailyLevel, dailyTwist, dayDate, dayOf } from '../src/puzzle/daily';
@@ -68,8 +68,8 @@ describe('shaped boards', () => {
 
 describe('challenge twists', () => {
   const level = { ...LEVELS[2], boss: false };
-  it('No wrong marks: an X on an alien is refused and costs a miss, once per tile', () => {
-    const st = new PuzzleState(level, () => 0, 'clean');
+  it('Crosses first: an X on an alien is refused and costs a miss, once per tile', () => {
+    const st = new PuzzleState(level, () => 0, 'crosses');
     const alien = level.creatures[0];
     expect(st.toggleMark(alien)).toBe(false);
     expect(st.marks[alien]).toBe(false);
@@ -87,7 +87,7 @@ describe('challenge twists', () => {
   });
 
   it('three wrong marks end the attempt', () => {
-    const st = new PuzzleState(level, () => 0, 'clean');
+    const st = new PuzzleState(level, () => 0, 'crosses');
     for (const c of level.creatures.slice(0, 3)) st.toggleMark(c);
     expect(st.failed).toBe(true);
     expect(st.over).toBe(true);
@@ -124,15 +124,18 @@ describe('challenge twists', () => {
     expect(st.missCount).toBe(0);
   });
 
-  it('every Wednesday Daily has a twist, taking turns week by week; other days have none', () => {
+  it('every Wednesday Daily has a twist, Crosses first every second week; other days have none', () => {
     const wed = [0, 1, 2, 3, 4, 5, 6].map((d) => 10 + d).find((d) => dayDate(d).weekday === 3)!;
     expect(dailyTwist(wed)).not.toBe('none');
     expect(dailyTwist(wed + 7)).not.toBe(dailyTwist(wed));
-    expect(dailyTwist(wed + 14)).toBe(dailyTwist(wed));
+    const year = Array.from({ length: 52 }, (_, w) => dailyTwist(wed + 7 * w));
+    expect(year.filter((_, w) => w % 2 === (year[0] === 'crosses' ? 0 : 1)).every((t) => t === 'crosses')).toBe(true);
+    expect(year.filter((t) => t === 'dark').length).toBeGreaterThan(8);
+    expect(year.filter((t) => t === 'nocross').length).toBeGreaterThan(8);
     for (let d = wed + 1; d < wed + 7; d++) expect(dailyTwist(d)).toBe('none');
     const lvl = dailyLevel(wed);
     expect(lvl.daily.twist).toBe(dailyTwist(wed));
-    expect(lvl.daily.label).toMatch(/No wrong marks|Crosses first/);
+    expect(lvl.daily.label).toMatch(/No crosses|Lights out|Crosses first/);
   });
 });
 
@@ -158,8 +161,8 @@ describe('Clear board (replaces Restart)', () => {
     expect(st.clearMarks()).toEqual([]);
   });
 
-  it('keeps refused X misses under No wrong marks', () => {
-    const st = new PuzzleState(level, () => 0, 'clean');
+  it('keeps refused X misses', () => {
+    const st = new PuzzleState(level, () => 0, 'crosses');
     st.toggleMark(level.creatures[0]);
     st.toggleMark(empties[0]);
     st.clearMarks();
@@ -180,7 +183,7 @@ describe('Clear board (replaces Restart)', () => {
   });
 
   it('does nothing once the attempt is over', () => {
-    const st = new PuzzleState(level, () => 0, 'clean');
+    const st = new PuzzleState(level, () => 0, 'crosses');
     st.toggleMark(empties[0]);
     for (const c of level.creatures.slice(0, 3)) st.toggleMark(c);
     expect(st.over).toBe(true);
@@ -306,8 +309,11 @@ describe('weekend set', () => {
       for (const r of recs) { ids.add(r.id); expect(campaign.has(canonicalKey(parseColorArt(r.art))), r.id).toBe(false); }
       const l = weekendLevel(sat + 7 * w, 2);
       expect(l.weekend.twist).toBe('crosses');
+      expect(weekendLevel(sat + 7 * w, 1).weekend.twist).toBe(weekendSlots(sat)[1].twist === 'dark' === (w % 2 === 0) ? 'dark' : 'nocross');
+      expect(new Set(recs.map((r) => r.id)).size).toBe(3);
     }
-    expect(ids.size).toBe(52 * 3);
+    // The shaped and Crosses first boards last a year; the middle challenge comes round again after about seven months.
+    expect(ids.size).toBeGreaterThan(52 * 2 + 25);
   });
 
   it('every weekend board passes the validator', () => {

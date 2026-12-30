@@ -490,8 +490,11 @@ button { font: inherit; color: inherit; }
 .board-title.praising .board-hint { visibility: hidden; }
 .praise-slot { bottom: 6px; top: auto; }
 @media (max-width: 360px) {
+  /* Chris's phone, with iOS Display Zoom on, is 320 wide: "All 9 found" and the streak share the top line. */
+  .finish-head { align-items: flex-start; }
   .finish-card h2 { white-space: nowrap; font-size: 19px; }
-  .finish-card .streak-label, .finish-card .streak-row.milestone #streakText { font-size: 15px; }
+  .finish-card .finish-kicker { white-space: nowrap; letter-spacing: 0.12em; }
+  .finish-card .streak-label, .finish-card .streak-row.milestone #streakText { font-size: 14px; letter-spacing: 0.07em; line-height: 16px; white-space: nowrap; }
   .nudge { font-size: 12.5px; }
   .nudge-act { font-size: 11px; padding: 5px 7px; }
 }
@@ -706,15 +709,16 @@ button { font: inherit; color: inherit; }
    and the how-to line turns into an amber challenge strip for the whole attempt. */
 .twist-card { text-align: center; align-items: center; border-color: #FFB547; box-shadow: 0 0 40px rgba(255,181,71,0.28); background: radial-gradient(120% 80% at 50% 0%, rgba(255,181,71,0.16), var(--panel) 70%); }
 .twist-card > * { flex-shrink: 0; }
-.twist-card .finish-kicker { color: #FFB547; }
+.twist-card .finish-kicker { color: #FFB547; white-space: nowrap; }
 .twist-card h2 { font-size: 28px; letter-spacing: 0.06em; color: #FFD27A; text-transform: uppercase; }
-.twist-sub { margin: -4px 0 2px; color: var(--text); font-size: 15px; font-weight: 700; }
+.twist-sub { text-wrap: balance; margin: -4px 0 2px; color: var(--text); font-size: 15px; font-weight: 700; }
 .twist-rules { margin: 0; padding: 0; list-style: none; counter-reset: tw; display: flex; flex-direction: column; gap: 10px; text-align: left; align-self: stretch; }
 .twist-rules li { counter-increment: tw; display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; font-size: 15px; line-height: 1.35; color: var(--text); }
 .twist-rules li::before { content: counter(tw); width: 26px; height: 26px; border-radius: 50%; background: #FFB547; color: #1A1206; font-weight: 900; display: grid; place-items: center; font-size: 14px; }
 .twist-rules b { color: #FFD27A; }
 .twist-card .btn { align-self: stretch; margin-top: 4px; }
-.howto.twist { position: relative; z-index: 1; margin-top: 8px; padding: 7px 12px; border-radius: 12px; flex-wrap: nowrap; white-space: nowrap; background: #2A2213; border: 1px solid rgba(255,181,71,0.55); color: #FFE2B0; }
+/* No z-index: it lifted the strip over the main menu and the challenge card (Chris, 2026-12-29). */
+.howto.twist { margin-top: 8px; padding: 7px 12px; border-radius: 12px; flex-wrap: nowrap; white-space: nowrap; background: #2A2213; border: 1px solid rgba(255,181,71,0.55); color: #FFE2B0; }
 .howto.twist b { color: #FFD27A; }
 .howto.twist .twist-flag { color: #FFB547; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; }
 
@@ -728,3 +732,11 @@ button { font: inherit; color: inherit; }
 .finish-stars .star.bonus.kept i { color: rgba(255,181,71,0.35); }
 .finish-stars .star.new:nth-child(4) i { animation-delay: 420ms; }
 .twist-card #twistSkip { margin-top: 8px; }
+@media (max-width: 360px) {
+  /* "1000 levels cleared!" needs the whole line. */
+  .finish.long-title .streak-best { display: none; }
+  .finish-stars { gap: 8px; }
+  .finish-stars .star small { letter-spacing: 0; white-space: nowrap; }
+  .finish-goal { text-wrap: balance; }
+  .twist-card .finish-kicker { letter-spacing: 0.12em; }
+}

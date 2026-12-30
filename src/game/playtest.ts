@@ -58,6 +58,7 @@ export type PlaytestEvent =
   | { type: 'crosses-done'; board: string; ms: number }
   | { type: 'twist-intro'; board: string; twist: string }
   | { type: 'challenge-skip'; board: string }
+  | { type: 'challenge-pay'; board: string; hint: boolean; reveal: boolean }
   | { type: 'campaign-complete'; level: number }
   | { type: 'planet-complete'; planet: number }
   | { type: 'planet-arrive'; planet: number; level: number }

@@ -28,13 +28,15 @@ import { COLLECTION_KEY, Collection, SHINY_CHANCE, SPECIES, VISITORS, shinyLook,
 import { LEVELS_PER_PLANET, PLANETS, calmTheme, PLANETS_KEY, PlanetLog, planetForLevel, planetRange } from './game/planets';
 import { STARS_KEY, StarBook, parMs, starSlots } from './game/stars';
 import type { StarResult } from './game/stars';
-import { WEEKEND_KEY, WEEKEND_SLOTS, WeekendProgress, daysToWeekend, visitorFor, weekendLevel, weekendOf, type WeekendLevel } from './game/weekend';
+import { WEEKEND_KEY, weekendSlots, WeekendProgress, daysToWeekend, visitorFor, weekendLevel, weekendOf, type WeekendLevel } from './game/weekend';
 import { GOALS_KEY, Goals, weekStart, type GoalReward, type GoalView } from './game/goals';
 import { visit } from './game/retention';
 import { planReminders } from './game/reminders';
 import { notifyPermission, onReminderTap, requestNotify, setReminders } from './platform/notify';
 import { CAMPAIGN as LEVELS, EXPANSE_FIRST, type CampaignLevel } from './puzzle/campaign';
-import { DAILY_EPOCH, TWIST_NAMES, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
+import { CHALLENGES } from './puzzle/twists';
+import { CHALLENGES_KEY, CHALLENGE_HINT, ChallengeRewards, PLANET_REVEAL, type ChallengePay, missedNote, winsChallenge } from './game/challenges';
+import { DAILY_EPOCH, dailyLevel, dayDate, dayNumber, dayOf, monthName, shortDate, weekdayName, type DailyLevel } from './puzzle/daily';
 import { DailyProgress, giftFor, nextBigGift } from './game/dailyProgress';
 import { formatTime, shareResult } from './game/dailyShare';
 import { shareText } from './platform/share';
@@ -86,7 +88,7 @@ function setting(k: Setting): boolean {
 /** How long the "lose your streak?" card ignores its lose button, so a double tap can't answer it. */
 const STREAK_ASK_MS = 500;
 /** Player progress cleared by Reset progress. Hints, purchases and settings are kept. */
-const PROGRESS_KEYS = [SAVE_KEY, SAVE_NUM_KEY, MAX_LEVEL_KEY, 'crystalien.streak.v1', 'crystalien.daily.v1', 'crystalien.dailyPrompt', GUIDE_KEY, COLLECTION_KEY, GOALS_KEY, 'crystalien.remindAsked', STARS_KEY, PLANETS_KEY, WEEKEND_KEY];
+const PROGRESS_KEYS = [SAVE_KEY, SAVE_NUM_KEY, MAX_LEVEL_KEY, 'crystalien.streak.v1', 'crystalien.daily.v1', 'crystalien.dailyPrompt', GUIDE_KEY, COLLECTION_KEY, GOALS_KEY, 'crystalien.remindAsked', STARS_KEY, PLANETS_KEY, WEEKEND_KEY, CHALLENGES_KEY];
 /** The level 1 guide has been finished or skipped (or the player was already past level 1 before it existed). */
 function guideDone(): boolean {
   try { return localStorage.getItem(GUIDE_KEY) === 'done' || maxLevel() >= 1; } catch { return true; }
@@ -187,6 +189,8 @@ export class App {
   private replaying = false;
   /** The player chose "Play it normally" on this challenge level (until they move to another level). */
   private challengeOff = false;
+  /** Hints and Reveals paid for won challenge levels. */
+  private readonly challenges = new ChallengeRewards();
   /** Replay stars and best times, which planets' arrival cards were seen, and this weekend's set. */
   readonly stars = new StarBook();
   readonly planets = new PlanetLog();
@@ -254,6 +258,12 @@ export class App {
         haptic('select'); sfx('select');
         this.showTip(TAP_TWICE.kicker, TAP_TWICE.text);
         this.wake();
+      },
+      marksOff: () => {
+        // No crosses: the first single tap of an attempt says why nothing happened.
+        if (this.toldMarksOff) return;
+        this.toldMarksOff = true;
+        this.toast('X marks are off. Double-tap to reveal.');
       },
       pending: (cell) => { this.view.pendingCell = cell; this.wake(); },
       schedule: (fn, ms) => window.setTimeout(fn, ms),
@@ -485,7 +495,8 @@ export class App {
     // Challenge levels (601+) play their twist unless the player chose to play the board normally.
     const challenge = this.onEvent ? undefined : LEVELS[this.index].challenge;
     const twist = this.dailyLvl?.daily.twist ?? this.wkndLvl?.weekend.twist ?? (challenge && !this.challengeOff ? challenge : 'none');
-    this.state = new PuzzleState(b, undefined, twist);
+    this.state = new PuzzleState(b, undefined, twist, 'lamps' in b ? b.lamps : undefined);
+    this.toldMarksOff = false;
     // A board started under the open menu (map, Daily, weekend) starts its clock when the menu closes.
     if (!$('home').hidden) this.homeOpenedAt = performance.now();
     this.undos = 0;
@@ -539,11 +550,9 @@ export class App {
     // Twist boards: the how-to line becomes an amber challenge strip for the whole attempt (Chris, 2026-12-16).
     const howto = $('howto');
     howto.classList.toggle('twist', twist !== 'none');
-    howto.innerHTML = twist === 'crosses'
-      ? '<span class="twist-flag">Crosses first</span><span><b>X</b> only empty crystals</span>'
-      : twist === 'clean'
-        ? '<span class="twist-flag">No wrong marks</span><span>an <b>X</b> on an alien costs a miss</span>'
-        : '<span><b>Tap</b> or <b>drag</b> to mark</span><span class="dot" aria-hidden="true">·</span><span><b>Double-tap</b> to reveal</span>';
+    howto.innerHTML = twist !== 'none'
+      ? `<span class="twist-flag">${CHALLENGES[twist].name}</span><span>${CHALLENGES[twist].strip}</span>`
+      : '<span><b>Tap</b> or <b>drag</b> to mark</span><span class="dot" aria-hidden="true">·</span><span><b>Double-tap</b> to reveal</span>';
     this.view.setBoss(b.boss);
     // A twist board's frame glows amber, so the challenge is visible on the board itself.
     this.view.setAccent(twist !== 'none' ? TWIST_ACCENT : PLANETS[Math.max(0, this.planetIdx)].accent);
@@ -589,6 +598,7 @@ export class App {
     if (result !== 'ignored') { this.hideTip(); this.movedThisAttempt = true; }
     if (result === 'found') {
       this.tl += 'f';
+      this.view.lightFrom = cell;
       this.view.clearGlow(cell);
       this.view.play('found', cell);
       this.view.play('point', cell);
@@ -655,8 +665,13 @@ export class App {
     // A tester jumping ahead from the map replays: no unlock and no new max level.
     const ahead = this.replaying && st.board.number > prevMax;
     const unlock = ahead ? null : unlockedBy(st.board.number, prevMax);
-    const challengeWon = !!LEVELS[this.index].challenge && st.twist !== 'none';
+    const { challenge } = LEVELS[this.index];
+    const challengeWon = winsChallenge(challenge, st.twist, st.missCount);
+    const hadStar = !!this.stars.get(st.board.number)?.challenge;
     const gained = this.stars.record(st.board.number, st.n, st.board.grade, { ms, misses: st.missCount }, challengeWon);
+    const paid = challengeWon ? this.payChallenge(hadStar) : null;
+    // Challenge taken, but with misses: say what a clean replay still earns.
+    const missed = challenge && st.twist !== 'none' && !challengeWon ? missedNote(this.challenges.owed(st.board.number, challenge, hadStar), hadStar) : '';
     // The last level of a planet, cleared for the first time: its badge goes up on the Map.
     const planetDone = !ahead && st.board.number > prevMax && st.board.number % LEVELS_PER_PLANET === 0;
     const rewards = this.goals.record({ type: 'clear', misses: st.missCount, hints: st.hintsUsed, n: st.n });
@@ -671,6 +686,9 @@ export class App {
       $('finishStats').textContent = `${st.board.name} · ${time} · ${miss}${hints}`;
       $('finishKicker').textContent = `All ${st.n} found`;
       this.showStars(st.board.number, gained, { ms, misses: st.missCount }, challengeWon);
+      this.showChallengePay(paid);
+      $('finishDailyNote').textContent = missed;
+      $('finishDailyNote').hidden = !missed;
       const next = LEVELS[this.index + 1];
       $('finishNext').textContent = '★ Next up: a boss level, a little harder.';
       if (this.replaying) {
@@ -702,6 +720,7 @@ export class App {
         window.setTimeout(() => this.toast(`${PLANETS[p].name} complete! Its badge is on the Map.`), 900);
         logEvent({ type: 'planet-complete', planet: p });
       }
+      $('finish').classList.toggle('long-title', $('finishTitle').textContent!.length > 16);
       this.showStreak(won.count, won.newBest);
       this.showUnlock(unlock);
       this.showGoalRewards(rewards);
@@ -854,7 +873,8 @@ export class App {
     if (next !== this.step || !hint.textContent) {
       if (next !== this.step) logEvent({ type: 'lesson', board: st.board.id, step: next, found: st.foundCount, misses: st.missCount });
       this.step = next;
-      hint.textContent = lesson[next].text;
+      // A challenge's own tip: the board's normal one can ask for X marks that No crosses doesn't have.
+      hint.textContent = st.twist !== 'none' ? CHALLENGES[st.twist].note : lesson[next].text;
       hint.classList.remove('flash'); void hint.offsetWidth; hint.classList.add('flash');
     }
     hint.classList.toggle('after', !lesson[this.step].until && st.foundCount > 0);
@@ -865,6 +885,12 @@ export class App {
     ]);
     hint.classList.toggle('boss', this.level.boss && this.step === 0);
     hint.classList.remove('guide');
+  }
+
+  /** This challenge doesn't use that button, so it's grayed out. */
+  private isOff(id: 'btnUndo' | 'btnClear' | 'btnEliminate') {
+    const { twist } = this.state;
+    return twist !== 'none' && CHALLENGES[twist].off.includes(id);
   }
 
   private syncRest() {
@@ -882,8 +908,8 @@ export class App {
       this.fitStatus();
       if (groups.length) logEvent({ type: 'empty-group', board: st.board.id, groups: key });
     }
-    $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo;
-    $<HTMLButtonElement>('btnClear').disabled = st.over || st.complete || !st.clearable.length;
+    $<HTMLButtonElement>('btnUndo').disabled = !st.canUndo || this.isOff('btnUndo');
+    $<HTMLButtonElement>('btnClear').disabled = st.over || st.complete || !st.clearable.length || this.isOff('btnClear');
     for (const kind of ['eliminate', 'alien'] as const) {
       const id = kind === 'eliminate' ? 'Eliminate' : 'Alien';
       const label = kind === 'eliminate' ? 'Hint' : 'Reveal';
@@ -892,8 +918,9 @@ export class App {
       badge.textContent = n > 0 ? String(n) : this.ads.ready() ? 'AD' : '+';
       badge.classList.toggle('ad', n <= 0);
       const btn = $<HTMLButtonElement>(`btn${id}`);
-      btn.disabled = st.over;
-      btn.setAttribute('aria-label', `${label}, ${n > 0 ? `${n} left` : this.ads.ready() ? 'watch a video to earn one' : 'none left, get more in the Shop'}`);
+      const off = kind === 'eliminate' && this.isOff('btnEliminate');
+      btn.disabled = st.over || off;
+      btn.setAttribute('aria-label', off ? `${label}, not used in this challenge` : `${label}, ${n > 0 ? `${n} left` : this.ads.ready() ? 'watch a video to earn one' : 'none left, get more in the Shop'}`);
     }
   }
 
@@ -907,6 +934,8 @@ export class App {
     // A Hint already on the board and not yet acted on: show it again rather than charge for the same step.
     if (kind === 'eliminate' && this.view.targets.size && !$('tipCard').hidden) { this.showTip('Hint', $('tipText').textContent ?? ''); return; }
     if (kind === 'eliminate' && this.view.targets.size && this.lastHintText) { this.showTip('Hint', this.lastHintText); return; }
+    // Lights out: the same step again is free until the player acts on it, since a Hint there may ring no tiles at all.
+    if (kind === 'eliminate' && st.lit && this.darkPaid && this.darkPaid === this.darkKey()) { this.useEliminate(true, 'Hint'); this.syncHud(); this.wake(); return; }
     if (!this.hasWork(kind)) { this.toast(kind === 'eliminate' ? 'Nothing left to cross out. Reveal an alien!' : 'Every alien is found.'); return; }
     // Out, and no video to offer (ads off, or none loaded yet): point to the Shop and the Daily instead.
     if (this.wallet.count(kind) <= 0 && !this.ads.ready()) { this.offerShop(kind); return; }
@@ -927,16 +956,24 @@ export class App {
     return kind === 'eliminate' ? eliminateHint(this.state) !== null : alienHint(this.state) !== null;
   }
 
+  /** Names the Lights out step the player is on, by its reason and not its tiles. */
+  private darkKey() {
+    const h = eliminateHint(this.state);
+    return h && `${this.state.board.id} ${this.state.foundCount} ${h.kind} ${[...h.why, ...(h.where ?? [])].map((g) => g.type + g.index)}`;
+  }
+  /** The Lights out step already paid for. */
+  private darkPaid: string | null = null;
+
   /**
    * Hint (Chris, 2026-12-07): explains the next deduction and lets the player make it. The reasoning group lights up,
    * the tiles it rules out get a dashed ring until the player crosses them out, and a forced alien gets a glow for the
    * player to reveal. Nothing is marked for them.
    */
-  private useEliminate(free = false) {
+  private useEliminate(free = false, title = free ? 'Show me' : 'Hint') {
     const st = this.state;
     const h = eliminateHint(st);
     if (!h) { if (!free) this.wallet.refund('eliminate'); return; }
-    if (!free) { st.hintPointed(); this.tl += 'h'; }
+    if (!free) { st.hintPointed(); this.tl += 'h'; this.darkPaid = st.lit ? this.darkKey() : null; }
     const now = performance.now();
     this.view.setTargets(h.cells, now);
     this.hintFocus = h.focus ?? -1;
@@ -946,9 +983,9 @@ export class App {
     const n = h.cells.length;
     const todo = h.focus !== undefined
       ? (n ? ` Cross out the ringed tile${n > 1 ? 's' : ''}, then double-tap the glowing one.` : ' Double-tap it to reveal.')
-      : ` Cross out the ${n > 1 ? `${n} ringed tiles` : 'ringed tile'}.`;
+      : n ? ` Cross out the ${n > 1 ? `${n} ringed tiles` : 'ringed tile'}.` : '';
     this.lastHintText = h.text + todo;
-    this.showTip(free ? 'Show me' : 'Hint', this.lastHintText);
+    this.showTip(title, this.lastHintText);
   }
   private lastHintText = '';
 
@@ -969,6 +1006,7 @@ export class App {
     const cell = alienHint(st);
     if (cell === null || !st.hintReveal(cell)) { this.wallet.refund('alien'); return; }
     this.tl += 'r';
+    this.view.lightFrom = cell;
     this.view.clearGlow(cell);
     this.view.play('found', cell);
     this.view.play('point', cell);
@@ -976,7 +1014,7 @@ export class App {
     haptic('record'); sfx('found', st.foundCount);
     logEvent({ type: 'found', board: st.board.id, cell, at: Math.round(performance.now() - st.startedAt) });
     this.alienFound(cell);
-    this.showTip('Reveal', 'Found one! Tap Hint to clear around it.');
+    this.showTip('Reveal', this.isOff('btnEliminate') ? 'Found one!' : 'Found one! Tap Hint to clear around it.');
     if (st.complete) this.endTimer = window.setTimeout(() => this.finish(), Math.min(FOUND_MS, 700));
   }
 
@@ -997,6 +1035,8 @@ export class App {
 
   /** A short cheer when the player's own X's needed real logic. Never for cleanup or lucky guesses. */
   private affirm(cells: number[]) {
+    // Lights out: praise would confirm things the player can't see yet.
+    if (this.state.lit) return;
     const skill = trickyMarks(this.state, cells);
     const text = this.praise.pick(skill, performance.now());
     if (!text || !skill) return;
@@ -1051,7 +1091,7 @@ export class App {
 
   // ---- challenge twists ----
 
-  /** No wrong marks / Crosses first: an X landed on an alien. It's refused, and it costs a miss. */
+  /** Crosses first: an X landed on an alien. It's refused, and it costs a miss. */
   private onRefused(cell: number) {
     const st = this.state;
     this.tl += 'x';
@@ -1059,9 +1099,7 @@ export class App {
     this.float(cell, st.failed ? 'Alien here · out of misses' : 'Alien here!', 'miss');
     // The first refused X of an attempt says why, so it never reads as a bug.
     if (!st.failed && st.wrongMarks.size === 1) {
-      this.showTip(TWIST_NAMES[st.twist], st.twist === 'crosses'
-        ? 'That crystal hides an alien, so it can\'t take an X. Cross out the empty crystals around it; the aliens pop out at the end. Sure of one? Double-tap it.'
-        : 'That crystal hides an alien, so it can\'t take an X. In this challenge a wrong X costs a miss.');
+      this.showTip(CHALLENGES.crosses.name, 'That crystal hides an alien, so it can\'t take an X. Cross out the empty crystals around it; the aliens pop out at the end. Sure of one? Double-tap it.');
     }
     haptic('invalid'); sfx('miss');
     this.bump('misses');
@@ -1568,6 +1606,7 @@ export class App {
    */
   private nudge() {
     if (this.guideOn) return; // the guide offers its own free nudge instead
+    if (this.isOff('btnEliminate')) return; // No crosses has no Hint
     const st = this.state;
     const blocked = st.over || !this.movedThisAttempt || this.nudgedThisAttempt || document.hidden || !$('tipCard').hidden
       || !$('adSheet').hidden || !$('dailySheet').hidden || !$('playtest').hidden || !$('finish').hidden || !$('home').hidden || $('controls').hidden
@@ -1909,6 +1948,28 @@ export class App {
     row.setAttribute('aria-label', `${items.filter(([, best]) => best).length} of ${items.length} stars: ${items.map(([on, best, , l]) => `${l} ${said(on, best)}`).join(', ')}`);
   }
 
+  /** A challenge level was won: adds what it pays (first win: a Hint; the planet's last one: a Reveal too). */
+  private payChallenge(hadStar: boolean): ChallengePay {
+    const { id, number, challenge } = LEVELS[this.index];
+    const planet = planetForLevel(number);
+    const { first, last } = planetRange(planet);
+    const planetDone = this.stars.bonus(first, last) >= LEVELS.slice(first - 1, last).filter((l) => l.challenge).length;
+    const pay = this.challenges.win({ level: number, twist: challenge!, planet, hadStar, planetDone });
+    if (pay.hint) this.wallet.grant(CHALLENGE_HINT);
+    if (pay.reveal) this.wallet.grant(PLANET_REVEAL);
+    if (pay.hint || pay.reveal) logEvent({ type: 'challenge-pay', board: id, ...pay });
+    return pay;
+  }
+
+  /** The finish card's reward row for a challenge that paid. */
+  private showChallengePay(pay: ChallengePay | null) {
+    $('finishGift').hidden = !pay?.hint && !pay?.reveal;
+    if (!pay || $('finishGift').hidden) return;
+    $('finishDailyStreak').textContent = pay.reveal ? `Every ${PLANETS[planetForLevel(LEVELS[this.index].number)].name} challenge won!` : 'Challenge won!';
+    $('finishGiftChips').replaceChildren(...giftChips({ eliminate: pay.hint ? CHALLENGE_HINT.eliminate : 0, alien: pay.reveal ? PLANET_REVEAL.alien : 0 }, true));
+    if (pay.reveal) haptic('levelup');
+  }
+
   private finishWeekend(ms: number) {
     const st = this.state;
     const lvl = this.wkndLvl!;
@@ -1939,7 +2000,7 @@ export class App {
       this.showGoalRewards(rewards);
       const left = [0, 1, 2].find((k) => !this.weekend.cleared(sat, k));
       if (left !== undefined) {
-        $('btnNext').textContent = `NEXT: ${WEEKEND_SLOTS[left].title.toUpperCase()}`;
+        $('btnNext').textContent = `NEXT: ${weekendSlots(sat)[left].title.toUpperCase()}`;
         $('btnNext').className = 'btn btn-primary';
         this.nextAction = () => this.playWeekend(left);
       } else {
@@ -1978,7 +2039,7 @@ export class App {
     $('wkSub').textContent = came ? `${VISITORS[v].name} joined your gallery. A new visitor comes next weekend.` : 'Clear all three this weekend and a visitor alien joins your gallery. It only comes this once.';
     this.paintLook($<HTMLCanvasElement>('wkVisitor'), 64, VISITORS[v].look, { smile: came ? 1 : 0 }, !came);
     $('wkVisitorName').textContent = came ? VISITORS[v].name : '???';
-    $('wkList').replaceChildren(...WEEKEND_SLOTS.map((slot, k) => {
+    $('wkList').replaceChildren(...weekendSlots(sat).map((slot, k) => {
       const done = this.weekend.cleared(sat, k);
       const lvl = weekendLevel(sat, k);
       const b = document.createElement('button');
@@ -2132,24 +2193,30 @@ export class App {
     const st = this.state;
     if (st.twist === 'none' || this.movedThisAttempt || st.over || !$('home').hidden || !$('twistSheet').hidden) return;
     const campaign = !this.onEvent;
-    $('twistKicker').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · Today's challenge` : this.wkndLvl ? 'Weekend challenge' : `Level ${st.board.number} · Challenge level`;
-    $('twistName').textContent = TWIST_NAMES[st.twist];
-    $('twistSub').textContent = campaign ? 'Take the challenge for a bonus star, or play it as a normal board.' : "This isn't a normal board.";
+    $('twistKicker').textContent = this.dailyLvl ? `Daily #${this.dailyLvl.number} · Today's challenge` : this.wkndLvl ? 'Weekend challenge' : `Level ${st.board.number} · Challenge`;
+    $('twistName').textContent = CHALLENGES[st.twist].name;
+    $('twistSub').textContent = campaign ? this.challengeOffer() : "This isn't a normal board.";
     $('twistSkip').hidden = !campaign;
     $('twistGo').textContent = campaign ? 'TAKE THE CHALLENGE' : 'START';
-    const rules = st.twist === 'crosses'
-      ? ['<b>Cross out</b> every empty crystal: tap or drag.',
-        '<b>Don\'t X an alien.</b> That crystal refuses it, and it costs a miss.',
-        'Cross the last empty one and <b>every alien pops out</b> on its own. Sure of one early? Double-tap it.']
-      : ['Play as usual: tap to mark, <b>double-tap</b> to reveal.',
-        '<b>Don\'t X an alien.</b> That crystal refuses it, and it costs a miss.',
-        'Only cross out crystals you\'re <b>sure</b> are empty.'];
+    const rules = CHALLENGES[st.twist].rules;
     $('twistRules').innerHTML = rules.map((r) => `<li><span>${r}</span></li>`).join('');
     $('twistSheet').hidden = false;
     this.twistOpenedAt = performance.now();
     logEvent({ type: 'twist-intro', board: st.board.id, twist: st.twist });
   }
   private twistOpenedAt = 0;
+  /** No crosses: the first single tap of this attempt has been answered. */
+  private toldMarksOff = false;
+
+  /** What the challenge card says a win is worth on this campaign level. */
+  private challengeOffer(): string {
+    const { number, challenge } = LEVELS[this.index];
+    const star = !!this.stars.get(number)?.challenge;
+    if (!this.challenges.owed(number, challenge!, star)) return 'You already won this one. Take it again, or play it as a normal board.';
+    return star
+      ? 'A new challenge on this level. Win with no misses for a free Hint.'
+      : 'Win with no misses for a bonus star and a free Hint.';
+  }
 
   /** START on the challenge card: the clock starts now, not while the player was reading. */
   private twistIntroClosed() {

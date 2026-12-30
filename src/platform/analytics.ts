@@ -76,6 +76,7 @@ export function toAnalytics(e: PlaytestEvent, ctx: LevelContext | null = current
     case 'planet-complete': return { name: 'planet_complete', params: { planet: e.planet } };
     case 'campaign-complete': return { name: 'campaign_complete', params: { level: e.level } };
     case 'challenge-skip': return { name: 'challenge_skip', params: lvl };
+    case 'challenge-pay': return { name: 'challenge_reward', params: { ...lvl, hint: e.hint ? 1 : 0, reveal: e.reveal ? 1 : 0 } };
     case 'weekend-start': return { name: 'weekend_start', params: { slot: e.slot } };
     case 'weekend-clear': return { name: 'weekend_complete', params: { slot: e.slot, seconds: secs(e.ms), misses: e.misses, set: e.set, visitor: e.visitor } };
     case 'map-play': return { name: 'map_play', params: { level: e.level, replay: e.replay ? 1 : 0 } };

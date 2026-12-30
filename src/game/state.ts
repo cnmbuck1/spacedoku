@@ -3,21 +3,13 @@
 
 import { VOID, colOf, colorsOf, rowOf } from '../puzzle/rules';
 import type { Level } from '../puzzle/boards';
+import { litBy, litFrom } from '../puzzle/dark';
+import type { Twist } from '../puzzle/twists';
 
 export type RevealResult = 'found' | 'empty' | 'ignored';
 
 /** A row, column or color group. `index` is the row, the column or the color index. */
 export interface Group { type: 'row' | 'col' | 'color'; index: number }
-
-/**
- * Challenge twists (Chris, 2026-12-13), for some Dailies and the weekend set:
- *   clean    No wrong marks: an X on a tile that hides an alien is refused and costs a miss.
- *   crosses  Crosses first: cross out every empty tile (an X on an alien costs a miss, as in clean); when the last
- *            empty tile gets its X, every alien still hidden pops out at once. A double-tap still opens a tile
- *            (Chris, 2026-12-16: refusing it read as broken), so a player sure of an alien can bring it out early.
- */
-export type { Twist } from '../puzzle/daily';
-import type { Twist } from '../puzzle/daily';
 
 /** Misses allowed per attempt; the last one ends the attempt. */
 export const MAX_MISSES = 3;
@@ -50,15 +42,28 @@ export class PuzzleState {
   private undoStack: MarkAction[] = [];
   private readonly solution: Set<number>;
 
-  /** X's refused because an alien was under them (clean and crosses twists). Each one is a miss. */
+  /** X's refused because an alien was under them (crosses twist). Each one is a miss. */
   readonly wrongMarks = new Set<number>();
 
-  constructor(readonly board: Level, private now: () => number = () => performance.now(), readonly twist: Twist = 'none') {
+  constructor(readonly board: Level, private now: () => number = () => performance.now(), readonly twist: Twist = 'none', private lamps: readonly number[] = []) {
+    this.lit = twist === 'dark' ? litFrom(lamps, board.n) : null;
     this.n = board.n;
     this.marks = new Array<boolean>(board.n * board.n).fill(false);
     this.solution = new Set(board.creatures);
     this.startedAt = now();
   }
+
+  // ---- challenge twists (src/puzzle/twists.ts) ----
+
+  /** Lights out: the crystals in full light. Null on every other board. */
+  lit: Set<number> | null;
+  isDark(cell: number) { return !!this.lit && !this.lit.has(cell); }
+  private light(cell: number) {
+    if (!this.lit) return;
+    for (const c of this.complete ? this.board.colors.keys() : litBy(cell, this.n)) this.lit.add(c);
+  }
+  /** A single tap can cost a miss on these twists, or never does anything (No crosses): slow double-taps count. */
+  get slowTaps() { return this.twist === 'crosses' || this.twist === 'nocross'; }
 
   get foundCount() { return this.found.size; }
   get missCount() { return this.misses.size + this.wrongMarks.size; }
@@ -72,7 +77,7 @@ export class PuzzleState {
 
   isRevealed(cell: number) { return this.found.has(cell) || this.misses.has(cell); }
   /** A tile marking can change: not opened by a reveal, and the attempt is still running. */
-  isMarkable(cell: number) { return cell >= 0 && !this.guarded.has(cell) && this.board.colors[cell] !== VOID && !this.isRevealed(cell) && !this.over; }
+  isMarkable(cell: number) { return cell >= 0 && this.twist !== 'nocross' && !this.guarded.has(cell) && this.board.colors[cell] !== VOID && !this.isRevealed(cell) && !this.over; }
   /** A cell outside a shaped board (cross or ring). */
   isVoid(cell: number) { return this.board.colors[cell] === VOID; }
 
@@ -100,11 +105,11 @@ export class PuzzleState {
   }
 
   /**
-   * Under the clean and crosses twists, an X on an alien is refused: it counts as a miss (once per tile) and the
+   * Under Crosses first, an X on an alien is refused: it counts as a miss (once per tile) and the
    * tile stays unmarked. Returns true when refused. Callers check `lastRefused` to play the feedback.
    */
   refuseMark(cell: number): boolean {
-    if (this.twist === 'none' || !this.solution.has(cell)) return false;
+    if (this.twist !== 'crosses' || !this.solution.has(cell)) return false;
     if (!this.wrongMarks.has(cell)) {
       this.wrongMarks.add(cell);
       const t = this.now();
@@ -197,6 +202,8 @@ export class PuzzleState {
       if (!fc.has(i) && !Array.from({ length: n }, (_, k) => k * n + i).some(open)) out.push({ type: 'col', index: i });
     }
     for (const k of colorsOf(colors)) {
+      // Lights out: a color still partly dark isn't ruled out as far as the player can see.
+      if (this.lit && colors.some((col, cell) => col === k && this.isDark(cell))) continue;
       if (!fk.has(k) && !colors.some((col, cell) => col === k && open(cell))) out.push({ type: 'color', index: k });
     }
     return out;
@@ -212,6 +219,7 @@ export class PuzzleState {
     if (cell < 0 || this.isVoid(cell) || this.marks[cell] || this.isRevealed(cell) || this.over) return 'ignored';
     if (this.solution.has(cell)) {
       this.found.add(cell);
+      this.light(cell);
       if (this.complete) this.finishedAt = this.now();
       return 'found';
     }
@@ -256,6 +264,7 @@ export class PuzzleState {
     if (!this.solution.has(cell) || this.found.has(cell) || this.over) return false;
     this.marks[cell] = false;
     this.found.add(cell);
+    this.light(cell);
     this.hintsUsed++;
     if (this.complete) this.finishedAt = this.now();
     return true;
@@ -271,6 +280,7 @@ export class PuzzleState {
     this.lastRefused = -1;
     this.undoStack = [];
     this.hintsUsed = 0;
+    if (this.lit) this.lit = litFrom(this.lamps, this.n);
     this.startedAt = this.now();
     this.finishedAt = null;
   }
