@@ -934,6 +934,8 @@ export class App {
     // A Hint already on the board and not yet acted on: show it again rather than charge for the same step.
     if (kind === 'eliminate' && this.view.targets.size && !$('tipCard').hidden) { this.showTip('Hint', $('tipText').textContent ?? ''); return; }
     if (kind === 'eliminate' && this.view.targets.size && this.lastHintText) { this.showTip('Hint', this.lastHintText); return; }
+    // Lights out: the same step again is free until the player acts on it, since a Hint there may ring no tiles at all.
+    if (kind === 'eliminate' && st.lit && this.darkPaid && this.darkPaid === this.darkKey()) { this.useEliminate(true, 'Hint'); this.syncHud(); this.wake(); return; }
     if (!this.hasWork(kind)) { this.toast(kind === 'eliminate' ? 'Nothing left to cross out. Reveal an alien!' : 'Every alien is found.'); return; }
     // Out, and no video to offer (ads off, or none loaded yet): point to the Shop and the Daily instead.
     if (this.wallet.count(kind) <= 0 && !this.ads.ready()) { this.offerShop(kind); return; }
@@ -954,16 +956,24 @@ export class App {
     return kind === 'eliminate' ? eliminateHint(this.state) !== null : alienHint(this.state) !== null;
   }
 
+  /** Names the Lights out step the player is on, by its reason and not its tiles. */
+  private darkKey() {
+    const h = eliminateHint(this.state);
+    return h && `${this.state.board.id} ${this.state.foundCount} ${h.kind} ${[...h.why, ...(h.where ?? [])].map((g) => g.type + g.index)}`;
+  }
+  /** The Lights out step already paid for. */
+  private darkPaid: string | null = null;
+
   /**
    * Hint (Chris, 2026-12-07): explains the next deduction and lets the player make it. The reasoning group lights up,
    * the tiles it rules out get a dashed ring until the player crosses them out, and a forced alien gets a glow for the
    * player to reveal. Nothing is marked for them.
    */
-  private useEliminate(free = false) {
+  private useEliminate(free = false, title = free ? 'Show me' : 'Hint') {
     const st = this.state;
     const h = eliminateHint(st);
     if (!h) { if (!free) this.wallet.refund('eliminate'); return; }
-    if (!free) { st.hintPointed(); this.tl += 'h'; }
+    if (!free) { st.hintPointed(); this.tl += 'h'; this.darkPaid = st.lit ? this.darkKey() : null; }
     const now = performance.now();
     this.view.setTargets(h.cells, now);
     this.hintFocus = h.focus ?? -1;
@@ -973,9 +983,9 @@ export class App {
     const n = h.cells.length;
     const todo = h.focus !== undefined
       ? (n ? ` Cross out the ringed tile${n > 1 ? 's' : ''}, then double-tap the glowing one.` : ' Double-tap it to reveal.')
-      : ` Cross out the ${n > 1 ? `${n} ringed tiles` : 'ringed tile'}.`;
+      : n ? ` Cross out the ${n > 1 ? `${n} ringed tiles` : 'ringed tile'}.` : '';
     this.lastHintText = h.text + todo;
-    this.showTip(free ? 'Show me' : 'Hint', this.lastHintText);
+    this.showTip(title, this.lastHintText);
   }
   private lastHintText = '';
 
@@ -1596,7 +1606,7 @@ export class App {
    */
   private nudge() {
     if (this.guideOn) return; // the guide offers its own free nudge instead
-    if (this.isOff('btnEliminate')) return; // No crosses and Lights out have no Hint
+    if (this.isOff('btnEliminate')) return; // No crosses has no Hint
     const st = this.state;
     const blocked = st.over || !this.movedThisAttempt || this.nudgedThisAttempt || document.hidden || !$('tipCard').hidden
       || !$('adSheet').hidden || !$('dailySheet').hidden || !$('playtest').hidden || !$('finish').hidden || !$('home').hidden || $('controls').hidden
