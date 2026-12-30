@@ -30,6 +30,9 @@ const HINT_GLOW = '#5CF2FF';
 /** Outline on the group a hint's reasoning is about: warm white marching ants, apart from the cyan glow on the X's. */
 const REASON = '#FFF3C4';
 export const FINISH_MS = 1500;
+/** A Hint's step-back of the other tiles: how long it takes, and how dark it gets. */
+const DIM_MS = 260;
+const DIM_ALPHA = 0.5;
 /** The highlight color for a selected swatch (BLOQ cyan, apart from every crystal and from the white X). */
 const HILITE = '#5CF2FF';
 /** The empty-group cue: a soft amber, so it reads as "check this" rather than as a miss. */
@@ -199,7 +202,7 @@ export class BoardView {
   /** Drops any hint glow on a tile (it was just revealed). */
   clearGlow(cell: number) { this.fx = this.fx.filter((f) => !(f.cell === cell && (f.kind === 'hint' || f.kind === 'point'))); }
   playFinish(now = performance.now()) { this.finishStart = now; }
-  resetFx() { this.litAt.clear(); this.lightFrom = -1; this.shiny.clear(); this.targets = new Set(); this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; this.focus = []; this.clearGuide(); }
+  resetFx() { this.litAt.clear(); this.lightFrom = -1; this.shiny.clear(); this.targets = new Set(); this.dim = 0; this.fx = []; this.finishStart = -1; this.pendingCell = -1; this.selected = -1; this.warn = []; this.reason = []; this.reasonWhere = []; this.focus = []; this.clearGuide(); }
 
   /** The species of alien hiding on this board (the collection), or undefined for Blip. */
   species: AlienLook | undefined;
@@ -225,17 +228,51 @@ export class BoardView {
   private reasonStart = 0;
   setReason(groups: Group[], where: Group[] = [], now = performance.now()) { this.reason = groups; this.reasonWhere = where; this.reasonStart = now; }
 
-  /** Tiles a Hint asks the player to cross out: a pulsing dashed ring on each until it gets its X. */
+  /** Tiles a Hint asks the player to cross out: a bold white ring and a faint X on each until it gets its X, while
+   *  the tiles the hint isn't about step back (Chris, 2026-12-29: the thin dashed ring was hard to see). */
   targets = new Set<number>();
   private targetStart = 0;
   setTargets(cells: number[], now = performance.now()) { this.targets = new Set(cells); this.targetStart = now; }
+  /** How far the rest of the board has stepped back (0 to 1), and the tiles that stay bright. */
+  private dim = 0;
+  private dimAt = 0;
+  private bright = new Set<number>();
+
+  /** Eases the step-back in while a Hint has tiles left to cross out, and out again once they're done. */
+  private stepBack(state: PuzzleState, now: number) {
+    const open = [...this.targets].filter((c) => !state.marks[c] && !state.isRevealed(c));
+    const on = open.length > 0 && !state.over && !state.complete;
+    if (on) {
+      const { colors } = state.board, { n } = state;
+      this.bright = new Set([...open, ...state.found, ...this.fx.filter((f) => f.kind === 'point').map((f) => f.cell)]);
+      for (const grp of this.reason) for (let k = 0; k < n * n; k++) {
+        if ((grp.type === 'row' ? rowOf(k, n) : grp.type === 'col' ? colOf(k, n) : colors[k]) === grp.index) this.bright.add(k);
+      }
+    }
+    const step = Math.min(50, Math.max(0, now - this.dimAt)) / DIM_MS;
+    this.dimAt = now;
+    this.dim = clamp01(this.dim + (on ? step : -step));
+  }
+
+  /** A square to cross out, for a Hint or the guide: readable on every crystal color, white and ice blue included. */
+  private drawToCross(g: CanvasRenderingContext2D, x: number, y: number, p: number, t: number) {
+    const a = clamp01(t / 250), k = 0.5 - 0.5 * Math.cos((t / 1100) * Math.PI * 2);
+    const ring = () => { roundRect(g, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8, p * 0.14); g.stroke(); };
+    g.save();
+    g.fillStyle = `rgba(4,8,16,${0.16 * a})`;
+    roundRect(g, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8, p * 0.14); g.fill();
+    g.strokeStyle = `rgba(2,4,8,${0.85 * a})`; g.lineWidth = Math.max(4.5, p * 0.17); ring();
+    g.strokeStyle = `rgba(255,255,255,${(0.85 + 0.15 * k) * a})`; g.lineWidth = Math.max(2.2, p * (0.07 + 0.025 * k)); ring();
+    g.restore();
+    drawSoftMark(g, x, y, p, 1, (0.25 + 0.45 * k) * a);
+  }
 
   // ---- level 1 guide ----
   /** A crystal the guide wants revealed: a steady breathing ring until it's opened (-1 for none). */
   guidePulse = -1;
   private guidePulseStart = 0;
   setGuidePulse(cell: number, now = performance.now()) { if (cell !== this.guidePulse) { this.guidePulse = cell; this.guidePulseStart = now; } }
-  /** Squares the guide asks the player to cross out: a dashed ring each, like a Hint's, until crossed. */
+  /** Squares the guide asks the player to cross out: a ring each, like a Hint's, until crossed. */
   guideCells: number[] = [];
   private guideCellsStart = 0;
   setGuideCells(cells: number[], now = performance.now()) {
@@ -266,7 +303,7 @@ export class BoardView {
 
   /** True while something is moving (the caller keeps drawing frames). */
   busy(now: number) {
-    return this.fx.length > 0 || this.lighting(now) || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || ((this.reason.length > 0 || this.reasonWhere.length > 0) && now - this.reasonStart < 4000) || this.targets.size > 0 || this.guidePulse >= 0 || this.guideCells.length > 0 || this.guideSpokes >= 0 || (this.ghost !== null && now - this.ghost.start < GHOST_MS) || (this.focus.length > 0 && now - this.focusStart < 1700);
+    return this.fx.length > 0 || this.lighting(now) || this.idling(this.lastState, now) || (this.finishStart >= 0 && now - this.finishStart < FINISH_MS + 200) || (this.warn.length > 0 && now - this.warnStart < 400) || ((this.reason.length > 0 || this.reasonWhere.length > 0) && now - this.reasonStart < 4000) || this.targets.size > 0 || this.dim > 0 || this.guidePulse >= 0 || this.guideCells.length > 0 || this.guideSpokes >= 0 || (this.ghost !== null && now - this.ghost.start < GHOST_MS) || (this.focus.length > 0 && now - this.focusStart < 1700);
   }
 
   draw(state: PuzzleState, now: number) {
@@ -290,6 +327,7 @@ export class BoardView {
     const late: (() => void)[] = [];
     const sel = this.selected;
     const dark = colors.map((_, cell) => this.darkness(state, cell, now));
+    this.stepBack(state, now);
 
     for (let cell = 0; cell < n * n; cell++) {
       if (colors[cell] === VOID) continue;
@@ -327,6 +365,12 @@ export class BoardView {
       // A selected swatch: the other colors step back a little, but stay readable for tracing rows and columns.
       if (sel >= 0 && colors[cell] !== sel && dark[cell] < 1) {
         g.fillStyle = 'rgba(4,6,10,0.28)';
+        roundRect(g, x + p * 0.04, y + p * 0.04, p * 0.92, p * 0.92, p * 0.1); g.fill();
+      }
+
+      // A Hint's tiles to cross out: everything the hint isn't about steps back.
+      if (this.dim > 0 && !this.bright.has(cell)) {
+        g.fillStyle = `rgba(4,6,10,${DIM_ALPHA * this.dim})`;
         roundRect(g, x + p * 0.04, y + p * 0.04, p * 0.92, p * 0.92, p * 0.1); g.fill();
       }
 
@@ -405,23 +449,10 @@ export class BoardView {
 
     for (const fn of late) fn();
 
-    // A Hint's tiles to cross out: a dashed ring that breathes, gone as each one gets its X.
-    if (this.targets.size) {
-      const t = now - this.targetStart;
-      const a = clamp01(t / 250), k = 0.5 - 0.5 * Math.cos((t / 1100) * Math.PI * 2);
-      g.save();
-      for (const cell of this.targets) {
-        if (state.marks[cell] || state.isRevealed(cell)) continue;
-        const x = gx + colOf(cell, n) * p, y = gy + rowOf(cell, n) * p;
-        g.fillStyle = `rgba(140,240,255,${(0.08 + 0.1 * k) * a})`;
-        roundRect(g, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8, p * 0.12); g.fill();
-        g.strokeStyle = `rgba(140,240,255,${(0.65 + 0.35 * k) * a})`;
-        g.lineWidth = Math.max(1.6, p * 0.05);
-        g.setLineDash([p * 0.1, p * 0.07]); g.lineDashOffset = -t / 60;
-        roundRect(g, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8, p * 0.12); g.stroke();
-      }
-      g.setLineDash([]);
-      g.restore();
+    // A Hint's tiles to cross out: a ring that breathes, gone as each one gets its X.
+    for (const cell of this.targets) {
+      if (state.marks[cell] || state.isRevealed(cell)) continue;
+      this.drawToCross(g, gx + colOf(cell, n) * p, gy + rowOf(cell, n) * p, p, now - this.targetStart);
     }
 
     this.drawGuide(g, state, now);
@@ -553,20 +584,10 @@ export class BoardView {
         if (grow >= 1) { g.fillStyle = rgba(diag ? REASON : HINT_GLOW, a); g.beginPath(); g.arc(ex, ey, Math.max(2.2, p * 0.06), 0, Math.PI * 2); g.fill(); }
       }
     }
-    if (this.guideCells.length) {
-      const t = now - this.guideCellsStart;
-      const a = clamp01(t / 250), k = 0.5 - 0.5 * Math.cos((t / 1100) * Math.PI * 2);
-      for (const cell of this.guideCells) {
-        if (state.marks[cell] || state.isRevealed(cell)) continue;
-        const { x, y } = at(cell);
-        g.fillStyle = `rgba(140,240,255,${(0.1 + 0.12 * k) * a})`;
-        roundRect(g, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8, p * 0.12); g.fill();
-        g.strokeStyle = `rgba(140,240,255,${(0.65 + 0.35 * k) * a})`;
-        g.lineWidth = Math.max(1.6, p * 0.05);
-        g.setLineDash([p * 0.1, p * 0.07]); g.lineDashOffset = -t / 60;
-        roundRect(g, x + p * 0.1, y + p * 0.1, p * 0.8, p * 0.8, p * 0.12); g.stroke();
-      }
-      g.setLineDash([]);
+    for (const cell of this.guideCells) {
+      if (state.marks[cell] || state.isRevealed(cell)) continue;
+      const { x, y } = at(cell);
+      this.drawToCross(g, x, y, p, now - this.guideCellsStart);
     }
     if (this.guidePulse >= 0 && !state.isRevealed(this.guidePulse)) {
       // A crystal to double-tap: a ring that breathes, with a soft halo, until it's opened.

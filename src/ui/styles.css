@@ -518,8 +518,6 @@ button { font: inherit; color: inherit; }
 .meta-tile svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; }
 .meta-alien { width: 26px; height: 26px; }
 .meta-count { font-size: 13px; color: var(--cyan); font-variant-numeric: tabular-nums; }
-.meta-dot { position: absolute; top: 7px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: #FFB547; box-shadow: 0 0 6px rgba(255,181,71,0.8); }
-.meta-dot[hidden] { display: none; }
 @media (max-height: 700px) { .home-tile.meta-tile { min-height: 42px; padding: 5px 4px; } }
 
 .wide-toggle { flex-direction: row; justify-content: space-between; padding: 10px 14px; min-height: 46px; }
@@ -556,7 +554,13 @@ button { font: inherit; color: inherit; }
 .unlock-text small { font-size: 10.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #C9B8FF; }
 .unlock-text b { font-size: 18px; color: #fff; }
 .unlock-text span { font-size: 12.5px; color: var(--dim); }
-.finish-goal { margin: 0; font-size: 13.5px; font-weight: 700; color: #9FF4FF; }
+.finish-goal { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; font-size: 13.5px; font-weight: 700; color: #9FF4FF; }
+.finish-goal.ready { color: #FFD27A; }
+.goal-btn { flex: none; min-height: 34px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--line); background: linear-gradient(180deg, #2B3D4D, #1C2A38); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: 0.05em; white-space: nowrap; cursor: pointer; }
+.goal-btn[hidden] { display: none; }
+.goal-btn:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.finish-goal.ready .goal-btn { border-color: #FFD58A; background: linear-gradient(180deg, #FFD58A, #FFB547); color: #1A1206; animation: claimGlow 1.8s ease-in-out infinite; }
+@keyframes claimGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,181,71,0); } 50% { box-shadow: 0 0 0 4px rgba(255,181,71,0.35); } }
 .finish-goal[hidden] { display: none; }
 
 .remind-alien { width: 64px; height: 64px; align-self: center; }
@@ -611,6 +615,11 @@ button { font: inherit; color: inherit; }
 .home-meta .meta-tile { flex-direction: column; gap: 1px; min-height: 58px; }
 .home-meta .meta-tile svg, .home-meta .meta-alien { width: 20px; height: 20px; }
 .home-meta .meta-count { white-space: nowrap; }
+#homeGoalsCount { font-size: 12px; }
+#homeGoals.ready { border-color: #FFB547; animation: claimGlow 1.8s ease-in-out infinite; }
+#homeGoals.ready svg { color: #FFB547; }
+#homeGoals.ready .meta-count { padding: 2px 7px; border-radius: 8px; background: linear-gradient(180deg, #FFD58A, #FFB547); color: #1A1206; font-size: 11.5px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { #homeGoals.ready, .finish-goal.ready .goal-btn { animation: none; } }
 .weekend-home-btn { position: relative; border-color: rgba(255,181,71,0.65); }
 .weekend-home-btn .daily-dot { top: -4px; right: -4px; width: 12px; height: 12px; }
 .weekend-home-btn .daily-dot[hidden] { display: none; }
@@ -739,4 +748,10 @@ button { font: inherit; color: inherit; }
   .finish-stars .star small { letter-spacing: 0; white-space: nowrap; }
   .finish-goal { text-wrap: balance; }
   .twist-card .finish-kicker { letter-spacing: 0.12em; }
+}
+@media (max-width: 360px) {
+  /* The Goals tile keeps the same width as its neighbors, and its line stays on one row. */
+  .home-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #homeGoalsCount { font-size: 10.5px; letter-spacing: -0.01em; }
+  #homeGoals.ready .meta-count { padding: 2px 5px; font-size: 10.5px; }
 }
