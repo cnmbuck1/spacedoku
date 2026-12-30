@@ -1250,11 +1250,11 @@ export class App {
     row.classList.toggle('ready', waiting.length > 0);
     btn.hidden = false;
     if (waiting.length) {
-      const text = waiting.length > 1 ? 'Goal rewards' : waiting[0].kind === 'daily' ? 'Daily goals done!' : 'Weekly goal done!';
+      const text = waiting.length > 1 ? rewardText(this.goalGift()) : waiting[0].kind === 'daily' ? 'Daily goals done!' : 'Weekly goal done!';
       $('finishGoalText').textContent = `🎯 ${text}`;
-      btn.textContent = `CLAIM ${rewardText(this.goalGift()).toUpperCase()}`;
+      btn.textContent = waiting.length > 1 ? 'CLAIM BOTH' : `CLAIM ${rewardText(this.goalGift()).toUpperCase()}`;
     } else {
-      $('finishGoalText').textContent = `🎯 ${done} of 3 goals done for a free Hint`;
+      $('finishGoalText').textContent = `🎯 Goals ${done}/3 · free Hint`;
       btn.textContent = 'GOALS';
     }
     if (rewards.length) this.syncHud();

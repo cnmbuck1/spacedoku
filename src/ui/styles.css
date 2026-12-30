@@ -749,3 +749,9 @@ button { font: inherit; color: inherit; }
   .finish-goal { text-wrap: balance; }
   .twist-card .finish-kicker { letter-spacing: 0.12em; }
 }
+@media (max-width: 360px) {
+  /* The Goals tile keeps the same width as its neighbors, and its line stays on one row. */
+  .home-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #homeGoalsCount { font-size: 10.5px; letter-spacing: -0.01em; }
+  #homeGoals.ready .meta-count { padding: 2px 5px; font-size: 10.5px; }
+}
