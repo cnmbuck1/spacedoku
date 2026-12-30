@@ -1,8 +1,9 @@
 // Finds the starting lights for every board Lights out can be played on, and writes src/puzzle/catalog/dark.json.
 // Run: npm run dark
 //
-// A start is kept only when solveDark finishes the board from it with no guessing. The fewest lamps win, and of those the
-// start that lights closest to TARGET of the board. The campaign, the Daily and the weekend set run side by side.
+// A start is kept only when solveDark finishes the board from it with no guessing. A start already in dark.json that passes
+// stays as it is. Otherwise a search adds lamps until the board can be finished, takes away the ones it doesn't need, and
+// keeps the start that lights the least of the board. The jobs run side by side.
 
 import { execFile } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -13,49 +14,58 @@ import { DAILY_POOL } from '../src/puzzle/daily';
 import { litFrom, solveDark } from '../src/puzzle/dark';
 import { rng } from '../src/puzzle/generate';
 import { VOID, parseColorArt, sizeOf, type ColorGrid } from '../src/puzzle/rules';
+import { LAMPS } from '../src/puzzle/twists';
 
 type Starts = Record<string, number[]>;
-const TARGET = 0.42;
-/** Starts tried for each number of lamps (a fixed random sample), and the most of the board one may light. */
-const FIRST = { tries: 500, max: 0.62 }, HARDER = { tries: 1500, max: 0.7 };
+/** Searches per board, and the most of it a start may light. A campaign level with no start yet gets the longer search. */
+const FIRST = { tries: 1200, max: 0.7 }, HARDER = { tries: 25000, max: 0.75 };
+/** The most lamps, and the least of the board a start may light. */
+const MOST_LAMPS = 9, MIN = 0.3;
 
-function lampsFor(grid: ColorGrid, { tries, max } = FIRST): number[] | null {
-  const n = sizeOf(grid);
+function lampsFor(grid: ColorGrid, now?: readonly number[], { tries, max } = FIRST): number[] | null {
   if (grid.includes(VOID)) return null;
+  if (now && solveDark(grid, now).solved) return [...now];
+  const n = sizeOf(grid);
   const rand = rng(n * 1000 + grid[0]);
-  for (const lamps of tries > FIRST.tries ? [3, 4, 5] : [1, 2, 3, 4, 5]) {
-    const starts = Array.from({ length: tries }, () => [...new Set(Array.from({ length: lamps }, () => Math.floor(rand() * grid.length)))].sort((a, b) => a - b))
-      .map((at) => ({ at, share: litFrom(at, n).size / grid.length })).filter((x) => x.share <= max)
-      .sort((x, y) => Math.abs(x.share - TARGET) - Math.abs(y.share - TARGET));
-    for (const { at } of starts) if (solveDark(grid, at).solved) return at;
+  const share = (at: readonly number[]) => litFrom(at, n).size / grid.length;
+  let best: number[] | null = null, least = max;
+  for (let t = 0; t < tries; t++) {
+    let at: number[] = [];
+    let solved = false;
+    while (!solved && at.length < MOST_LAMPS) {
+      const lit = litFrom(at, n);
+      const dark = grid.map((_, k) => k).filter((k) => !lit.has(k));
+      at.push(dark[Math.floor(rand() * dark.length)]);
+      const s = share(at);
+      if (s > least) break;
+      solved = s >= MIN && solveDark(grid, at).solved;
+    }
+    if (!solved) continue;
+    for (const k of [...at]) {
+      const less = at.filter((x) => x !== k);
+      if (share(less) >= MIN && solveDark(grid, less).solved) at = less;
+    }
+    if (share(at) < least || !best) { best = at.sort((a, b) => a - b); least = share(at); }
   }
-  return null;
+  return best;
 }
 
-// Campaign: each planet's challenge levels that aren't Crosses first are shared between No crosses and Lights out.
-// Lights out takes the biggest one with a start, and every 10×10: No crosses is all memory, so it keeps the smaller boards.
-function campaign(half: number): Starts {
+// Which campaign levels play Lights out is settled (the ones in dark.json): players hold stars and Hints from them.
+function campaign(part: number): Starts {
   const out: Starts = {};
-  const free = CAMPAIGN.filter((l) => l.challenge && Math.floor((l.number - 601) / 10) % 2 === 0);
-  for (const planet of new Set(free.map((l) => Math.floor((l.number - 1) / 50)))) {
-    if (planet % 2 !== half) continue;
-    const mine = free.filter((l) => Math.floor((l.number - 1) / 50) === planet)
-      .sort((a, b) => b.n - a.n || b.grade - a.grade || b.number - a.number);
-    let taken = 0;
-    // A second, longer search for the 10×10 boards, and for a planet still without a Lights out level.
-    for (const [l, how] of [...mine.map((l) => [l, FIRST] as const), ...mine.map((l) => [l, HARDER] as const)]) {
-      if (out[l.id] || (taken && l.n < 10)) continue;
-      const lamps = lampsFor(l.colors, how);
-      if (lamps) { out[l.id] = lamps; taken++; }
-      console.error(`planet ${planet + 1}: ${l.number} ${l.n}×${l.n} ${lamps ? `lamps ${lamps}, ${Math.round((100 * litFrom(lamps, l.n).size) / l.colors.length)}% lit` : 'no start'}`);
-    }
+  for (const [i, l] of CAMPAIGN.filter((x) => LAMPS.campaign[x.id]).entries()) {
+    if (i % 2 !== part) continue;
+    const lamps = lampsFor(l.colors, LAMPS.campaign[l.id]) ?? lampsFor(l.colors, undefined, HARDER);
+    if (!lamps) throw new Error(`Level ${l.number} has no fair start`);
+    out[l.id] = lamps;
+    console.error(`${l.number} ${l.n}×${l.n} lamps ${lamps}, ${Math.round((100 * litFrom(lamps, l.n).size) / l.colors.length)}% lit${String(lamps) === String(LAMPS.campaign[l.id]) ? '' : ' (new)'}`);
   }
   return out;
 }
 
-function pool(name: string, records: { id: string; art: string[] }[]): Starts {
+function pool(name: 'daily' | 'weekend', records: { id: string; art: string[] }[]): Starts {
   const out: Starts = {};
-  for (const r of records) { const lamps = lampsFor(parseColorArt(r.art)); if (lamps) out[r.id] = lamps; }
+  for (const r of records) { const lamps = lampsFor(parseColorArt(r.art), LAMPS[name][r.id]); if (lamps) out[r.id] = lamps; }
   console.error(`${name}: ${Object.keys(out).length} of ${records.length} boards have a start`);
   return out;
 }

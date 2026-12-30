@@ -39,86 +39,96 @@ export interface DarkResult {
   uses: { lock: number; pair: number; touch: number; empty: number };
 }
 
-interface Unit { kind: 0 | 1 | 2; cells: number[] }
+/** A row, a column, or the crystals of one color whose color a player can tell. */
+export interface DarkUnit { type: 'row' | 'col' | 'color'; index: number; cells: number[] }
+
+/** What a player can work with: what is lit, the aliens found, and the crystals not ruled out yet. */
+export interface DarkView { grid: ColorGrid; lit: ReadonlySet<number>; found: readonly number[]; open: readonly boolean[] }
+
+/** The next thing a player can work out, from what shows alone. */
+export type DarkStep =
+  /** Aliens already found rule these crystals out. */
+  | { kind: 'cleanup'; cells: number[] }
+  /** Only one open crystal is left in `why`: its alien is on `place`. */
+  | { kind: 'single'; place: number; why: DarkUnit[]; cells: number[] }
+  /** `why` rules out `cells`. For lock and pair, `where` is what its aliens have to be in. */
+  | { kind: 'lock' | 'pair' | 'touch' | 'empty'; why: DarkUnit[]; where: DarkUnit[]; cells: number[] };
+
+export function darkStep({ grid, lit, found, open }: DarkView): DarkStep | null {
+  const n = sizeOf(grid);
+  const known = knownFrom(grid, lit);
+  const all = grid.map((_, k) => k);
+  const lines: DarkUnit[] = Array.from({ length: n }, (_, i): DarkUnit[] => [
+    { type: 'row', index: i, cells: all.filter((k) => rowOf(k, n) === i) },
+    { type: 'col', index: i, cells: all.filter((k) => colOf(k, n) === i) },
+  ]).flat();
+  /** Everything an alien on `cell` rules out, as far as the player can see. */
+  const reach = (cell: number) => {
+    const near = neighbours8(cell, n);
+    return new Set(all.filter((k) => k !== cell && (near.includes(k) || rowOf(k, n) === rowOf(cell, n) || colOf(k, n) === colOf(cell, n)
+      || (known.has(cell) && known.has(k) && grid[k] === grid[cell]))));
+  };
+  const still = (cells: Iterable<number>) => [...new Set(cells)].filter((k) => open[k] && !found.includes(k)).sort((a, b) => a - b);
+
+  // Newly lit crystals can belong to an alien found earlier, so this looks at every alien each time.
+  const clean = still(found.flatMap((a) => [...reach(a)]));
+  if (clean.length) return { kind: 'cleanup', cells: clean };
+
+  const colorUnits = colorsOf(grid).map((c): DarkUnit => ({ type: 'color', index: c, cells: all.filter((k) => grid[k] === c && known.has(k)) }));
+  // A color certainly holds an alien among its known crystals only once all of it is lit, so its border is closed.
+  const whole = colorUnits.filter((u) => all.every((k) => grid[k] !== u.index || lit.has(k)));
+  // Groups that certainly hold an alien still to be found.
+  const sure = [...lines, ...whole].filter((u) => !u.cells.some((k) => found.includes(k))).map((u) => ({ u, left: still(u.cells) }));
+  for (const { u, left } of sure) if (left.length === 1) return { kind: 'single', place: left[0], why: [u], cells: [] };
+
+  // One or two groups that fit inside as many groups of another kind clear the rest of those. A partly lit color can be
+  // the outer group: its known crystals share one alien.
+  const outer = [...lines, ...colorUnits];
+  for (const { u, left } of sure) for (const o of outer) {
+    if (o.type === u.type || !left.every((k) => o.cells.includes(k))) continue;
+    const cells = still(o.cells.filter((k) => !u.cells.includes(k)));
+    if (cells.length) return { kind: 'lock', why: [u], where: [o], cells };
+  }
+  const openCells = still(all);
+  for (const { u, left } of sure) {
+    const cells = openCells.filter((k) => { const near = neighbours8(k, n); return !u.cells.includes(k) && left.every((c) => near.includes(c)); });
+    if (cells.length) return { kind: 'touch', why: [u], where: [], cells };
+  }
+  for (let i = 0; i < sure.length; i++) for (let j = i + 1; j < sure.length; j++) {
+    const a = sure[i], b = sure[j];
+    if (a.u.type !== b.u.type) continue;
+    const both = [...a.left, ...b.left];
+    for (const type of ['row', 'col', 'color'] as const) {
+      if (type === a.u.type) continue;
+      const hit = outer.filter((o) => o.type === type && both.some((k) => o.cells.includes(k)));
+      if (hit.length !== 2 || !both.every((k) => hit.some((o) => o.cells.includes(k)))) continue;
+      const cells = still(hit.flatMap((o) => o.cells).filter((k) => !both.includes(k)));
+      if (cells.length) return { kind: 'pair', why: [a.u, b.u], where: hit, cells };
+    }
+  }
+  const gone = new Map(openCells.map((k) => [k, reach(k)]));
+  for (const { u, left } of sure) {
+    const cells = openCells.filter((k) => !u.cells.includes(k) && left.every((c) => gone.get(k)!.has(c)));
+    if (cells.length) return { kind: 'empty', why: [u], where: [], cells };
+  }
+  return null;
+}
 
 /** Plays the board from the starting lamps, using only what shows, and lights the area round each alien found. */
 export function solveDark(grid: ColorGrid, lamps: readonly number[]): DarkResult {
   const n = sizeOf(grid);
   const lit = litFrom(lamps, n);
-  let known = knownFrom(grid, lit);
   const open = grid.map(() => true);
   const placed: number[] = [];
   const uses = { lock: 0, pair: 0, touch: 0, empty: 0 };
-  const colors = colorsOf(grid);
-  const lines: Unit[] = [];
-  for (let i = 0; i < n; i++) {
-    lines.push({ kind: 0, cells: grid.flatMap((_, k) => (rowOf(k, n) === i ? [k] : [])) });
-    lines.push({ kind: 1, cells: grid.flatMap((_, k) => (colOf(k, n) === i ? [k] : [])) });
+  while (placed.length < n) {
+    const step = darkStep({ grid, lit, found: placed, open });
+    if (!step) break;
+    for (const k of step.cells) open[k] = false;
+    if (step.kind === 'single') {
+      placed.push(step.place);
+      for (const k of litBy(step.place, n)) lit.add(k);
+    } else if (step.kind !== 'cleanup') uses[step.kind]++;
   }
-  /** Everything an alien on `cell` rules out, as far as the player can see. */
-  const reach = (cell: number) => {
-    const out = new Set(neighbours8(cell, n));
-    grid.forEach((color, k) => {
-      if (rowOf(k, n) === rowOf(cell, n) || colOf(k, n) === colOf(cell, n) || (known.has(cell) && color === grid[cell])) out.add(k);
-    });
-    out.delete(cell);
-    return out;
-  };
-  const isPlaced = (u: Unit) => u.cells.some((k) => placed.includes(k));
-  const cands = (u: Unit) => u.cells.filter((k) => open[k]);
-  const cross = (cells: Iterable<number>) => { let hit = false; for (const k of cells) if (open[k]) { open[k] = false; hit = true; } return hit; };
-
-  const step = (): boolean => {
-    // Newly lit crystals can belong to an alien found earlier.
-    for (const a of placed) if (cross(reach(a))) return true;
-    const colorUnits = colors.map((c): Unit => ({ kind: 2, cells: grid.flatMap((x, k) => (x === c && known.has(k) ? [k] : [])) }));
-    // A color certainly holds an alien among its known crystals only once all of it is lit, so its border is closed.
-    const whole = colorUnits.filter((_, i) => grid.every((x, k) => x !== colors[i] || lit.has(k)));
-    // Groups that certainly hold an alien still to be found.
-    const sure = [...lines, ...whole].filter((u) => !isPlaced(u));
-    for (const u of sure) {
-      const c = cands(u);
-      if (c.length === 1) {
-        placed.push(c[0]);
-        for (const k of litBy(c[0], n)) lit.add(k);
-        known = knownFrom(grid, lit);
-        cross(reach(c[0]));
-        open[c[0]] = false;
-        return true;
-      }
-    }
-    // One or two groups that fit inside as many groups of another kind clear the rest of those. A partly lit color can be
-    // the outer group: its known crystals share one alien.
-    const outer = [...lines, ...colorUnits];
-    const holds = (o: Unit, k: number) => o.cells.includes(k);
-    for (const u of sure) for (const o of outer) {
-      if (o.kind === u.kind || !cands(u).every((k) => holds(o, k))) continue;
-      if (cross(o.cells.filter((k) => !u.cells.includes(k)))) { uses.lock++; return true; }
-    }
-    for (const u of sure) {
-      for (const k of open.flatMap((on, i) => (on ? [i] : []))) {
-        if (u.cells.includes(k)) continue;
-        const near = neighbours8(k, n);
-        if (cands(u).every((c) => near.includes(c))) { cross([k]); uses.touch++; return true; }
-      }
-    }
-    for (let i = 0; i < sure.length; i++) for (let j = i + 1; j < sure.length; j++) {
-      if (sure[i].kind !== sure[j].kind) continue;
-      const both = [...cands(sure[i]), ...cands(sure[j])];
-      for (const kind of [0, 1, 2]) {
-        if (kind === sure[i].kind) continue;
-        const os = outer.filter((o) => o.kind === kind);
-        const hit = os.filter((o) => both.some((k) => holds(o, k)));
-        if (hit.length !== 2 || !both.every((k) => hit.some((o) => holds(o, k)))) continue;
-        if (cross(hit.flatMap((o) => o.cells).filter((k) => !both.includes(k)))) { uses.pair++; return true; }
-      }
-    }
-    for (const k of open.flatMap((on, i) => (on ? [i] : []))) {
-      const gone = reach(k);
-      if (sure.some((u) => !u.cells.includes(k) && cands(u).every((c) => gone.has(c)))) { cross([k]); uses.empty++; return true; }
-    }
-    return false;
-  };
-  while (placed.length < n && step()) { /* keep going */ }
   return { solved: placed.length === n, placed, uses };
 }

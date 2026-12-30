@@ -22,7 +22,7 @@ export interface ChallengeInfo {
   rules: readonly string[];
   /**
    * Buttons with nothing to do under this twist: grayed out in their usual places, so Reveal never moves or grows (Chris,
-   * 2026-12-28: a wide Reveal alone in the middle looked free). Lights out has no Hint, as its reasons would give dark colors away.
+   * 2026-12-28: a wide Reveal alone in the middle looked free). Lights out has a Hint of its own (hints.ts), which only uses what shows.
    */
   off: readonly ('btnUndo' | 'btnClear' | 'btnEliminate')[];
 }
@@ -53,7 +53,7 @@ export const CHALLENGES: Record<Challenge, ChallengeInfo> = {
     rules: ['Part of the board is <b>dark</b>, so you can\'t see those colors yet.',
       'Every alien you find <b>lights up</b> the crystals around it. A <b>white line</b> is where a color ends. Where it <b>spills into the dark</b>, it goes on.',
       'You can still X or open a dark crystal. You never have to guess.'],
-    off: ['btnEliminate'],
+    off: [],
   },
 };
 

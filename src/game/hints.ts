@@ -10,6 +10,7 @@
 // Wrong white Xs (an X on an alien) are ignored as knowledge, never revealed, so a hint cannot leak where the
 // player went wrong. A hint never costs a miss and never touches the undo stack.
 
+import { darkStep, type DarkUnit } from '../puzzle/dark';
 import { deduce, type Step } from '../puzzle/deduce';
 import { COLORS, colOf, neighbours8, rowOf } from '../puzzle/rules';
 import type { Group, PuzzleState } from './state';
@@ -28,7 +29,7 @@ export interface EliminateHint {
   /** Rows, columns or colors being cleared (outlined), when that differs from `why`. */
   where?: Group[];
   /** The deducer technique used, or 'cleanup' / 'fallback'. */
-  kind: Step['kind'] | 'cleanup' | 'fallback';
+  kind: Step['kind'] | 'cleanup' | 'fallback' | 'pair' | 'empty';
 }
 
 /** What the player knows for certain: found aliens, misses and correct white Xs. */
@@ -56,6 +57,7 @@ export function cleanupCells(st: PuzzleState): number[] {
 /** The next Eliminate hint, or null when there is nothing left to cross out (or the attempt is over). */
 export function eliminateHint(st: PuzzleState): EliminateHint | null {
   if (st.over) return null;
+  if (st.lit) return darkHint(st, st.lit);
   const clean = cleanupCells(st);
   if (clean.length) {
     return {
@@ -83,6 +85,41 @@ export function eliminateHint(st: PuzzleState): EliminateHint | null {
   for (const c of safe) byRow.set(rowOf(c, n), [...(byRow.get(rowOf(c, n)) ?? []), c]);
   const pick = [...byRow.values()].sort((a, b) => a.length - b.length)[0].slice(0, 3);
   return { kind: 'fallback', cells: pick, why: [], text: `${pick.length === 1 ? 'This tile has' : 'These tiles have'} no alien under ${pick.length === 1 ? 'it' : 'them'}.` };
+}
+
+/**
+ * Lights out (Chris, 2026-12-30): the next step a player could work out from what shows, dark tiles counted. It never
+ * points at an alien: when a row or column is down to one open tile, it only says which row or column to look at. It
+ * can't use, name or light up anything about a color the player can't see yet.
+ */
+function darkHint(st: PuzzleState, lit: ReadonlySet<number>): EliminateHint | null {
+  const known = knowledge(st);
+  const out = new Set(known.out);
+  const step = darkStep({ grid: st.board.colors, lit, found: known.creatures, open: st.marks.map((_, c) => !out.has(c)) });
+  if (!step) return null;
+  if (step.kind === 'cleanup') return { kind: 'cleanup', cells: step.cells, why: [], text: 'A found alien rules out its row, column, color and neighbors.' };
+  const group = ({ type, index }: DarkUnit): Group => ({ type, index });
+  const why = step.why.map(group), x = why[0];
+  const here = groupName(x);
+  const cells = step.cells;
+  if (step.kind === 'single') {
+    // Outlined, not pulsed: the pulse fills only open tiles, so it would land on the alien.
+    const base = { kind: step.kind, cells, why: [], where: why };
+    // An X the player put on the alien: the group looks full, so say that instead of "one left".
+    if (st.marks[step.place]) return { ...base, text: `${x.type === 'color' ? `Every ${here} tile` : `Every tile in ${here}`} is crossed out, so one of those X's is wrong.` };
+    return { ...base, text: x.type === 'color' ? `Look at ${here}. Only one of its tiles is still open.` : `Look at ${here}. Count the dark tiles too: only one is still open.` };
+  }
+  // Only rows and columns are outlined as `where`: lighting up a color would show its dark tiles.
+  const where = step.where.filter((u) => u.type !== 'color').map(group);
+  const y = step.where[0] && group(step.where[0]);
+  const text = {
+    lock: x.type === 'color' ? `Every open ${here} tile is in ${groupName(y)}. The rest of it is empty.`
+      : `Every open tile in ${here} is ${groupName(y)}. Other ${groupName(y)} tiles are empty.`,
+    pair: `These 2 ${plural(x)} fill ${y?.type === 'color' ? step.where.map((u) => groupName(group(u))).join(' and ') : `these 2 ${plural(y)}`}. The rest is empty.`,
+    touch: x.type === 'color' ? `An alien here would touch every open ${here} tile.` : `An alien here would touch every open tile in ${here}.`,
+    empty: `An alien here would leave ${here} nowhere to go.`,
+  }[step.kind];
+  return { kind: step.kind, cells, why, where, text };
 }
 
 /** "Orange", "this row" or "this column", for the short hint lines (never row or column numbers). */

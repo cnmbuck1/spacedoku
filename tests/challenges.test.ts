@@ -50,7 +50,7 @@ describe('Lights out', () => {
       const st = new PuzzleState(l, () => 0, 'dark', l.lamps);
       const share = st.lit!.size / l.colors.length;
       expect(share, l.id).toBeGreaterThanOrEqual(0.3);
-      expect(share, l.id).toBeLessThanOrEqual(0.7);
+      expect(share, l.id).toBeLessThanOrEqual(0.75);
       const start = [...st.lit!];
       // The colors a player can tell in the dark are only those of crystals right next to a lit one of that color.
       for (const c of knownFrom(l.colors, st.lit!)) if (st.isDark(c)) {
